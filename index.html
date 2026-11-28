@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.41", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.42", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "28 Nov 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -70,12 +70,12 @@ catch (e) {
 const BUILD_LABEL = "v" + BUILD.version + (BUILD.build ? " \u00b7 " + BUILD.build : ""); // e.g. "v0.13 \u00b7 22 Oct 2026"
 const STAGE_HEIGHT = BUILD.fullscreen ? "100dvh" : "640px"; // the game and the title screen share one stage size
 const BOATS = [
-    { name: "Tideline 16", kit: "flats", tier: "Skiff", length: 17, beam: 5.3, freeboardRatio: 0.088, gunwaleHeight: 0.45, hullColor: 0xf2f0e6, accent: 0x1c5d7a, maxSpeed: 9, turnRate: 0.85, rockFactor: 1.6, yawInertia: 0.3, rodStiffness: 1.4, tensionMult: 1.25, rodButtWidth: 3.4, tackleLabel: "12 LB CLASS SPIN", family: "skiff", kind: "Flats skiff", stripe: "boot", bottom: "red", hs: { keel: 0.32, chineW: 0.8, chineY: 0.3, bowRise: 0.3, flat: 0.5, rake: 0.06, bowFull: 1.45 }, fit: { ttop: false, twin: false, platform: false, rail: false } },
-    { name: "Horizon 32 CC", kit: "cc32", tier: "Center Console", length: 17, beam: 5.4, freeboardRatio: 0.14, gunwaleHeight: 0.7, hullColor: 0xffffff, accent: 0x0a3d62, maxSpeed: 14, turnRate: 0.55, rockFactor: 1.0, yawInertia: 0.6, rodStiffness: 1.0, tensionMult: 1.0, rodButtWidth: 4.4, tackleLabel: "20 LB CLASS", family: "cc", kind: "Center console", stripe: "boot", bottom: "red", hs: { keel: 0.62, chineW: 0.6, bowRise: 0.5, flare: 0.1, bowFull: 2.0, rake: 0.085 }, fit: { ttop: true, twin: true, platform: false, consoleW: 1.45, consoleD: 1.25 } },
+    { name: "Tideline 16", kit: "flats", tier: "Skiff", length: 17, beam: 5.3, freeboardRatio: 0.088, gunwaleHeight: 0.45, hullColor: 0xf2f0e6, accent: 0x1c5d7a, maxSpeed: 9, turnRate: 0.85, rockFactor: 1.6, yawInertia: 0.3, rodStiffness: 1.4, tensionMult: 1.25, rodButtWidth: 3.4, tackleLabel: "12 LB CLASS SPIN", family: "skiff", kind: "Flats skiff", stripe: "boot", bottom: "red", hs: { keel: 0.32, chineW: 0.8, chineY: 0.3, bowRise: 0.42, flat: 0.5, rake: 0.06, bowFull: 1.45 }, fit: { ttop: false, twin: false, platform: false, rail: false } },
+    { name: "Horizon 32 CC", kit: "cc32", tier: "Center Console", length: 17, beam: 5.4, freeboardRatio: 0.14, gunwaleHeight: 0.7, hullColor: 0xffffff, accent: 0x0a3d62, maxSpeed: 14, turnRate: 0.55, rockFactor: 1.0, yawInertia: 0.6, rodStiffness: 1.0, tensionMult: 1.0, rodButtWidth: 4.4, tackleLabel: "20 LB CLASS", family: "cc", kind: "Center console", stripe: "boot", bottom: "red", hs: { keel: 0.62, chineW: 0.6, bowRise: 0.85, flare: 0.16, bowFull: 2.0, rake: 0.085 }, fit: { ttop: true, twin: true, platform: false, consoleW: 1.45, consoleD: 1.25 } },
     { name: "Canyon Chaser 40", kit: "sport", deck: "teak", tier: "Sportfisher", length: 22, beam: 6.5, freeboardRatio: 0.14, gunwaleHeight: 0.7, hullColor: 0xf5f5f0, accent: 0x7a1c1c, maxSpeed: 12, turnRate: 0.35, rockFactor: 0.65, yawInertia: 1.1, rodStiffness: 0.6, tensionMult: 0.78, rodButtWidth: 6.2, tackleLabel: "50 LB CLASS STAND-UP", family: "sport", kind: "Sportfisher", stripe: "double", bottom: "red", hs: { keel: 0.85, chineW: 0.56, bowRise: 0.95, rake: 0.11, flare: 0.17, bowFull: 2.0, deckTex: "planks" }, fit: {}, ad: ["outrig"] },
-    { name: "Backwater 19", kit: "bay", tier: "Skiff", family: "cc", kind: "Bay boat", length: 16, beam: 5.7, freeboardRatio: 0.125, gunwaleHeight: 0.6, hullColor: 0xe9e4d2, accent: 0x2f6b4f, maxSpeed: 10.5, turnRate: 0.7, rockFactor: 1.3, yawInertia: 0.42, rodStiffness: 1.25, tensionMult: 1.15, rodButtWidth: 3.8, tackleLabel: "15 LB CLASS SPIN", stripe: "cove", bottom: "teal", hs: { keel: 0.4, chineW: 0.72, chineY: 0.32, bowRise: 0.36, flat: 0.25, rake: 0.07, flare: 0.06, bowFull: 2.2 }, fit: { ttop: false, twin: false, platform: false, motor: "standard" } },
-    { name: "Reef Runner 24", kit: "cc24", tier: "Center Console", family: "cc", kind: "Open console", length: 18.5, beam: 6, freeboardRatio: 0.135, gunwaleHeight: 0.7, hullColor: 0xf1f3f4, accent: 0x1b4965, maxSpeed: 12.5, turnRate: 0.62, rockFactor: 1.12, yawInertia: 0.5, rodStiffness: 1.1, tensionMult: 1.07, rodButtWidth: 4.2, tackleLabel: "20 LB CLASS", stripe: "double", bottom: "navy", hs: { keel: 0.55, chineW: 0.64, bowRise: 0.4, flare: 0.07, bowFull: 1.9, rake: 0.075 }, fit: { ttop: true, twin: false, platform: true, motor: "premium" } },
-    { name: "Stormbreaker 36 Cat", kit: "cat", tier: "Center Console", family: "cc", kind: "Power catamaran", length: 20.5, beam: 6.8, freeboardRatio: 0.12, gunwaleHeight: 0.7, hullColor: 0xdde4e8, accent: 0x20404b, maxSpeed: 15, turnRate: 0.48, rockFactor: 0.52, yawInertia: 0.85, rodStiffness: 0.8, tensionMult: 0.86, rodButtWidth: 5.2, tackleLabel: "30 LB CLASS", stripe: "band", bottom: "grey", hs: { keel: 0.7, chineW: 0.92, chineY: 0.95, bowRise: 0.4, cat: 1, rake: 0.05, flare: 0.04, bowFull: 2.8 }, fit: { ttop: true, twin: false, platform: false, motor: "none", consoleW: 1.7, consoleD: 1.3 } },
+    { name: "Backwater 19", kit: "bay", tier: "Skiff", family: "cc", kind: "Bay boat", length: 16, beam: 5.7, freeboardRatio: 0.125, gunwaleHeight: 0.6, hullColor: 0xe9e4d2, accent: 0x2f6b4f, maxSpeed: 10.5, turnRate: 0.7, rockFactor: 1.3, yawInertia: 0.42, rodStiffness: 1.25, tensionMult: 1.15, rodButtWidth: 3.8, tackleLabel: "15 LB CLASS SPIN", stripe: "cove", bottom: "teal", hs: { keel: 0.4, chineW: 0.72, chineY: 0.32, bowRise: 0.55, flat: 0.25, rake: 0.07, flare: 0.1, bowFull: 2.2 }, fit: { ttop: false, twin: false, platform: false, motor: "standard" } },
+    { name: "Reef Runner 24", kit: "cc24", tier: "Center Console", family: "cc", kind: "Open console", length: 18.5, beam: 6, freeboardRatio: 0.135, gunwaleHeight: 0.7, hullColor: 0xf1f3f4, accent: 0x1b4965, maxSpeed: 12.5, turnRate: 0.62, rockFactor: 1.12, yawInertia: 0.5, rodStiffness: 1.1, tensionMult: 1.07, rodButtWidth: 4.2, tackleLabel: "20 LB CLASS", stripe: "double", bottom: "navy", hs: { keel: 0.55, chineW: 0.64, bowRise: 0.7, flare: 0.12, bowFull: 1.9, rake: 0.075 }, fit: { ttop: true, twin: false, platform: true, motor: "premium" } },
+    { name: "Stormbreaker 36 Cat", kit: "cat", tier: "Center Console", family: "cc", kind: "Power catamaran", length: 20.5, beam: 6.8, freeboardRatio: 0.12, gunwaleHeight: 0.7, hullColor: 0xdde4e8, accent: 0x20404b, maxSpeed: 15, turnRate: 0.48, rockFactor: 0.52, yawInertia: 0.85, rodStiffness: 0.8, tensionMult: 0.86, rodButtWidth: 5.2, tackleLabel: "30 LB CLASS", stripe: "band", bottom: "grey", hs: { keel: 0.7, chineW: 0.92, chineY: 0.95, bowRise: 0.7, cat: 1, rake: 0.05, flare: 0.04, bowFull: 2.8 }, fit: { ttop: true, twin: false, platform: false, motor: "none", consoleW: 1.7, consoleD: 1.3 } },
 ];
 // <<BOATLOOK-BEGIN>>
 // ======================= BOATS: looks and lofted hulls (v19) =======================
@@ -138,8 +138,34 @@ function boatColor(id, fallback) {
 function boatHexStr(n) { return "#" + ("000000" + (n >>> 0).toString(16)).slice(-6); }
 function boatOptId(list, id, def) { return list.some((o) => o.id === id) ? id : def; }
 function boatText(s, n) { return String(s === undefined || s === null ? "" : s).replace(/[^A-Za-z0-9 '&.\-]/g, "").replace(/\s+/g, " ").trim().slice(0, n); }
+const BOAT_ENGSTYLES = [
+    { id: "classic", name: "Classic", blurb: "A compact, rounded cowl: the workhorse shape.", price: 0, level: 1 },
+    { id: "sleek", name: "Sleek", blurb: "A tall, narrow cowl raked forward, like the big modern V6 and V8 outboards.", price: 0, level: 1 },
+    { id: "sport", name: "Sport", blurb: "A low, wide cowl with air scoops and side vents.", price: 120, level: 6 },
+    { id: "heavy", name: "Offshore XL", blurb: "A big, tall cowl with twin intakes, built for the long runs.", price: 260, level: 12 },
+];
+const BOAT_PROPS = [
+    { id: "steel3", name: "Stainless 3-blade", price: 0, level: 1, blades: 3, finish: "steel" }, { id: "black3", name: "Black alloy 3-blade", price: 40, level: 3, blades: 3, finish: "black" },
+    { id: "steel4", name: "Stainless 4-blade", price: 50, level: 4, blades: 4, finish: "steel" }, { id: "bronze3", name: "Bronze 3-blade", price: 60, level: 4, blades: 3, finish: "bronze" },
+    { id: "black4", name: "Black alloy 4-blade", price: 80, level: 5, blades: 4, finish: "black" }, { id: "bronze4", name: "Bronze 4-blade", price: 100, level: 6, blades: 4, finish: "bronze" },
+];
+const BOAT_ENGSIZES = [{ id: "s", name: "90 hp", k: 0.8 }, { id: "m", name: "150 hp", k: 0.9 }, { id: "l", name: "250 hp", k: 1.0 }, { id: "x", name: "350 hp", k: 1.1 }, { id: "xx", name: "450 hp", k: 1.2 }];
+function boatEngineInfo(def) {
+    const kit = def.kit || "";
+    if (kit === "sport")
+        return { kind: "inboard", min: 0, max: 0, dcount: 0, sizes: [], dsize: "", dstyle: "classic", dcowl: 0x2b2b2b, daccent: 0x14424f };
+    if (kit === "flats")
+        return { kind: "outboard", min: 1, max: 1, dcount: 1, sizes: ["s", "m"], dsize: "m", dstyle: "classic", dcowl: 0x2b2b2b, daccent: 0x14424f };
+    if (kit === "bay")
+        return { kind: "outboard", min: 1, max: 1, dcount: 1, sizes: ["m", "l"], dsize: "l", dstyle: "classic", dcowl: 0x2b2b2b, daccent: 0x14424f };
+    if (kit === "cc24")
+        return { kind: "outboard", min: 1, max: 2, dcount: 1, sizes: ["m", "l", "x"], dsize: "l", dstyle: "sleek", dcowl: 0xf2f2f0, daccent: 0x1c1c1c };
+    if (kit === "cat")
+        return { kind: "outboard", min: 2, max: 2, dcount: 2, sizes: ["l", "x", "xx"], dsize: "x", dstyle: "sleek", dcowl: 0xf2f2f0, daccent: 0x1c1c1c };
+    return { kind: "outboard", min: 2, max: 3, dcount: 3, sizes: ["l", "x", "xx"], dsize: "x", dstyle: "sleek", dcowl: 0xf2f2f0, daccent: 0x1c1c1c }; // the Horizon (and any other console): twin or triple
+}
 function boatLookDefault(def) {
-    return { v: 1, h: boatHexStr(def.hullColor), a: boatHexStr(def.accent), st: def.stripe || "boot", sc: "", bt: def.bottom || "red", dk: def.deck || "cream", cp: "hull", cv: "", sk: "", nm: "", pt: "", nf: "block", fl: "none", fc: "", dc: "none", dcc: "", ad: (def.ad || []).slice() };
+    return { v: 1, h: boatHexStr(def.hullColor), a: boatHexStr(def.accent), st: def.stripe || "boot", sc: "", bt: def.bottom || "red", dk: def.deck || "cream", cp: "hull", cv: "", sk: "", nm: "", pt: "", nf: "block", fl: "none", fc: "", dc: "none", dcc: "", ad: (def.ad || []).slice(), es: boatEngineInfo(def).dstyle, ec: "", ea: "", el: "", ep: "steel3", en: boatEngineInfo(def).dcount, eh: boatEngineInfo(def).dsize };
 }
 function boatAddonOk(def, id) {
     const a = BOAT_ADDONS.find((x) => x.id === id);
@@ -157,7 +183,11 @@ function boatLookSanitize(l, def) {
     const colOrBlank = (v) => (v === "" ? "" : col(v, ""));
     const fits = BOAT_ADDONS.filter((a) => boatAddonOk(def, a.id)).map((a) => a.id);
     const ad = Array.isArray(o.ad) ? o.ad.filter((x, i, a) => fits.indexOf(x) >= 0 && a.indexOf(x) === i).slice(0, 8) : d.ad;
-    return { v: 1, h: col(o.h, d.h), a: col(o.a, d.a), st: boatOptId(BOAT_STRIPES, o.st, d.st), sc: colOrBlank(o.sc), bt: boatOptId(BOAT_BOTTOMS, o.bt, d.bt), dk: boatOptId(BOAT_DECKS, o.dk, d.dk), cp: o.cp === "accent" ? "accent" : "hull", cv: colOrBlank(o.cv), sk: colOrBlank(o.sk), nm: boatText(o.nm, 22), pt: boatText(o.pt, 18), nf: boatOptId(BOAT_FONTS, o.nf, d.nf), fl: boatOptId(BOAT_FLAGS, o.fl, "none"), fc: colOrBlank(o.fc), dc: boatOptId(BOAT_DECALS, o.dc, "none"), dcc: colOrBlank(o.dcc), ad };
+    return { v: 1, h: col(o.h, d.h), a: col(o.a, d.a), st: boatOptId(BOAT_STRIPES, o.st, d.st), sc: colOrBlank(o.sc), bt: boatOptId(BOAT_BOTTOMS, o.bt, d.bt), dk: boatOptId(BOAT_DECKS, o.dk, d.dk), cp: o.cp === "accent" ? "accent" : "hull", cv: colOrBlank(o.cv), sk: colOrBlank(o.sk), nm: boatText(o.nm, 22), pt: boatText(o.pt, 18), nf: boatOptId(BOAT_FONTS, o.nf, d.nf), fl: boatOptId(BOAT_FLAGS, o.fl, "none"), fc: colOrBlank(o.fc), dc: boatOptId(BOAT_DECALS, o.dc, "none"), dcc: colOrBlank(o.dcc), ad, es: boatOptId(BOAT_ENGSTYLES, o.es, d.es), ec: colOrBlank(o.ec), ea: colOrBlank(o.ea), el: colOrBlank(o.el), ep: boatOptId(BOAT_PROPS, o.ep, d.ep), en: (() => { const inf = boatEngineInfo(def), n = Math.round(Number(o.en)); return n >= inf.min && n <= inf.max ? n : d.en; })(), eh: boatEngineInfo(def).sizes.indexOf(o.eh) >= 0 ? o.eh : d.eh };
+}
+function boatEngineResolve(look, def) {
+    const inf = boatEngineInfo(def), pr = BOAT_PROPS.find((x) => x.id === look.ep) || BOAT_PROPS[0], sz = BOAT_ENGSIZES.find((x) => x.id === look.eh) || BOAT_ENGSIZES[2];
+    return { kind: inf.kind, style: look.es, cowl: look.ec ? boatColor(look.ec, inf.dcowl) : inf.dcowl, accent: look.ea ? boatColor(look.ea, inf.daccent) : inf.daccent, lower: look.el ? boatColor(look.el, 0x1c1c1c) : 0x1c1c1c, blades: pr.blades, finish: pr.finish, count: look.en, k: sz.k, hp: sz.name.replace(" hp", "") };
 }
 function boatLookResolve(look, def) {
     const hull = boatColor(look.h, def.hullColor), accent = boatColor(look.a, def.accent);
@@ -165,7 +195,7 @@ function boatLookResolve(look, def) {
         hull, accent, stripe: look.st, stripeCol: look.sc ? boatColor(look.sc, accent) : accent,
         bottom: (BOAT_BOTTOMS.find((b) => b.id === look.bt) || BOAT_BOTTOMS[0]).color, deck: (BOAT_DECKS.find((b) => b.id === look.dk) || BOAT_DECKS[0]).color,
         cap: look.cp === "accent" ? accent : hull, canvas: look.cv ? boatColor(look.cv, accent) : null, seat: look.sk ? boatColor(look.sk, accent) : null,
-        name: look.nm, port: look.pt, font: look.nf, flag: look.fl, flagCol: look.fc ? boatColor(look.fc, accent) : accent, decal: look.dc, decalCol: look.dcc ? boatColor(look.dcc, accent) : accent, addons: look.ad.slice(),
+        name: look.nm, port: look.pt, font: look.nf, flag: look.fl, flagCol: look.fc ? boatColor(look.fc, accent) : accent, decal: look.dc, decalCol: look.dcc ? boatColor(look.dcc, accent) : accent, addons: look.ad.slice(), eng: boatEngineResolve(look, def),
     };
 }
 // A look travels as a short string (base64url of the compact JSON): what another player's game needs to draw this boat.
@@ -831,6 +861,30 @@ function buildBoatTrim(def, R, shell) {
     g.name = "boatTrim";
     const H = shell.userData.hull, L = H.L, pw = H.pw, sheerAt = H.sheerAt;
     const hullCol = R.hull, ink = boatInk(hullCol, R.accent);
+    { // spray rails: two thin strakes along each side of the forward hull, throwing the spray down
+        const railMat = new THREE.MeshPhongMaterial({ color: boatMix(hullCol, 0xffffff, 0.18), shininess: 70, specular: 0x666666, side: THREE.DoubleSide }), zAft = -0.1 * L, zFwd = 0.64 * L, nS = 22;
+        [0, 1].forEach((rail) => [1, -1].forEach((sd) => {
+            const pos = [], idx = [];
+            for (let i = 0; i <= nS; i++) {
+                const z = zAft + (zFwd - zAft) * (i / nS), y = sheerAt(z) - 1.15 - rail * 0.38, ramp = Math.min(1, (zFwd - z) / 1.6, (z - zAft) / 2.4), out = 0.055 * Math.max(0, ramp);
+                if (pw(z, y) < 0.15)
+                    continue;
+                const x0 = pw(z, y + 0.035) - 0.004, x1 = pw(z, y) + out, x2 = pw(z, y - 0.035) - 0.004, base = pos.length / 3;
+                pos.push(sd * x0, y + 0.035, z, sd * x1, y, z, sd * x2, y - 0.035, z);
+                if (i > 0 && base >= 3) {
+                    const p = base - 3;
+                    idx.push(p, p + 1, base, p + 1, base + 1, base, p + 1, p + 2, base + 1, p + 2, base + 2, base + 1);
+                }
+            }
+            if (idx.length) {
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+                geo.setIndex(idx);
+                geo.computeVertexNormals();
+                g.add(new THREE.Mesh(geo, railMat));
+            }
+        }));
+    }
     const mkTex = (w, h, draw) => { const c = boatCanvas(w, h); if (!c)
         return null; const ctx = c.getContext("2d"); draw(ctx, w, h); const t = new THREE.CanvasTexture(c); t.needsUpdate = true; return t; };
     if (R.name || R.port) {
@@ -941,9 +995,9 @@ function buildBoatAddons(def, R, anch, shell) {
 // qs.boats = { v, rev, looks: { hullIndex: look }, own: { paint: {id:1}, stripe: {}, deck: {}, flag: {}, decal: {}, addon: {} } }
 // Everything with price 0 is free from the start; the rest is bought once (account-wide) and then used on any hull. No networking: a look is
 // just data, and boatLookEncode / boatLookDecode turn it into the short string a future multiplayer game would send.
-const BOAT_KIND_LISTS = { paint: BOAT_PAINTS, stripe: BOAT_STRIPES, deck: BOAT_DECKS, flag: BOAT_FLAGS, decal: BOAT_DECALS, addon: BOAT_ADDONS };
-const BOAT_FIELD_KIND = { h: "paint", a: "paint", sc: "paint", cv: "paint", sk: "paint", fc: "paint", dcc: "paint", st: "stripe", dk: "deck", fl: "flag", dc: "decal" };
-const BOAT_BLANK_OK = { sc: 1, cv: 1, sk: 1, fc: 1, dcc: 1 }; // fields where "" means "use the default"
+const BOAT_KIND_LISTS = { paint: BOAT_PAINTS, stripe: BOAT_STRIPES, deck: BOAT_DECKS, flag: BOAT_FLAGS, decal: BOAT_DECALS, addon: BOAT_ADDONS, engstyle: BOAT_ENGSTYLES, prop: BOAT_PROPS };
+const BOAT_FIELD_KIND = { h: "paint", a: "paint", sc: "paint", cv: "paint", sk: "paint", fc: "paint", dcc: "paint", st: "stripe", dk: "deck", fl: "flag", dc: "decal", ec: "paint", ea: "paint", el: "paint", es: "engstyle", ep: "prop" };
+const BOAT_BLANK_OK = { sc: 1, cv: 1, sk: 1, fc: 1, dcc: 1, ec: 1, ea: 1, el: 1 }; // fields where "" means "use the default"
 function boatsFresh() { const own = {}; Object.keys(BOAT_KIND_LISTS).forEach((k) => { own[k] = {}; }); return { v: 1, rev: 0, looks: {}, own }; }
 function boatsSanitize(b) {
     const o = boatsFresh();
@@ -994,7 +1048,7 @@ function boatYardApply(qs, a, o) {
         if (qs.money < it.price)
             return { ok: false, msg: "Not enough money" };
         qs.money -= it.price;
-        B.own[a.kind][a.id] = 1;
+        (B.own[a.kind] = B.own[a.kind] || {})[a.id] = 1;
         if (a.hull !== undefined && (a.kind === "addon" || BOAT_FIELD_KIND[a.field] === a.kind))
             boatYardApply(qs, a.kind === "addon" ? { type: "boataddon", hull: a.hull, id: a.id, on: true } : { type: "boatset", hull: a.hull, field: a.field, value: a.id }, o); // buying also puts it on
         return bump({ ok: true, bought: it.name, price: it.price });
@@ -1053,6 +1107,17 @@ function boatYardApply(qs, a, o) {
     }
     else if (f === "cp")
         look.cp = v === "accent" ? "accent" : "hull";
+    else if (f === "en") {
+        const inf = boatEngineInfo(def), n = Math.round(Number(v));
+        if (!(n >= inf.min && n <= inf.max))
+            return { ok: false, msg: "This boat takes " + (inf.max === 0 ? "no outboards" : inf.min === inf.max ? inf.max + " engine" + (inf.max > 1 ? "s" : "") : inf.min + " to " + inf.max + " engines") };
+        look.en = n;
+    }
+    else if (f === "eh") {
+        if (boatEngineInfo(def).sizes.indexOf(v) < 0)
+            return { ok: false, msg: "That size does not fit this boat" };
+        look.eh = v;
+    }
     else if (f === "nf") {
         if (!BOAT_FONTS.some((x) => x.id === v))
             return { ok: false, msg: "Not an option" };
@@ -1066,6 +1131,153 @@ function boatYardApply(qs, a, o) {
         return { ok: false, msg: "Not an option" };
     B.looks[idx] = boatLookSanitize(look, def);
     return bump();
+}
+// ---------- outboard engines (v42): one builder for every engine, from the look ----------
+// Built along +Z = toward the bow: the lower unit's torpedo points forward and the propeller trails aft (-Z); the cowl sits a little aft of the clamp bracket.
+function engLoft(rings, mat, sq, N) {
+    N = N || 20;
+    const pos = [], idx = [], p = 2 / (sq || 2.4);
+    rings.forEach((r) => { for (let j = 0; j < N; j++) {
+        const a = (j / N) * Math.PI * 2, sn = Math.sin(a), cs = Math.cos(a);
+        pos.push((r.cx || 0) + r.rx * Math.sign(sn) * Math.pow(Math.abs(sn), p), r.y, (r.cz || 0) + r.rz * Math.sign(cs) * Math.pow(Math.abs(cs), p));
+    } });
+    for (let i = 0; i < rings.length - 1; i++)
+        for (let j = 0; j < N; j++) {
+            const a = i * N + j, b = i * N + ((j + 1) % N), c = (i + 1) * N + j, d = (i + 1) * N + ((j + 1) % N);
+            idx.push(a, b, c, b, d, c);
+        }
+    const nb = pos.length / 3;
+    pos.push(rings[0].cx || 0, rings[0].y, rings[0].cz || 0);
+    for (let j = 0; j < N; j++)
+        idx.push(nb, ((j + 1) % N), j);
+    const last = (rings.length - 1) * N, nt = nb + 1;
+    pos.push(rings[rings.length - 1].cx || 0, rings[rings.length - 1].y, rings[rings.length - 1].cz || 0);
+    for (let j = 0; j < N; j++)
+        idx.push(nt, last + j, last + ((j + 1) % N));
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    return new THREE.Mesh(geo, mat);
+}
+const BOAT_ENGSTYLE_SHAPE = { sleek: { h: 1.0, w: 0.9, l: 1.0, lean: 0.07, sq: 2.7 }, classic: { h: 0.82, w: 1.0, l: 0.95, lean: 0.0, sq: 2.2 }, sport: { h: 0.86, w: 1.12, l: 1.05, lean: 0.09, sq: 3.1 }, heavy: { h: 1.14, w: 1.12, l: 1.12, lean: 0.05, sq: 2.9 } };
+function buildBoatEngine(sp, S, gearLocal) {
+    const g = new THREE.Group(), K = S * sp.k, ST = BOAT_ENGSTYLE_SHAPE[sp.style] || BOAT_ENGSTYLE_SHAPE.sleek;
+    const mat = (c, sh, spc) => new THREE.MeshPhongMaterial({ color: c, shininess: sh || 60, specular: spc === undefined ? 0x555555 : spc });
+    const cowlM = mat(sp.cowl, 95, 0x999999), accM = mat(sp.accent, 70), lowM = mat(sp.lower, 55, 0x444444), darkM = mat(0x17191b, 30, 0x222222);
+    const gy = Math.max(-1.9, Math.min(-1.0, gearLocal === undefined ? -1.25 : gearLocal)), hh = ST.h;
+    const base = 0.6, ytop = base + 0.74 * hh;
+    const prof = (u) => {
+        u = Math.max(0, u);
+        const k = Math.pow(u, 0.9), sw = u < 0.12 ? 0.9 + 0.1 * (u / 0.12) : 1, cap = u > 0.8 ? Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.8) / 0.2, 2))) : 1;
+        return [0.29 * ST.w * sw * (0.97 + 0.03 * Math.sin(k * 3.1)) * (u > 0.8 ? 0.35 + 0.65 * cap : 1), 0.335 * ST.l * sw * (u > 0.8 ? 0.4 + 0.6 * cap : 1), -0.10 + ST.lean * u];
+    };
+    const ringAt = (u, off) => { const p = prof(u), y = base + (ytop - base) * u; return { y: y * K, rx: (p[0] + (off || 0)) * K, rz: (p[1] + (off || 0)) * K, cz: p[2] * K }; };
+    const us = [0, 0.08, 0.22, 0.42, 0.62, 0.8, 0.9, 0.97, 1];
+    g.add(engLoft(us.map((u) => ringAt(u)), cowlM, ST.sq, 22)); // the cowl
+    const sk = engLoft([ringAt(-0.04, 0.007), ringAt(0.07, 0.008), ringAt(0.14, 0.007)].map((r, i) => (i === 0 ? { ...r, y: (base - 0.05) * K } : r)), lowM, ST.sq, 22);
+    g.add(sk); // the dark lower cowl
+    g.add(engLoft([ringAt(0.2, 0.006), ringAt(0.27, 0.007), ringAt(0.31, 0.006)], accM, ST.sq, 22)); // the stripe round the cowl
+    // the driveshaft housing, an airfoil section that narrows toward the gearcase
+    const mid = [[base - 0.04, 0.165, 0.225, -0.09], [0.15, 0.135, 0.2, -0.085], [(base + gy) * 0.5 + 0.1, 0.112, 0.18, -0.08], [gy + 0.14, 0.098, 0.165, -0.07]];
+    g.add(engLoft(mid.map((m) => ({ y: m[0] * K, rx: m[1] * K, rz: m[2] * K, cz: m[3] * K })), lowM, 2.2, 18));
+    const av = new THREE.Mesh(new BoatRBox(0.38 * K, 0.03 * K, 0.66 * K), lowM);
+    av.position.set(0, (gy + 0.17) * K, -0.1 * K);
+    g.add(av); // the anti-ventilation plate
+    const gc = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), lowM);
+    gc.scale.set(0.125 * K, 0.125 * K, 0.4 * K);
+    gc.position.set(0, gy * K, -0.06 * K);
+    g.add(gc); // the torpedo, nose forward
+    const tailC = new THREE.Mesh(new THREE.ConeGeometry(0.085 * K, 0.26 * K, 14), lowM);
+    tailC.rotation.x = -Math.PI / 2;
+    tailC.position.set(0, gy * K, -0.5 * K);
+    g.add(tailC);
+    const skeg = new THREE.Mesh(new BoatRBox(0.05 * K, 0.34 * K, 0.62 * K), lowM);
+    skeg.position.set(0, (gy - 0.19) * K, -0.14 * K);
+    g.add(skeg);
+    // the propeller trails the torpedo
+    const pm = sp.finish === "bronze" ? mat(0xb07a3a, 90, 0x886644) : sp.finish === "black" ? mat(0x25282b, 40, 0x333333) : mat(0xd2d7da, 130, 0xffffff);
+    const propG = new THREE.Group(), hub = new THREE.Mesh(new THREE.CylinderGeometry(0.065 * K, 0.075 * K, 0.18 * K, 14), pm);
+    hub.rotation.x = Math.PI / 2;
+    propG.add(hub);
+    for (let i = 0; i < sp.blades; i++) {
+        const piv = new THREE.Group(), bl = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), pm);
+        bl.scale.set(0.085 * K, 0.215 * K, 0.014 * K);
+        bl.position.y = 0.16 * K;
+        bl.rotation.y = 0.55;
+        piv.add(bl);
+        piv.rotation.z = (i / sp.blades) * Math.PI * 2 + 0.3;
+        propG.add(piv);
+    }
+    propG.position.set(0, gy * K, -0.66 * K);
+    g.add(propG);
+    // the clamp bracket on the transom side, and the trim rams
+    const br = new THREE.Mesh(new BoatRBox(0.36 * K, (0.95 + (base + 0.3)) * K * 0.8, 0.2 * K), darkM);
+    br.position.set(0, 0.25 * K, 0.2 * K);
+    g.add(br);
+    [-1, 1].forEach((sd) => { const ram = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * K, 0.04 * K, 0.55 * K, 10), lowM); ram.position.set(sd * 0.19 * K, 0.0, 0.05 * K); ram.rotation.x = -0.5; g.add(ram); });
+    // details by style: air scoops and vents
+    const cw = (prof(0.5)[0]) * K;
+    if (sp.style === "sport" || sp.style === "heavy") {
+        [-1, 1].forEach((sd) => { const sc = new THREE.Mesh(new BoatRBox(0.17 * K, 0.06 * K, 0.22 * K), accM); sc.position.set(sd * 0.13 * K * ST.w, (ytop - 0.08) * K, (prof(0.9)[2] + 0.02) * K); g.add(sc); });
+    }
+    if (sp.style !== "classic") {
+        [-1, 1].forEach((sd) => { for (let i = 0; i < 3; i++) {
+            const v = new THREE.Mesh(new BoatRBox(0.012 * K, 0.028 * K, 0.15 * K), darkM);
+            v.position.set(sd * (cw + 0.004 * K), (base + 0.38 * hh + i * 0.075) * K, (prof(0.5)[2] + 0.12) * K);
+            g.add(v);
+        } });
+    }
+    // the badge: a small painted plate on each side of the cowl
+    const cv = boatCanvas(128, 40);
+    if (cv) {
+        const x = cv.getContext("2d"), ink = boatInk(sp.cowl, sp.accent), css = (n) => "#" + ("000000" + (n >>> 0).toString(16)).slice(-6);
+        x.clearRect(0, 0, 128, 40);
+        x.fillStyle = css(ink);
+        x.font = "bold 17px system-ui, sans-serif";
+        x.textBaseline = "middle";
+        x.fillText("TIDEMARK", 4, 14);
+        x.font = "bold 15px system-ui, sans-serif";
+        x.fillStyle = css(sp.accent === ink ? boatInk(sp.cowl, 0xc0c0c0) : sp.accent);
+        x.fillText(sp.hp, 4, 32);
+        const tx = new THREE.CanvasTexture(cv);
+        if (THREE.sRGBEncoding !== undefined)
+            tx.encoding = THREE.sRGBEncoding;
+        const bm = new THREE.MeshPhongMaterial({ map: tx, transparent: true, depthWrite: false, shininess: 30 });
+        [-1, 1].forEach((sd) => { const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.4 * K, 0.125 * K), bm); pl.position.set(sd * (cw + 0.003 * K), (base + 0.3 * hh) * K, (prof(0.3)[2] - 0.02) * K); pl.rotation.y = sd * Math.PI / 2; g.add(pl); });
+    }
+    g.userData.width = 0.6 * K * ST.w;
+    g.userData.K = K;
+    g.userData.gearLocal = gy;
+    return g;
+}
+function buildBoatEngines(group, def, R, shell, S) {
+    const E = R.eng;
+    if (!E || E.kind !== "outboard" || !(E.count > 0))
+        return;
+    const H = shell.userData.hull, L = H.L, transomTop = H.sheerAt(-L), keelStern = H.keelAt ? H.keelAt(-L) : -0.4, K = S * E.k;
+    const y0 = transomTop - 0.45 * K, gearLocal = Math.max(-1.9, Math.min(-1.0, ((keelStern - 0.02) - y0) / K - 0.0)) - 0.0;
+    const hw = H.pw(-L, transomTop), zM = -L - 0.15 * S;
+    const xs = [], w = 0.6 * K * (BOAT_ENGSTYLE_SHAPE[E.style] || BOAT_ENGSTYLE_SHAPE.sleek).w;
+    if (def.kit === "cat") {
+        const cx = group.userData.engineXs !== undefined ? group.userData.engineXs : H.pw(-L, 1) * 0.92 * 0.75;
+        xs.push(-cx, cx);
+    }
+    else {
+        const avail = 2 * Math.max(0.5, hw - 0.3), sp = Math.min(w * 1.12, avail / E.count);
+        for (let i = 0; i < E.count; i++)
+            xs.push((i - (E.count - 1) / 2) * sp);
+    }
+    const made = [];
+    xs.forEach((x) => { const m = buildBoatEngine(E, S, gearLocal); m.position.set(x, y0, zM); group.add(m); made.push(m); });
+    if (xs.length > 1) { // a steering tie-bar links the engines
+        const tm = new THREE.MeshPhongMaterial({ color: 0x1c1c1c }), a = new THREE.Vector3(xs[0], y0 + 0.05 * K, zM - 0.22 * K), b = new THREE.Vector3(xs[xs.length - 1], y0 + 0.05 * K, zM - 0.22 * K);
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.025 * S, 0.025 * S, Math.abs(b.x - a.x), 8), tm);
+        bar.rotation.z = Math.PI / 2;
+        bar.position.set((a.x + b.x) / 2, a.y, a.z);
+        group.add(bar);
+    }
+    group.userData.engines = made;
 }
 // frees the geometry, materials and painted textures of a boat that is being replaced (the Boat Yard rebuilds the boat on every change)
 function boatDispose(root) { if (!root)
@@ -7261,7 +7473,7 @@ function MissionCard({ m, giverName }) {
 // All sizes in a profile are fractions of the body length.
 //   prof rows: [t along the body (0 nose .. 1 tail), height above the centre line, depth below it, half width, vertical offset of the centre line]
 //   pal: back / flank / belly.  pat: bars, stripe, spots, scales, head.  fins: dorsal / anal / pec / pelvic / tail / finlets / filament.
-const FISH_RINGS = 30, FISH_SIDES = 16, FISH_DEPTH = 0.74, FISH_WIDTH = 0.82; // the tables are drawn a little fat; these bring them to real proportions
+const FISH_RINGS = 44, FISH_SIDES = 24, FISH_DEPTH = 0.74, FISH_WIDTH = 0.82; // the tables are drawn a little fat; these bring them to real proportions
 const FISH_SKIN_W = 512, FISH_SKIN_H = 192; // the painted skin: fine enough for scale rows, spots and thin stripes to stay sharp up close
 function fishMix(a, b, k) { return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
 function fishSmooth(a, b, x) { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); }
@@ -7313,8 +7525,14 @@ function fishPrepare(look) {
         }
         return o;
     });
-    if (look.eye) { // the gill cover edge, and the mouth line, are painted on every fish
-        pats.push({ type: "bars", at: [look.eye.t + 0.075], w: 0.006, tilt: -0.04, rgb: [0.1, 0.08, 0.07], a: 0.28, cmin: -0.45 });
+    if (look.eye) { // the gill cover (a curved plate with a shadow behind it), the lateral line and the mouth line are painted on every fish
+        const isShark = (look.fins || []).some((f) => f.shape === "sharkfin");
+        if (isShark)
+            pats.push({ type: "slits", t: look.eye.t + 0.07, rgb: [0.07, 0.07, 0.08] }); // five gill slits
+        else
+            pats.push({ type: "gill", t: look.eye.t + 0.078, rgb: [0.08, 0.06, 0.05] });
+        if (!look.flat && !isShark && !look.nolat)
+            pats.push({ type: "lateral", t0: look.eye.t + 0.11, t1: 0.95, rgb: [0.1, 0.11, 0.13], a: 0.3 });
         if (look.mouth)
             pats.push({ type: "stripe", c0: look.mouth.c !== undefined ? look.mouth.c : -0.22, hw: 0.05, t0: -0.01, t1: look.mouth.end, rgb: [0.1, 0.05, 0.03], a: 0.9 });
     }
@@ -7348,11 +7566,47 @@ function fishSkinColor(look, pr, t, c, v) {
                     col = fishMix(col, pt.rgb, a * (1 - fishSmooth(0.7, 1, d)));
             }
         }
-        else if (pt.type === "scales") { // rows of overlapping, rounded scales: each a slightly different shade, with a soft dark rim and a lit free edge
-            const row = Math.floor(v * 24), cu = t * 62 + (row & 1) * 0.5, col0 = Math.floor(cu), fu = cu - col0, fv = v * 24 - row;
-            const dx = fu - 0.5, dy = (fv - 0.42) * 1.1, rim = fishSmooth(0.34, 0.62, Math.sqrt(dx * dx + dy * dy)), lit = 1 - fishSmooth(0.0, 0.22, Math.abs(fv - 0.12));
-            const shade = (fishHash(col0, row) - 0.5) * 1.1 * pt.a - pt.a * 0.75 * rim + pt.a * 0.22 * lit;
-            col = [col[0] + shade, col[1] + shade, col[2] + shade];
+        else if (pt.type === "scales") { // staggered rows of round, overlapping scales: a domed centre, a dark crescent where the next scale laps over, a little shade per scale
+            const cols = pt.n || 40, rows = pt.rows || 64, amp = Math.min(pt.a, 0.07), ry = v * rows, r0 = Math.floor(ry);
+            for (let r = r0 + 1; r >= r0 - 2; r--) {
+                const cu = t * cols + (r & 1) * 0.5, cc = Math.floor(cu), dx = cu - cc - 0.5, dy = (ry - (r + 0.5)) * 0.54, d = Math.sqrt(dx * dx + dy * dy);
+                if (d < 0.5) {
+                    const rim = fishSmooth(0.36, 0.5, d) * (dx > -0.15 ? 1 : 0.35), shade = amp * (-2.8 * rim + 2.2 * (0.5 - d) * 2 + (fishHash(cc, r) - 0.5) * 1.2);
+                    col = [col[0] + shade, col[1] + shade, col[2] + shade];
+                    break;
+                }
+            }
+        }
+        else if (pt.type === "gill") { // the edge of the gill cover bows back in the middle; behind it a soft shadow, in front a slightly lighter plate; a second faint arc is the cheek
+            const ymask = fishSmooth(-0.78, -0.35, c), bulge = 0.026 * Math.max(0, 1 - Math.pow((c - 0.05) / 1.1, 2)), te = pt.t + bulge, d = t - te;
+            if (d > -0.0035 && d < 0.0035)
+                col = fishMix(col, pt.rgb, 0.6 * ymask * (1 - Math.abs(d) / 0.0035));
+            else if (d >= 0.0035 && d < 0.018) {
+                const k = 1 - fishSmooth(0.0035, 0.018, d);
+                col = [col[0] * (1 - 0.16 * ymask * k), col[1] * (1 - 0.16 * ymask * k), col[2] * (1 - 0.16 * ymask * k)];
+            }
+            else if (d < -0.0035 && d > -0.05) {
+                const k = 1.0 + 0.07 * ymask * fishSmooth(-0.05, -0.01, d);
+                col = [col[0] * k, col[1] * k, col[2] * k];
+            }
+            const d2 = Math.abs(t - (pt.t - 0.04 + bulge * 0.5));
+            if (d2 < 0.0025)
+                col = fishMix(col, pt.rgb, 0.24 * ymask * (1 - d2 / 0.0025));
+        }
+        else if (pt.type === "slits") {
+            const ym = fishSmooth(-0.55, -0.3, c) * (1 - fishSmooth(0.38, 0.58, c));
+            for (let q = 0; q < 5; q++) {
+                const d = Math.abs(t - (pt.t + q * 0.016 - c * 0.004));
+                if (d < 0.0021) {
+                    col = fishMix(col, pt.rgb, 0.7 * ym * (1 - d / 0.0021));
+                    break;
+                }
+            }
+        }
+        else if (pt.type === "lateral") { // the lateral line: a thin, slightly wavy dark line along the flank
+            const cl = 0.13 + 0.03 * Math.sin(t * 9), d = Math.abs(c - cl) / 0.045, tm = fishSmooth(pt.t0, pt.t0 + 0.03, t) * (1 - fishSmooth(pt.t1 - 0.03, pt.t1, t));
+            if (d < 1)
+                col = fishMix(col, pt.rgb, a * (1 - fishSmooth(0.2, 1, d)) * tm);
         }
         else if (pt.type === "head") { // tint the head end
             col = fishMix(col, pt.rgb, a * (1 - fishSmooth(pt.t1 - 0.05, pt.t1, t)));
@@ -7424,7 +7678,16 @@ function fishBuildData(look, hexToRgb) {
                 const b = at(fin.t), b2 = at(fin.t + (fin.base || 0.04)), yy = fin.kind === "pelvic" ? b.yo - b.bot * 0.9 : b.yo + (fin.cy || -0.25) * (fin.cy > 0 ? b.top : b.bot), yy2 = fin.kind === "pelvic" ? b2.yo - b2.bot * 0.9 : b2.yo + (fin.cy || -0.25) * (fin.cy > 0 ? b2.top : b2.bot);
                 const wx = fin.kind === "pelvic" ? b.w * 0.35 : b.w * 0.92, wx2 = fin.kind === "pelvic" ? b2.w * 0.35 : b2.w * 0.92;
                 const tipX = side * (wx + (fin.out || 0.07) * L), tipY = yy - (fin.drop || 0.07) * L, tipZ = b.z + (fin.len || 0.14) * L;
-                addPoly(fin.kind, fin.color, fin.edge, [[side * wx, yy, b.z, 0], [side * wx2, yy2, b2.z, 0], [tipX, tipY, tipZ, 1], [side * (wx + wx2) / 2 + side * (fin.out || 0.07) * L * 0.35, (yy + yy2) / 2 - (fin.drop || 0.07) * L * 0.2, (b.z + b2.z) / 2 + (fin.len || 0.14) * L * 0.55, 0.4]], [[0, 2, 1], [0, 3, 2], [1, 2, 3]]);
+                const A = [side * wx, yy, b.z], B = [side * wx2, yy2, b2.z], lead = [tipX, tipY, tipZ], dv = [lead[0] - A[0], lead[1] - A[1], lead[2] - A[2]], dl = Math.hypot(dv[0], dv[1], dv[2]) || 1;
+                const trail = [B[0] + dv[0] * 0.55, B[1] + dv[1] * 0.55, B[2] + dv[2] * 0.55], pq = Math.hypot(dv[1], dv[2]) || 1, pv = [0, Math.abs(dv[2]) / pq, -Math.abs(dv[1]) / pq * -1], fv = [[(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2, 0], [A[0], A[1], A[2], 0], [B[0], B[1], B[2], 0]], ftr = [[0, 1, 3]];
+                for (let k = 0; k <= 6; k++) { // a rounded trailing edge, longest at the front
+                    const u = k / 6, bl = Math.sin(Math.PI * u) * 0.34 * dl;
+                    fv.push([lead[0] + (trail[0] - lead[0]) * u + pv[0] * bl, lead[1] + (trail[1] - lead[1]) * u + pv[1] * bl * 0.8, lead[2] + (trail[2] - lead[2]) * u + pv[2] * bl * 0.8 + dv[2] / dl * bl * 0.2, 1]);
+                }
+                for (let k = 0; k < 6; k++)
+                    ftr.push([0, 3 + k, 4 + k]);
+                ftr.push([0, 9, 2]);
+                addPoly(fin.kind, fin.color, fin.edge, fv, ftr);
             });
         }
         else if (fin.kind === "barbel") { // whiskers under the chin / at the corners of the mouth (catfish, drums)
@@ -7481,10 +7744,10 @@ function fishBuildData(look, hexToRgb) {
         [-1, 1].forEach((side) => eyes.push({ x: side * b.w * 0.86, y: ey, z: b.z, r: look.eye.r * L * 0.8, iris: look.eye.iris || 0xe8d080 }));
     }
     fins.forEach((f) => {
-        const n = f.pos.length / 3, fan = f.role === "tail", along = f.role === "dorsal" || f.role === "anal" || f.role === "finlets";
+        const n = f.pos.length / 3, fan = f.role === "tail" || f.role === "pec" || f.role === "pelvic", along = f.role === "dorsal" || f.role === "anal" || f.role === "finlets";
         f.uv = new Array(n * 2).fill(0);
         if (!fan && !along)
-            return; // (pectoral and pelvic fins and whiskers are small: no rays)
+            return; // (whiskers are small: no rays)
         let ay = 0, az = 0, bc = 0;
         for (let i = 0; i < n; i++)
             if (f.edge[i] < 0.01) {
@@ -7516,7 +7779,7 @@ function fishBuildData(look, hexToRgb) {
             if (!(hi - lo > 1e-6))
                 hi = lo + 1;
         }
-        const mid = (lo + hi) / 2, rays = fan ? 24 : f.role === "finlets" ? 1 : Math.max(8, Math.min(26, Math.round((hi - lo) / L * 70)));
+        const mid = (lo + hi) / 2, rays = fan ? (f.role === "tail" ? 24 : 9) : f.role === "finlets" ? 1 : Math.max(8, Math.min(26, Math.round((hi - lo) / L * 70)));
         for (let i = 0; i < n; i++) {
             const val = fan && f.edge[i] < 0.01 ? mid : raw[i]; // a fan's base is one point, so every ray runs out from it
             f.uv[i * 2] = ((val - lo) / (hi - lo)) * rays;
@@ -7599,10 +7862,8 @@ function fishPortraitMake(look) {
                 }
         }
         else if ((f.role === "pec" || f.role === "pelvic") && n >= 3) {
-            for (let r = 0; r < 4; r++) {
-                const u = r / 3, bs = [P[0][0] + (P[1][0] - P[0][0]) * u, P[0][1] + (P[1][1] - P[0][1]) * u];
-                line(bs, P[2]);
-            }
+            for (let k = 3; k < n; k++)
+                line(P[0], P[k]);
         }
         g.stroke();
     };
@@ -7650,7 +7911,11 @@ function fishPortraitMake(look) {
     g.stroke(body);
     finsDraw.filter((f) => f.role === "pec" || f.role === "pelvic" || f.role === "barbel").forEach(drawFin); // the pectoral and pelvic fins in front
     d.eyes.filter((e, i, a) => e.x >= 0 || a.length === 1).slice(0, 1).forEach((e) => {
-        const cx = X(e.z), cy = Y(e.y), rr = Math.max(2.2, e.r * kx * 1.05), iris = fishHexRgb(e.iris || 0xd8c070);
+        const cx = X(e.z), cy = Y(e.y), rr = Math.max(2.6, e.r * kx * 1.2), iris = fishHexRgb(e.iris || 0xd8c070);
+        g.beginPath();
+        g.arc(cx, cy, rr * 1.22, 0, 7);
+        g.fillStyle = "rgba(14,12,12,0.85)";
+        g.fill();
         g.beginPath();
         g.arc(cx, cy, rr, 0, 7);
         g.fillStyle = css(iris, 1);
@@ -7739,7 +8004,7 @@ const FISH_LOOKS = {
     },
     "Tarpon": {
         len: 3.74, seed: 17,
-        prof: [[0, 0, 0, 0, 0.03], [0.03, 0.075, 0.05, 0.032, 0.024], [0.1, 0.2, 0.15, 0.072, 0.008], [0.3, 0.27, 0.26, 0.1], [0.5, 0.29, 0.28, 0.105], [0.72, 0.2, 0.18, 0.075], [0.9, 0.085, 0.075, 0.035], [1, 0.06, 0.06, 0.03]],
+        prof: [[0, 0, 0, 0, 0.03], [0.03, 0.07, 0.05, 0.032, 0.024], [0.1, 0.14, 0.11, 0.07, 0.008], [0.3, 0.185, 0.175, 0.095], [0.5, 0.2, 0.185, 0.1], [0.72, 0.135, 0.115, 0.07], [0.9, 0.07, 0.06, 0.033], [1, 0.055, 0.055, 0.03]], // (a tarpon is a long, flat-sided fish, not a barrel)
         pal: { back: 0x35566e, flank: 0xbccdd3, belly: 0xf3f7f6 },
         pat: [{ type: "scales", a: 0.11 }, { type: "stripe", c0: 0.45, hw: 0.3, t0: 0.1, t1: 0.95, color: 0x4a6e86, a: 0.35 }],
         fins: [{ kind: "dorsal", t0: 0.5, t1: 0.6, h: 0.14, shape: "spiny", color: 0x6d8794 }, { kind: "filament", t: 0.6, len: 0.3, color: 0x8fa6af },
@@ -12656,141 +12921,6 @@ function DeepWaterPrototype({ onExit, newLook }) {
             });
             return group;
         }
-        // Outboard motor: cowling, leg, lower unit, and prop. Mounted at the
-        // transom — the boat has had throttle and wheel controls this whole time
-        // but no actual motor for them to represent.
-        function buildOutboardMotor(scale) {
-            const group = new THREE.Group();
-            const cowlMat = new THREE.MeshPhongMaterial({ color: 0x2b2b2b });
-            const accentMat = new THREE.MeshPhongMaterial({ color: 0x14424f });
-            const motorMat = new THREE.MeshPhongMaterial({ color: 0x1c1c1c });
-            const propMat = new THREE.MeshPhongMaterial({ color: 0x3a3a3a });
-            // Cowling: a rounded-top hood instead of a plain cylinder — box body
-            // with a dome cap, matching how real outboard covers are actually shaped.
-            const cowlLower = new THREE.Mesh(new BoatRBox(0.58 * scale, 0.55 * scale, 0.4 * scale), cowlMat);
-            cowlLower.position.y = 0.85 * scale;
-            group.add(cowlLower);
-            const cowlTop = new THREE.Mesh(new THREE.SphereGeometry(0.3 * scale, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), cowlMat);
-            cowlTop.scale.set(0.97, 0.65, 1.33);
-            cowlTop.position.y = 0.85 * scale + 0.275 * scale;
-            group.add(cowlTop);
-            // Accent band — nearly every real outboard has a contrasting stripe or badge area.
-            const accentBand = new THREE.Mesh(new BoatRBox(0.6 * scale, 0.09 * scale, 0.42 * scale), accentMat);
-            accentBand.position.y = 0.62 * scale;
-            group.add(accentBand);
-            // Transom clamp bracket — made tall enough to clearly straddle the
-            // entire transom wall height (deckY to deckY+gunwaleHeight) with margin
-            // on both ends, so it robustly overlaps the hull instead of trying to
-            // touch an exact seam.
-            const bracket = new THREE.Mesh(new BoatRBox(0.3 * scale, 0.85 * scale, 0.34 * scale), motorMat);
-            bracket.position.y = 0.275 * scale;
-            group.add(bracket);
-            // Leg/midsection, tapered slightly rather than a flat box.
-            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * scale, 0.1 * scale, 1.15 * scale, 10), motorMat);
-            leg.position.y = -0.3 * scale;
-            group.add(leg);
-            // Gearcase: tapered torpedo shape with a pointed nose, not a plain drum.
-            const gearcase = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * scale, 0.065 * scale, 0.5 * scale, 10), motorMat);
-            gearcase.rotation.x = Math.PI / 2;
-            gearcase.position.set(0, -0.95 * scale, 0.03 * scale);
-            group.add(gearcase);
-            const nose = new THREE.Mesh(new THREE.ConeGeometry(0.1 * scale, 0.16 * scale, 8), motorMat);
-            nose.rotation.x = -Math.PI / 2;
-            nose.position.set(0, -0.95 * scale, -0.25 * scale);
-            group.add(nose);
-            // Skeg — the protective fin below/behind the prop, standard on any lower unit.
-            const skeg = new THREE.Mesh(new BoatRBox(0.045 * scale, 0.24 * scale, 0.22 * scale), motorMat);
-            skeg.position.set(0, -1.16 * scale, 0.32 * scale);
-            group.add(skeg);
-            // Propeller: hub plus 3 actual angled blades instead of a 3-sided cylinder.
-            const propGroup = new THREE.Group();
-            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.05 * scale, 0.055 * scale, 0.12 * scale, 10), propMat);
-            hub.rotation.x = Math.PI / 2;
-            propGroup.add(hub);
-            const bladeGeo = new BoatRBox(0.1 * scale, 0.17 * scale, 0.016 * scale);
-            for (let i = 0; i < 3; i++) {
-                const bladePivot = new THREE.Group();
-                const blade = new THREE.Mesh(bladeGeo, propMat);
-                blade.position.y = 0.11 * scale;
-                blade.rotation.z = 0.4; // pitch, so it reads as a real blade rather than a flat paddle
-                bladePivot.add(blade);
-                bladePivot.rotation.z = (i / 3) * Math.PI * 2;
-                propGroup.add(bladePivot);
-            }
-            propGroup.position.set(0, -0.95 * scale, 0.4 * scale);
-            group.add(propGroup);
-            return group;
-        }
-        // A nicer outboard for bigger twin-engine boats — taller, sleeker two-tone
-        // cowl (matching modern 300hp-class outboards like the Yamaha F300), a
-        // visible hydraulic trim ram, and a cleaner prop, rather than reusing the
-        // simpler single-engine skiff motor.
-        function buildOutboardMotorPremium(scale) {
-            const group = new THREE.Group();
-            const cowlMat = new THREE.MeshPhongMaterial({ color: 0xf2f2f0 }); // white/light cowl
-            const skirtMat = new THREE.MeshPhongMaterial({ color: 0x1c1c1c }); // dark lower skirt band
-            const motorMat = new THREE.MeshPhongMaterial({ color: 0x1c1c1c });
-            const propMat = new THREE.MeshPhongMaterial({ color: 0x3a3a3a });
-            // Cowling: taller and sleeker than the skiff's, with a two-tone split.
-            const cowlLower = new THREE.Mesh(new BoatRBox(0.56 * scale, 0.7 * scale, 0.42 * scale), cowlMat);
-            cowlLower.position.y = 0.95 * scale;
-            group.add(cowlLower);
-            const cowlTop = new THREE.Mesh(new THREE.SphereGeometry(0.29 * scale, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), cowlMat);
-            cowlTop.scale.set(1.0, 0.6, 1.3);
-            cowlTop.position.y = 0.95 * scale + 0.35 * scale;
-            group.add(cowlTop);
-            // Dark skirt band at the base of the cowl — the two-tone split every
-            // modern 300hp-class outboard has.
-            const skirt = new THREE.Mesh(new BoatRBox(0.58 * scale, 0.16 * scale, 0.44 * scale), skirtMat);
-            skirt.position.y = 0.62 * scale;
-            group.add(skirt);
-            // Transom clamp bracket — tall enough to overlap the transom wall with
-            // real margin, same robust approach verified on the skiff.
-            const bracket = new THREE.Mesh(new BoatRBox(0.3 * scale, 0.85 * scale, 0.34 * scale), motorMat);
-            bracket.position.y = 0.275 * scale;
-            group.add(bracket);
-            // Visible hydraulic trim ram alongside the leg — present on every real
-            // outboard this size, absent on the skiff's smaller motor.
-            const trimRam = new THREE.Mesh(new THREE.CylinderGeometry(0.045 * scale, 0.045 * scale, 0.55 * scale, 10), skirtMat);
-            trimRam.position.set(0.14 * scale, 0.05 * scale, -0.05 * scale);
-            group.add(trimRam);
-            // Leg/midsection.
-            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.15 * scale, 0.11 * scale, 1.15 * scale, 10), motorMat);
-            leg.position.y = -0.3 * scale;
-            group.add(leg);
-            // Gearcase: tapered torpedo shape with a pointed nose.
-            const gearcase = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * scale, 0.07 * scale, 0.55 * scale, 10), motorMat);
-            gearcase.rotation.x = Math.PI / 2;
-            gearcase.position.set(0, -0.95 * scale, 0.03 * scale);
-            group.add(gearcase);
-            const nose = new THREE.Mesh(new THREE.ConeGeometry(0.11 * scale, 0.18 * scale, 8), motorMat);
-            nose.rotation.x = -Math.PI / 2;
-            nose.position.set(0, -0.95 * scale, -0.28 * scale);
-            group.add(nose);
-            // Skeg.
-            const skeg = new THREE.Mesh(new BoatRBox(0.05 * scale, 0.26 * scale, 0.24 * scale), motorMat);
-            skeg.position.set(0, -1.18 * scale, 0.34 * scale);
-            group.add(skeg);
-            // Propeller — slightly larger, more curved blades than the skiff's.
-            const propGroup = new THREE.Group();
-            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.06 * scale, 0.065 * scale, 0.14 * scale, 10), propMat);
-            hub.rotation.x = Math.PI / 2;
-            propGroup.add(hub);
-            const bladeGeo = new BoatRBox(0.12 * scale, 0.2 * scale, 0.018 * scale);
-            for (let i = 0; i < 3; i++) {
-                const bladePivot = new THREE.Group();
-                const blade = new THREE.Mesh(bladeGeo, propMat);
-                blade.position.y = 0.13 * scale;
-                blade.rotation.z = 0.45;
-                blade.rotation.x = 0.15;
-                bladePivot.add(blade);
-                bladePivot.rotation.z = (i / 3) * Math.PI * 2;
-                propGroup.add(bladePivot);
-            }
-            propGroup.position.set(0, -0.95 * scale, 0.42 * scale);
-            group.add(propGroup);
-            return group;
-        }
         // Push pole in its flush-mount holders along the gunwale — the single
         // most iconic piece of flats-skiff equipment, used for silent poling
         // across shallow water instead of running the motor.
@@ -12833,8 +12963,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
             const pods = (n, z0, z1, tilt) => [-1, 1].forEach((sd) => {
                 for (let i = 0; i < n; i++) {
                     const z = n === 1 ? z0 : z0 + (z1 - z0) * i / (n - 1), y = H.sheerAt(z), xo = H.pw(z, y);
-                    box(0.3, 0.3, 0.38, dark, sd * (xo - 0.16), y - 0.07, z);
-                    const h = buildRodHolder(S * 0.62, dark, -sd * (tilt || 0.2));
+                    box(0.22, 0.18, 0.3, dark, sd * (xo - 0.15), y - 0.06, z);
+                    const h = buildRodHolder(S * 0.44, steel, -sd * (tilt || 0.2));
                     h.position.set(sd * (xo - 0.18), y + 0.08, z);
                     group.add(h);
                 }
@@ -12940,9 +13070,6 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     const wx = cw / 2 + 0.1;
                     pane(-wx, gz, wx, gz, gy0, gy1);
                     [-1, 1].forEach((sd) => pane(sd * wx, gz, sd * (legX - 0.02), gz + 0.55, deckY + ch + 0.7, gy1));
-                    const mp = buildOutboardMotorPremium(S);
-                    mp.position.set(0, deckY, motorZ);
-                    group.add(mp);
                 }
                 return;
             }
@@ -12986,8 +13113,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     [-0.12, 0.12].forEach((dz) => bar([x + sd * 0.0, platY + 0.02, -L - 1.25 + dz], [x + sd * 0.0, platY - 0.55, -L - 1.55 + dz], 0.025, steel));
                     box(0.2, 0.05, 0.4, steel, x, platY - 0.3, -L - 1.4);
                 });
-                const mm = buildOutboardMotorPremium(S);
-                [-1, 1].forEach((sd) => { const m = buildOutboardMotorPremium(S); m.position.set(sd * xs, deckY, motorZ); group.add(m); });
+                group.userData.engineXs = xs; // (the engines themselves are added by buildBoatEngines)
                 // transom jump seats: padded flip-down benches folded against the transom, either side of the rigging station
                 [-1, 1].forEach((sd) => { box(1.15, 0.85, 0.14, cushion, sd * (xs + 0.1), deckY + 0.75, -L + wall + 0.12); box(1.19, 0.06, 0.17, steel, sd * (xs + 0.1), deckY + 0.32, -L + wall + 0.12); });
                 // the rigging station: tackle drawers, a sink and a lit livewell lid in one moulded block behind the helm
@@ -13295,17 +13421,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 const polingPlatform = buildPolingPlatform(S, p.raisedY);
                 polingPlatform.position.set(0, 0, -def.length * 0.4);
                 group.add(polingPlatform);
-                // Outboard motor at the transom — verified clear of the poling
-                // platform (motor at the very stern tip, platform sits well forward
-                // of it on the raised stern deck).
-                const outboard = buildOutboardMotor(S);
-                // Anchored to deckY — the base of the transom wall, guaranteed solid
-                // hull — rather than trying to compute an exact seam height. The
-                // bracket itself is now tall enough to reach from there up past the
-                // transom's top edge with real margin, so the connection can't gap
-                // no matter how the surrounding geometry shifts.
-                outboard.position.set(0, deckY, -def.length / 2 - 0.15 * S);
-                group.add(outboard);
+                // (the outboard is added at the end of buildBoat, from the engine look)
                 // Nav lights — mounted on visible poles, not floating bare spheres.
                 const lightMat = new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x333333 });
                 const poleMat = new THREE.MeshPhongMaterial({ color: 0x2b2b2b });
@@ -13604,23 +13720,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 // Uses the nicer premium motor (taller two-tone cowl, trim ram),
                 // mounted closer together than the first pass, with a steering
                 // tie-bar linking them — real on any twin-engine setup.
-                const motorX = platformHalfWidth * 1.3;
-                const motorZ = sternZ - 0.15 * S;
-                if (!FIT.twin && FIT.motor !== "none") { // one big outboard on the centre line
-                    const motor = FIT.motor === "standard" ? buildOutboardMotor(S) : buildOutboardMotorPremium(S);
-                    motor.position.set(0, deckY, motorZ);
-                    group.add(motor);
-                }
-                if (FIT.twin) {
-                    [-1, 1].forEach((side) => {
-                        const motor = buildOutboardMotorPremium(S);
-                        motor.position.set(side * motorX, deckY, motorZ);
-                        group.add(motor);
-                    });
-                    const tieBarMat = new THREE.MeshPhongMaterial({ color: 0x1c1c1c });
-                    const tieBar = limbBetween(new THREE.Vector3(-motorX, deckY + 0.05 * S, motorZ - 0.3 * S), new THREE.Vector3(motorX, deckY + 0.05 * S, motorZ - 0.3 * S), 0.025 * S, 0.025 * S, tieBarMat);
-                    group.add(tieBar);
-                }
+                // (the outboards are added at the end of buildBoat, from the engine look)
             }
             else if (family === "sport") {
                 // Anchor geometry — cabin connects directly to the lower helm
@@ -14150,6 +14250,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 }
             }
             buildBoatKit(def, group, shell, { S, deckY, FIT, R }); // what makes this hull its own kind of boat
+            buildBoatEngines(group, def, R, shell, S); // the outboards, from the engine look
             const addons = buildBoatAddons(def, R, group.userData.anchors, shell);
             group.add(addons); // the fittings this look has switched on
             return group;
@@ -14764,7 +14865,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             for (let y = 0; y < 16; y++)
                 for (let x = 0; x < 16; x++) {
                     const dx = Math.min(x, 16 - x) / 8, ray = Math.max(0, 1 - dx * 2.4), o = (y * 16 + x) * 4, edge = y / 15;
-                    const v = alphaPass ? Math.round(255 * (0.62 + 0.38 * ray) * (1 - 0.5 * Math.pow(edge, 3))) : Math.round(255 * (0.86 + 0.14 * (1 - ray) - 0.0 * edge) * (1 - 0.12 * ray));
+                    const v = alphaPass ? Math.round(255 * (0.8 + 0.2 * ray) * (1 - 0.3 * Math.pow(edge, 3))) : Math.round(255 * (0.86 + 0.14 * (1 - ray) - 0.0 * edge) * (1 - 0.12 * ray));
                     img.data[o] = v;
                     img.data[o + 1] = v;
                     img.data[o + 2] = v;
@@ -14806,7 +14907,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 const finMat = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, transparent: true, opacity: 0.95, map: finRayTex(), alphaMap: finRayAlpha(), shininess: 40, specular: 0x2a3438 });
                 const finGeos = d.fins.map((f) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(f.pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(f.col, 3)); if (f.uv)
                     g.setAttribute("uv", new THREE.Float32BufferAttribute(f.uv, 2)); g.setIndex(f.idx); g.computeVertexNormals(); return { geo: g, role: f.role }; });
-                const eyeGeo = new THREE.SphereGeometry(1, 8, 6);
+                const eyeGeo = new THREE.SphereGeometry(1, 14, 10);
                 C = { d, bodyGeo, bodyMat, finMat, finGeos, eyeGeo, pupilMat: new THREE.MeshPhongMaterial({ color: 0x0a0a0a }), irisMats: {} };
                 fishCache[species.name] = C;
             }
@@ -14822,8 +14923,12 @@ function DeepWaterPrototype({ onExit, newLook }) {
             C.d.eyes.forEach((e) => {
                 if (!C.irisMats[e.iris])
                     C.irisMats[e.iris] = new THREE.MeshPhongMaterial({ color: e.iris, shininess: 80 });
+                const sock = new THREE.Mesh(C.eyeGeo, C.pupilMat);
+                sock.scale.setScalar(e.r * 1.14);
+                sock.position.set(e.x - Math.sign(e.x) * e.r * 0.2, e.y, e.z);
+                swim.add(sock);
                 const iris = new THREE.Mesh(C.eyeGeo, C.irisMats[e.iris]);
-                iris.scale.setScalar(e.r);
+                iris.scale.setScalar(e.r * 1.05);
                 iris.position.set(e.x, e.y, e.z);
                 swim.add(iris);
                 const pupil = new THREE.Mesh(C.eyeGeo, C.pupilMat);
@@ -15898,7 +16003,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ===== sea landmarks (end) =====
         if (BUILD.dev)
-            window.__charter = { stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart }; // testing handle (dev build only)
+            window.__charter = { stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart }; // testing handle (dev build only)
         // Pays out XP (with the streak and perk multipliers) and any level rewards.
         function awardXp(base) {
             const res = questAddXp(quest, base);
@@ -21219,10 +21324,15 @@ function BoatCard({ look, def, height }) {
     const fontFam = R.font === "serif" ? "Georgia, 'Times New Roman', serif" : R.font === "script" ? "'Brush Script MT', 'Segoe Script', cursive" : "system-ui, -apple-system, 'Segoe UI', sans-serif";
     const id = "bc" + def.name.replace(/\W/g, "") + (look.h || "") + (look.st || "");
     const st = R.stripe;
-    const motor = (React.createElement("g", null,
-        React.createElement("rect", { x: "12", y: "50", width: "20", height: "34", rx: "4", fill: FIT.motor === "premium" ? "#e8ecee" : "#2a2e32", stroke: "#0003" }),
-        FIT.twin && React.createElement("rect", { x: "8", y: "54", width: "20", height: "34", rx: "4", fill: FIT.motor === "premium" ? "#dfe4e6" : "#33383c", stroke: "#0003" }),
-        React.createElement("rect", { x: "16", y: "84", width: "8", height: "12", fill: "#23272b" })));
+    const EN = R.eng, enCount = EN && EN.kind === "outboard" ? Math.min(EN.count, 3) : 0, enK = EN ? 0.8 + (EN.k - 0.8) * 0.9 : 1, cowlC = EN ? css(EN.cowl) : "#e8ecee", lowC = EN ? css(EN.lower) : "#23272b", enAcc = EN ? css(EN.accent) : "#1c1c1c";
+    const motor = (React.createElement("g", null, Array.from({ length: enCount }, (_, i) => {
+        const o = (enCount - 1 - i) * 3.4, sc = enK;
+        return (React.createElement("g", { key: i, transform: "translate(" + (12 - o) + " " + (50 + o * 0.9) + ")" },
+            React.createElement("rect", { x: "0", y: 36 - 36 * sc, width: 20 * (0.9 + 0.1 * sc), height: 34 * sc, rx: "5", fill: cowlC, stroke: "#0003" }),
+            React.createElement("rect", { x: "0", y: 36 - 36 * sc + 34 * sc * 0.55, width: 20 * (0.9 + 0.1 * sc), height: "3", fill: enAcc }),
+            React.createElement("rect", { x: "4", y: 36 - 2 * sc + 33 * sc * 0.3, width: "9", height: 18 + 10 * sc, fill: lowC }),
+            React.createElement("rect", { x: "1", y: 36 + 42 * sc * 0.6, width: "16", height: "6", rx: "3", fill: lowC })));
+    })));
     return (React.createElement("svg", { viewBox: "-4 -14 328 124", role: "img", "aria-label": "Side view of " + def.name, style: { width: "100%", maxWidth: 520, height: height || "auto", display: "block", margin: "0 auto" } },
         React.createElement("defs", null,
             React.createElement("clipPath", { id: id },
@@ -21413,7 +21523,8 @@ function BoatYardPanel({ qs, send, canBuy, boatIndex }) {
         o.name,
         tag(kind, o.id)); })));
     const bottomRow = (React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 8 } }, BOAT_BOTTOMS.map((b) => React.createElement("button", { key: b.id, title: b.name, "aria-label": "Bottom paint " + b.name, "aria-pressed": look.bt === b.id, onClick: () => { setPick(null); send({ type: "boatset", hull, field: "bt", value: b.id }); }, style: { width: 30, height: 30, borderRadius: 15, cursor: "pointer", padding: 0, background: boatHexStr(b.color), border: look.bt === b.id ? "3px solid #ffb84d" : "2px solid rgba(255,255,255,0.35)", boxSizing: "border-box" } }))));
-    const tabs = [{ id: "paint", name: "Paint" }, { id: "deck", name: "Deck & seats" }, { id: "name", name: "Name" }, { id: "flag", name: "Flag & decal" }, { id: "fit", name: "Fittings" }];
+    const tabs = [{ id: "paint", name: "Paint" }, { id: "deck", name: "Deck & seats" }, { id: "eng", name: "Engines" }, { id: "name", name: "Name" }, { id: "flag", name: "Flag & decal" }, { id: "fit", name: "Fittings" }];
+    const einf = boatEngineInfo(def);
     const pickBar = (() => {
         if (!pick)
             return null;
@@ -21481,6 +21592,31 @@ function BoatYardPanel({ qs, send, canBuy, boatIndex }) {
             paintRow("sk", null, "Original upholstery"),
             label(FIT.ttop || boatFamily(def) === "sport" ? "T-top roof" : "Canvas shade"),
             paintRow("cv", null, "Original canvas"))),
+        tab === "eng" && (React.createElement("div", null, einf.kind === "inboard" ? (React.createElement("div", { style: { fontSize: 13, opacity: 0.8, lineHeight: 1.5, padding: "8px 2px" } },
+            "The ",
+            def.name,
+            " runs twin inboard diesels below the cockpit sole, so there is no outboard to change. Her engines are part of the hull.")) : (React.createElement("div", null,
+            label("Cowl style"),
+            chipRow("engstyle", BOAT_ENGSTYLES, "es"),
+            pick && pick.kind === "engstyle" && null,
+            label("Engine size (the look only)"),
+            React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } }, BOAT_ENGSIZES.filter((z) => einf.sizes.indexOf(z.id) >= 0).map((z) => React.createElement("button", { key: z.id, "aria-pressed": look.eh === z.id, onClick: () => { setPick(null); send({ type: "boatset", hull, field: "eh", value: z.id }); }, style: chip(look.eh === z.id) }, z.name))),
+            einf.max > einf.min && React.createElement("div", null,
+                label("Number of engines"),
+                React.createElement("div", { style: { display: "flex", gap: 6 } }, Array.from({ length: einf.max - einf.min + 1 }, (_, i) => einf.min + i).map((n) => React.createElement("button", { key: n, "aria-pressed": look.en === n, onClick: () => { setPick(null); send({ type: "boatset", hull, field: "en", value: n }); }, style: chip(look.en === n) }, n === 1 ? "Single" : n === 2 ? "Twin" : "Triple")))),
+            einf.max === einf.min && React.createElement("div", { style: { fontSize: 11, opacity: 0.55, marginTop: 8 } },
+                "This boat carries ",
+                einf.max === 2 ? "one engine on each hull" : "a single outboard",
+                "."),
+            label("Cowl colour"),
+            paintRow("ec", null, "Stock"),
+            label("Stripe and badge colour"),
+            paintRow("ea", null, "Stock"),
+            label("Lower unit colour"),
+            paintRow("el", null, "Stock black"),
+            label("Propeller"),
+            chipRow("prop", BOAT_PROPS, "ep"),
+            React.createElement("div", { style: { fontSize: 11, opacity: 0.55, marginTop: 10, lineHeight: 1.45 } }, "This tab changes how the engines look. How fast the boat goes comes from the Engine in Tackle (High-Output, Twin Outboards)."))))),
         tab === "name" && (React.createElement("div", null,
             label("Boat name (on the bow and transom)"),
             React.createElement("input", { "aria-label": "Boat name", value: nm, maxLength: 18, placeholder: "Sea Biscuit", onChange: (e) => setNm(e.target.value), onBlur: () => { if (boatText(nm, 18) !== look.nm)
