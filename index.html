@@ -49,8 +49,8 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.39", // shown on the title screen and badges (bump it when a batch of changes ships)
-    build: "14 Nov 2026", // the build date: build.py stamps it, so every page says exactly which build it is
+    version: "0.40", // shown on the title screen and badges (bump it when a batch of changes ships)
+    build: "28 Nov 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
 };
@@ -2047,12 +2047,49 @@ const SEA_STATES = {
     moderate: { label: "MODERATE", waveMult: 1.0, handlingMult: 0.85 },
     rough: { label: "ROUGH", waveMult: 1.8, handlingMult: 0.6 },
 };
+// Player settings, saved on this device: how fast the view turns, whether up/down is flipped, and how hard the graphics work.
+const SETTINGS_KEY = "charterlife.settings.v1";
+const LOOK_SENS = [0.6, 1, 1.6], LOOK_LABELS = ["Slow", "Normal", "Fast"], GFX_MODES = ["auto", "high", "standard"], GFX_LABELS = { auto: "Auto", high: "High", standard: "Standard" };
+const settings = { look: 1, invertY: false, gfx: "auto" };
+try {
+    const o = JSON.parse((typeof localStorage !== "undefined" && localStorage.getItem(SETTINGS_KEY)) || "{}");
+    if (o && typeof o === "object") {
+        if (o.look >= 0 && o.look <= 2)
+            settings.look = o.look | 0;
+        settings.invertY = !!o.invertY;
+        if (GFX_MODES.includes(o.gfx))
+            settings.gfx = o.gfx;
+    }
+}
+catch (e) { /* storage blocked: defaults */ }
+function settingsSave() { try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+catch (e) { /* ignore */ } }
+// Every sky is a mood: colours, sun height and swing, haze, exposure, how the sea takes the light, rain and how dark the corners go.
+// sunEl / sunAz are the sun's height above the horizon and its compass swing (radians); water is what the sea colour is multiplied by.
 const SKY_PRESETS = {
-    clear: { label: "CLEAR", horizon: 0x8fd0e0, zenith: 0x2f7fb0, sunColor: 0xfff2d0, sunIntensity: 1.0, fogFar: 650, cloudColor: 0xffffff, cloudCover: 0.35 },
-    overcast: { label: "OVERCAST", horizon: 0x9aa8ac, zenith: 0x6b7a80, sunColor: 0xd8d8d0, sunIntensity: 0.55, fogFar: 420, cloudColor: 0xc4c8c8, cloudCover: 0.85 },
-    sunset: { label: "SUNSET", horizon: 0xe89a5a, zenith: 0x3a4a7a, sunColor: 0xff9048, sunIntensity: 0.85, fogFar: 550, cloudColor: 0xf0b090, cloudCover: 0.4 },
-    storm: { label: "STORM", horizon: 0x5a626a, zenith: 0x363e46, sunColor: 0xaab0b8, sunIntensity: 0.35, fogFar: 260, cloudColor: 0x4a5058, cloudCover: 1.0 },
+    clear: { label: "CLEAR", horizon: 0xa8c3cc, zenith: 0x2b5f88, glow: 0xffe3b4, sunColor: 0xfff1d8, sunIntensity: 1.7, sunEl: 0.72, sunAz: 1.0, hemiSky: 0xb4cfe0, hemiGround: 0x1b3a46, hemiIntensity: 0.6, exposure: 1.05, fogNear: 90, fogFar: 720, cloudColor: 0xffffff, cloudCover: 0.4, water: [0.82, 0.9, 0.95], waterSpec: 0.6, vignette: 0.25, rain: 0 },
+    overcast: { label: "OVERCAST", horizon: 0xa3aeb2, zenith: 0x667780, glow: 0xdadcd8, sunColor: 0xdfe2de, sunIntensity: 0.6, sunEl: 0.95, sunAz: 1.0, hemiSky: 0xaab6bc, hemiGround: 0x2a3a40, hemiIntensity: 0.85, exposure: 1.15, fogNear: 60, fogFar: 520, cloudColor: 0xb4bbbe, cloudCover: 0.9, water: [0.58, 0.7, 0.74], waterSpec: 0.15, vignette: 0.35, rain: 0 },
+    sunset: { label: "SUNSET", horizon: 0xf0a064, zenith: 0x2c3a6a, glow: 0xffb070, sunColor: 0xff9a55, sunIntensity: 1.5, sunEl: 0.17, sunAz: 1.0, hemiSky: 0x8f7fa6, hemiGround: 0x1d2432, hemiIntensity: 0.5, exposure: 1.2, fogNear: 70, fogFar: 620, cloudColor: 0xf2a888, cloudCover: 0.45, water: [0.95, 0.72, 0.62], waterSpec: 0.95, vignette: 0.4, rain: 0 },
+    storm: { label: "STORM", horizon: 0x4e575d, zenith: 0x1f262c, glow: 0x6a747a, sunColor: 0xaab4bc, sunIntensity: 0.3, sunEl: 0.8, sunAz: 1.0, hemiSky: 0x6a757c, hemiGround: 0x1a2428, hemiIntensity: 0.7, exposure: 1.25, fogNear: 35, fogFar: 310, cloudColor: 0x39414a, cloudCover: 1.0, water: [0.42, 0.56, 0.6], waterSpec: 0.1, vignette: 0.5, rain: 1 },
+    dawn: { label: "DAWN", horizon: 0xf2c8a2, zenith: 0x58739f, glow: 0xffd7a2, sunColor: 0xffd9aa, sunIntensity: 1.3, sunEl: 0.13, sunAz: 5.2, hemiSky: 0x9fb0cc, hemiGround: 0x243040, hemiIntensity: 0.55, exposure: 1.15, fogNear: 60, fogFar: 640, cloudColor: 0xf3cfb6, cloudCover: 0.5, water: [0.8, 0.82, 0.88], waterSpec: 0.85, vignette: 0.35, rain: 0 },
+    fog: { label: "SEA FOG", horizon: 0xaab4b6, zenith: 0x8e9a9e, glow: 0xc8d0d0, sunColor: 0xe0e4e0, sunIntensity: 0.45, sunEl: 0.6, sunAz: 1.0, hemiSky: 0xb6c0c4, hemiGround: 0x2a3a40, hemiIntensity: 0.9, exposure: 1.15, fogNear: 12, fogFar: 170, cloudColor: 0xc4cacc, cloudCover: 0.25, water: [0.62, 0.74, 0.77], waterSpec: 0.1, vignette: 0.35, rain: 0 },
 };
+const SKY_COLS = ["horizon", "zenith", "glow", "sunColor", "hemiSky", "hemiGround", "cloudColor"];
+const SKY_NUMS = ["sunIntensity", "sunEl", "sunAz", "hemiIntensity", "exposure", "fogNear", "fogFar", "cloudCover", "waterSpec", "vignette", "rain"];
+function skyMake(p) {
+    const o = { w: new THREE.Color(p.water[0], p.water[1], p.water[2]) };
+    SKY_COLS.forEach((k) => { o[k] = new THREE.Color(p[k]); });
+    SKY_NUMS.forEach((k) => { o[k] = p[k]; });
+    return o;
+}
+function skyCopy(dst, p) { dst.w.setRGB(p.water[0], p.water[1], p.water[2]); SKY_COLS.forEach((k) => dst[k].setHex(p[k])); SKY_NUMS.forEach((k) => { dst[k] = p[k]; }); }
+function skyBlend(cur, tgt, a) {
+    cur.w.lerp(tgt.w, a);
+    SKY_COLS.forEach((k) => cur[k].lerp(tgt[k], a));
+    SKY_NUMS.forEach((k) => { cur[k] += (tgt[k] - cur[k]) * a; });
+}
 const SONAR_SPECS = {
     Skiff: { range: 14, showsBaitfish: false, blipColor: "#ffb84d", label: "BASIC SOUNDER", width: 120, height: 80 },
     "Center Console": { range: 24, showsBaitfish: true, blipColor: "#6fd6e8", label: "FISH FINDER", width: 160, height: 95 },
@@ -9205,6 +9242,8 @@ function SeaChart({ getData, onClose, onWaypoint, fastSail, onFastSail, fastOk, 
 // ===== sea chart (end) =====
 function DeepWaterPrototype({ onExit, newLook }) {
     const mountRef = useRef(null);
+    const wheelHudRef = useRef(null); // the little steering wheel while driving (turned straight from the game loop)
+    const vignetteRef = useRef(null); // the dark corners (stronger in a storm)
     const sonarCanvasRef = useRef(null);
     const stateRef = useRef({
         boatIndex: 0,
@@ -9215,6 +9254,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
         orbitYaw: 0,
         orbitPitch: 0.35,
         orbitDist: 22,
+        footDist: 7, // the follow distance on foot (pinch / wheel changes it there; the boat view has its own)
+        drivePitch: 0.42, // how high the camera sits behind the boat while driving
+        lookYawVel: 0, lookPitchVel: 0, lookMoveT: 0, lookActive: false, // the view keeps turning a moment after you let go
         dragging: false,
         lastMouse: { x: 0, y: 0 },
         firstPerson: false,
@@ -9251,6 +9293,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
     });
     const [uiBoatIndex, setUiBoatIndex] = useState(0);
     const [uiSeaState, setUiSeaState] = useState("moderate");
+    const [, setSettingsTick] = useState(0); // (the settings live outside React; this just redraws the menu after a change)
     const [uiSky, setUiSky] = useState("clear");
     const [speedReadout, setSpeedReadout] = useState(0);
     const [uiSceneDebug, setUiSceneDebug] = useState("");
@@ -9424,73 +9467,161 @@ function DeepWaterPrototype({ onExit, newLook }) {
         const mount = mountRef.current;
         const width = mount.clientWidth || 800;
         const height = mount.clientHeight || 600;
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
         renderer.setSize(width, height);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping; // a film-like response: soft highlights, deeper shadows
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         mount.appendChild(renderer.domElement);
         const scene = new THREE.Scene();
-        const initialSky = SKY_PRESETS.clear;
-        scene.background = new THREE.Color(initialSky.horizon);
-        scene.fog = new THREE.Fog(initialSky.horizon, 70, initialSky.fogFar);
+        const skyKey0 = SKY_PRESETS[stateRef.current.sky] ? stateRef.current.sky : "clear";
+        const skyTgt = skyMake(SKY_PRESETS[skyKey0]), skyCur = skyMake(SKY_PRESETS[skyKey0]); // the mood we are heading for / the mood on screen right now
+        const sunDir = new THREE.Vector3(); // from the world towards the sun
+        const camBlockers = []; // things that get in the way of the camera (a gate sign...): they are hidden while the view would pass through them
+        scene.background = new THREE.Color(skyCur.horizon);
+        scene.fog = new THREE.Fog(skyCur.horizon.getHex(), skyCur.fogNear, skyCur.fogFar);
         const camera = new THREE.PerspectiveCamera(55, width / height, 0.1, 1000);
-        const hemi = new THREE.HemisphereLight(0xbfe3f0, 0x0b3d4a, 0.9);
+        const hemi = new THREE.HemisphereLight(0xbfe3f0, 0x0b3d4a, 0.6);
         scene.add(hemi);
-        const sun = new THREE.DirectionalLight(initialSky.sunColor, initialSky.sunIntensity);
+        const sun = new THREE.DirectionalLight(0xffffff, 1);
         sun.position.set(60, 80, 30);
         scene.add(sun);
+        scene.add(sun.target);
+        // The sun casts shadows in a box that follows whoever you are playing (the boat, or the angler ashore).
+        const SHADOW_HALF = 34;
+        sun.shadow.mapSize.set(1024, 1024);
+        Object.assign(sun.shadow.camera, { left: -SHADOW_HALF, right: SHADOW_HALF, top: SHADOW_HALF, bottom: -SHADOW_HALF, near: 1, far: 300 });
+        sun.shadow.camera.updateProjectionMatrix();
+        sun.shadow.bias = -0.0007;
+        sun.shadow.normalBias = 0.05;
         // Follows the first-person camera so enclosed interior spaces (which the
         // outdoor sun/hemisphere lighting may not reach well) are still visible.
         // Added/removed from the scene as first-person mode toggles, not always present.
         const fpLight = new THREE.PointLight(0xfff2d0, 1.2, 15);
-        // ---------- Sky dome — a real gradient (horizon to zenith) instead of a
-        // flat background color, since offshore the sky is most of what's
-        // actually visible for long stretches.
-        const skyDomeGeo = new THREE.SphereGeometry(850, 24, 16);
+        // ---------- Sky dome: a gradient with the sun's glow and a warm band on the horizon, repainted whenever the mood changes ----------
+        const skyDomeGeo = new THREE.SphereGeometry(850, 64, 40);
         const skyColorAttr = new THREE.BufferAttribute(new Float32Array(skyDomeGeo.attributes.position.count * 3), 3);
         skyDomeGeo.setAttribute("color", skyColorAttr);
-        const skyDomeMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false });
+        const skyDomeMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, toneMapped: false });
         const skyDome = new THREE.Mesh(skyDomeGeo, skyDomeMat);
         scene.add(skyDome);
-        function updateSkyDomeColors(horizonHex, zenithHex) {
-            const hz = new THREE.Color(horizonHex), zn = new THREE.Color(zenithHex);
-            const posAttr = skyDomeGeo.attributes.position;
-            for (let i = 0; i < posAttr.count; i++) {
-                const y = posAttr.getY(i);
-                const t = Math.max(0, Math.min(1, (y + 100) / 700)); // 0 near horizon, 1 near zenith
-                const c = hz.clone().lerp(zn, t);
-                skyColorAttr.setXYZ(i, c.r, c.g, c.b);
+        function updateSkyDome() {
+            const hz = skyCur.horizon, zn = skyCur.zenith, gl = skyCur.glow, pa = skyDomeGeo.attributes.position, R = 850;
+            for (let i = 0; i < pa.count; i++) {
+                const x = pa.getX(i) / R, y = pa.getY(i) / R, z = pa.getZ(i) / R;
+                const h = Math.max(0, y), k = Math.pow(h, 0.5); // 0 at the horizon, 1 straight up
+                let r = hz.r + (zn.r - hz.r) * k, g = hz.g + (zn.g - hz.g) * k, b = hz.b + (zn.b - hz.b) * k;
+                const d = Math.max(0, x * sunDir.x + y * sunDir.y + z * sunDir.z);
+                const sg = Math.pow(d, 5) * 0.28 + Math.pow(d, 28) * 0.75 + Math.pow(1 - h, 5) * Math.pow(d, 1.5) * 0.35; // wide glow + bright core + the band under the sun
+                r += gl.r * sg;
+                g += gl.g * sg;
+                b += gl.b * sg;
+                skyColorAttr.setXYZ(i, Math.min(1, r), Math.min(1, g), Math.min(1, b));
             }
             skyColorAttr.needsUpdate = true;
         }
-        updateSkyDomeColors(initialSky.horizon, initialSky.zenith);
-        // Visible sun disc, positioned to roughly match the directional light's
-        // direction rather than an invisible light source with no visual origin.
-        const sunDiscMat = new THREE.MeshBasicMaterial({ color: initialSky.sunColor, fog: false });
-        const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(18, 10, 8), sunDiscMat);
-        sunDisc.position.set(500, 380, 260);
+        // Visible sun disc, sitting where the light really comes from.
+        const sunDiscMat = new THREE.MeshBasicMaterial({ color: 0xfff1d8, fog: false, toneMapped: false });
+        const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(18, 12, 8), sunDiscMat);
         scene.add(sunDisc);
-        // Drifting clouds — puffy clusters of overlapping spheres, slowly
-        // moving across the sky, density/color driven by the sky preset.
-        const cloudMat = new THREE.MeshBasicMaterial({ color: initialSky.cloudColor, fog: false, transparent: true, opacity: 0.88 });
-        const clouds = [];
+        // ---------- Clouds: big soft billows (a painted sprite each), drifting; their tint, thickness and number follow the mood ----------
+        function makeCloudTexture() {
+            const c = document.createElement("canvas");
+            c.width = 256;
+            c.height = 128;
+            const g = c.getContext("2d");
+            for (let layer = 0; layer < 2; layer++) { // a grey underside first, then the bright lit top
+                for (let i = 0; i < 28; i++) {
+                    const t = Math.random(), x = 26 + t * 204 + (Math.random() - 0.5) * 24, bulge = Math.sin(t * Math.PI);
+                    const y = 82 - bulge * (20 + Math.random() * 16) - layer * 11 + (Math.random() - 0.5) * 8, r = 13 + bulge * 21 + Math.random() * 11;
+                    const shade = layer === 0 ? 150 : 236 + Math.floor(Math.random() * 20), gr = g.createRadialGradient(x, y, 0, x, y, r);
+                    gr.addColorStop(0, "rgba(" + shade + "," + shade + "," + shade + "," + (layer === 0 ? 0.5 : 0.46) + ")");
+                    gr.addColorStop(1, "rgba(" + shade + "," + shade + "," + shade + ",0)");
+                    g.fillStyle = gr;
+                    g.beginPath();
+                    g.arc(x, y, r, 0, Math.PI * 2);
+                    g.fill();
+                }
+            }
+            g.globalCompositeOperation = "destination-in";
+            const fade = g.createLinearGradient(0, 60, 0, 112);
+            fade.addColorStop(0, "rgba(0,0,0,1)");
+            fade.addColorStop(1, "rgba(0,0,0,0)");
+            g.fillStyle = fade;
+            g.fillRect(0, 0, 256, 128);
+            return new THREE.CanvasTexture(c);
+        }
+        const cloudTexes = [makeCloudTexture(), makeCloudTexture(), makeCloudTexture()];
+        const clouds = [], cloudMats = [];
         function spawnCloudField(count) {
             for (let i = 0; i < count; i++) {
-                const group = new THREE.Group();
-                const puffCount = 4 + Math.floor(Math.random() * 4);
-                for (let p = 0; p < puffCount; p++) {
-                    const puff = new THREE.Mesh(new THREE.SphereGeometry(8 + Math.random() * 10, 7, 5), cloudMat);
-                    puff.position.set((Math.random() - 0.5) * 34, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 20);
-                    puff.scale.y = 0.5;
-                    group.add(puff);
+                const group = new THREE.Group(), n = 2 + Math.floor(Math.random() * 3);
+                for (let p = 0; p < n; p++) {
+                    const mat = new THREE.SpriteMaterial({ map: cloudTexes[Math.floor(Math.random() * 3)], color: skyCur.cloudColor.getHex(), transparent: true, opacity: 0.5 + Math.random() * 0.35, depthWrite: false, fog: false, toneMapped: false });
+                    cloudMats.push(mat);
+                    const sp = new THREE.Sprite(mat), w = 150 + Math.random() * 180;
+                    sp.scale.set(w, w * (0.3 + Math.random() * 0.2), 1);
+                    sp.position.set((Math.random() - 0.5) * 230, (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 120);
+                    group.add(sp);
                 }
-                const angle = Math.random() * Math.PI * 2;
-                const dist = 200 + Math.random() * 400;
-                group.position.set(Math.cos(angle) * dist, 140 + Math.random() * 90, Math.sin(angle) * dist);
+                const angle = Math.random() * Math.PI * 2, dist = 220 + Math.random() * 420;
+                group.position.set(Math.cos(angle) * dist, 120 + Math.random() * 120, Math.sin(angle) * dist);
                 scene.add(group);
                 clouds.push({ group, driftSpeed: 0.3 + Math.random() * 0.6, driftAngle: Math.random() * Math.PI * 2 });
             }
         }
-        spawnCloudField(14);
+        spawnCloudField(18);
+        // ---------- Rain (the storm mood): streaks that fall in a box around the camera ----------
+        const RAIN_N = 1100, RAIN_BOX = 38;
+        const rainPos = new Float32Array(RAIN_N * 6), rainP = new Float32Array(RAIN_N * 3), rainV = new Float32Array(RAIN_N);
+        for (let i = 0; i < RAIN_N; i++) {
+            rainP[i * 3] = (Math.random() - 0.5) * RAIN_BOX * 2;
+            rainP[i * 3 + 1] = Math.random() * 40;
+            rainP[i * 3 + 2] = (Math.random() - 0.5) * RAIN_BOX * 2;
+            rainV[i] = 0.85 + Math.random() * 0.3;
+        }
+        const rainGeo = new THREE.BufferGeometry();
+        rainGeo.setAttribute("position", new THREE.BufferAttribute(rainPos, 3).setUsage(THREE.DynamicDrawUsage));
+        const rainMat = new THREE.LineBasicMaterial({ color: 0xb4c4d0, transparent: true, opacity: 0.3, fog: false, depthWrite: false, toneMapped: false });
+        const rain = new THREE.LineSegments(rainGeo, rainMat);
+        rain.frustumCulled = false;
+        rain.visible = false;
+        scene.add(rain);
+        function updateRain(dt) {
+            const amt = skyCur.rain;
+            rain.visible = amt > 0.04;
+            if (!rain.visible)
+                return;
+            rainGeo.setDrawRange(0, Math.floor(RAIN_N * Math.min(1, amt)) * 2);
+            rainMat.opacity = 0.14 + 0.2 * amt;
+            const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, fall = 30 * dt, wx = 6.5 * dt, wz = 1.6 * dt;
+            for (let i = 0; i < RAIN_N; i++) {
+                let x = rainP[i * 3] + wx * rainV[i], y = rainP[i * 3 + 1] - fall * rainV[i], z = rainP[i * 3 + 2] + wz * rainV[i];
+                // (stored relative to the camera so the box travels with it; wrap when a drop leaves the box)
+                if (y < -12)
+                    y += 40;
+                if (x > RAIN_BOX)
+                    x -= RAIN_BOX * 2;
+                else if (x < -RAIN_BOX)
+                    x += RAIN_BOX * 2;
+                if (z > RAIN_BOX)
+                    z -= RAIN_BOX * 2;
+                else if (z < -RAIN_BOX)
+                    z += RAIN_BOX * 2;
+                rainP[i * 3] = x;
+                rainP[i * 3 + 1] = y;
+                rainP[i * 3 + 2] = z;
+                const o = i * 6;
+                rainPos[o] = cx + x;
+                rainPos[o + 1] = cy + y;
+                rainPos[o + 2] = cz + z;
+                rainPos[o + 3] = cx + x - 0.2;
+                rainPos[o + 4] = cy + y + 1.15 * rainV[i];
+                rainPos[o + 5] = cz + z - 0.05;
+            }
+            rainGeo.attributes.position.needsUpdate = true;
+        }
         // ---------- Water ----------
         const waterSize = 1600;
         const waterSegs = 64;
@@ -9501,22 +9632,48 @@ function DeepWaterPrototype({ onExit, newLook }) {
         [waterTex.map, waterTex.normalMap].forEach((tx) => { if (tx)
             tx.repeat.set(waterSize / WATER_TILE, waterSize / WATER_TILE); });
         const waterMat = new THREE.MeshPhongMaterial({
-            color: 0xffffff, vertexColors: true, shininess: 70, specular: 0x46636b, transparent: true, opacity: 0.92, flatShading: true, side: THREE.DoubleSide,
+            color: 0xffffff, vertexColors: true, shininess: 90, specular: 0x46636b, transparent: true, opacity: 0.92, flatShading: false, side: THREE.DoubleSide,
             map: waterTex.map, normalMap: waterTex.normalMap, normalScale: new THREE.Vector2(0.5, 0.5),
         });
         const water = new THREE.Mesh(waterGeo, waterMat);
+        water.receiveShadow = true;
+        water.userData.shd = 1; // (the boat's shadow falls on the sea)
         scene.add(water);
         const waterPos = waterGeo.attributes.position;
         const basePositions = waterPos.array.slice();
         const waterColorAttr = new THREE.BufferAttribute(new Float32Array(waterPos.count * 3), 3);
         waterGeo.setAttribute("color", waterColorAttr);
         // Deep-water gradient: dark navy-teal in the troughs, a lit teal on the crests.
-        const DEEP = { r: 0x07 / 255, g: 0x2b / 255, b: 0x42 / 255 };
-        const CREST = { r: 0x22 / 255, g: 0x92 / 255, b: 0xac / 255 };
-        const DEEP_OCEAN = { r: 0x03 / 255, g: 0x14 / 255, b: 0x2a / 255 }, CREST_OCEAN = { r: 0x10 / 255, g: 0x5e / 255, b: 0x86 / 255 }; // water over hundreds of feet
-        const DEEP_SHOAL = { r: 0x0e / 255, g: 0x62 / 255, b: 0x6a / 255 }, CREST_SHOAL = { r: 0x4c / 255, g: 0xc8 / 255, b: 0xbe / 255 }; // clear water over a pale sandy shoal
+        const DEEP = { r: 0x06 / 255, g: 0x22 / 255, b: 0x34 / 255 };
+        const CREST = { r: 0x1e / 255, g: 0x74 / 255, b: 0x8a / 255 };
+        const DEEP_OCEAN = { r: 0x02 / 255, g: 0x10 / 255, b: 0x22 / 255 }, CREST_OCEAN = { r: 0x0b / 255, g: 0x4c / 255, b: 0x70 / 255 }; // water over hundreds of feet
+        const DEEP_SHOAL = { r: 0x0c / 255, g: 0x52 / 255, b: 0x58 / 255 }, CREST_SHOAL = { r: 0x3c / 255, g: 0xa6 / 255, b: 0xa0 / 255 }; // clear water over a pale sandy shoal
+        function skyApply() {
+            const c = skyCur;
+            sunDir.set(Math.cos(c.sunEl) * Math.sin(c.sunAz), Math.sin(c.sunEl), Math.cos(c.sunEl) * Math.cos(c.sunAz));
+            updateSkyDome();
+            scene.background.copy(c.horizon);
+            scene.fog.color.copy(c.horizon);
+            scene.fog.near = c.fogNear;
+            scene.fog.far = c.fogFar;
+            hemi.color.copy(c.hemiSky);
+            hemi.groundColor.copy(c.hemiGround);
+            hemi.intensity = c.hemiIntensity;
+            sun.color.copy(c.sunColor);
+            sun.intensity = c.sunIntensity;
+            renderer.toneMappingExposure = c.exposure;
+            sunDiscMat.color.copy(c.sunColor).lerp(c.glow, 0.3).lerp(new THREE.Color(1, 1, 1), 0.45);
+            sunDisc.visible = c.sunIntensity > 0.7; // behind heavy cloud, no disc
+            cloudMats.forEach((m) => m.color.copy(c.cloudColor));
+            const visibleCount = Math.round(clouds.length * c.cloudCover);
+            clouds.forEach((cl, i) => { cl.group.visible = i < visibleCount; });
+            waterMat.specular.copy(c.sunColor).multiplyScalar(0.4 * c.waterSpec);
+            if (vignetteRef.current)
+                vignetteRef.current.style.opacity = String(c.vignette);
+        }
         const waterDeepF = new Float32Array(waterPos.count), waterShoalF = new Float32Array(waterPos.count);
         let waterTintX = NaN, waterTintZ = NaN;
+        skyApply();
         function updateWaterTint(px, pz) {
             if (px === waterTintX && pz === waterTintZ)
                 return;
@@ -10082,9 +10239,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
         // Cross braces spanning the width, tying both sides together at every other piling.
         for (let i = 0; i < pilingCount; i += 2) {
             const pz = dockStartZ + (i / (pilingCount - 1)) * dockLength;
-            const groundY = keyShoreHeightAt(dockX, pz);
-            const pa = new THREE.Vector3(dockX - dockHalfW * 0.75, groundY + 1.0, pz);
-            const pb = new THREE.Vector3(dockX + dockHalfW * 0.75, groundY + 1.0, pz);
+            const braceY = Math.min(keyShoreHeightAt(dockX, pz) + 1.0, dockDeckY - 0.3); // (always under the deck: on the land end the brace used to float above the boards, across the view)
+            const pa = new THREE.Vector3(dockX - dockHalfW * 0.75, braceY, pz);
+            const pb = new THREE.Vector3(dockX + dockHalfW * 0.75, braceY, pz);
             scene.add(cylinderBetween(pa, pb, 0.06, dockPilingMat));
         }
         // Railings along both sides of the walkway: a top and a mid rail in runs that stop at each finger dock, so the way onto a finger is open.
@@ -11555,6 +11712,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 scene.add(cap);
                 WALK_CIRCLES.push([dockX + x, dockStartZ + 0.2, 0.28]);
             });
+            const gateFrom = scene.children.length;
             D(4.3, 0.2, 0.2, wood, 0, 3.05, 0.2);
             D(3.0, 0.7, 0.08, wood, 0, 2.55, 0.2); // backing board
             const boardTex = makeBoardTex(768, 224, (c, w, h) => {
@@ -11573,6 +11731,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
             });
             [[0.08, 0], [-0.08, Math.PI]].forEach(([dz, ry]) => { const bp = signPlane(2.9, 0.62, boardTex, 0x1f5a64); bp.position.set(dockX, dockDeckY + 2.55, dockStartZ + 0.2 + dz); bp.rotation.y = ry; scene.add(bp); });
             [-1.0, 1.0].forEach((x) => D(0.05, 0.3, 0.05, iron, x, 2.85, 0.2));
+            for (let gi = gateFrom; gi < scene.children.length; gi++)
+                camBlockers.push(scene.children[gi]); // the beam, board and brackets: hidden when the view would look through them
             // lamps on the rail line: a pole, an arm and a glowing lantern, clear of the finger docks
             [5.6, 16, 28].forEach((lz) => [-1, 1].forEach((sd) => {
                 const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 2.5, 10), iron);
@@ -13944,7 +14104,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             scene.add(g);
             currentBoatGroup = g;
         }
-        let lastSkyPreset = stateRef.current.sky;
+        let lastSkyPreset = stateRef.current.sky, skySettle = 0;
         // ---------- NPCs — gives the town a lived-in feel. Positions verified
         // against the actual terrain height functions before placement (not
         // guessed), each with a gentle idle sway rather than full patrol AI to
@@ -15390,7 +15550,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ===== sea landmarks (end) =====
         if (BUILD.dev)
-            window.__charter = { stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart }; // testing handle (dev build only)
+            window.__charter = { stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart }; // testing handle (dev build only)
         // Pays out XP (with the streak and perk multipliers) and any level rewards.
         function awardXp(base) {
             const res = questAddXp(quest, base);
@@ -16590,6 +16750,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
             runPush: 0, diveY: 0,
         };
         let fightUiT = 0, reelClickT = 0, dragSndT = 0, buzzT = 0;
+        const _cbRay = new THREE.Ray(), _cbHit = new THREE.Vector3();
+        let camDistCur = 22; // (the camera's current follow distance, easing towards the wanted one)
         let travelAnim = null, camSnap = 0; // travel fade in progress; frames left in which the camera snaps instead of gliding
         let prevMode = "idle";
         let prevAnchored = false;
@@ -16684,54 +16846,114 @@ function DeepWaterPrototype({ onExit, newLook }) {
         window.addEventListener("click", onAnyPress);
         window.addEventListener("touchend", onAnyPress); // iOS only starts audio from a completed tap
         window.addEventListener("keyup", onKeyUp);
+        // One finger looks around (turns the wheel while driving); two fingers pinch to zoom. The view carries on turning a moment after you let go.
+        const ptrs = new Map();
+        let pinch = null;
+        function zoomValue() { const st = stateRef.current; return (ashoreMode || (walkMode && !st.firstPerson)) ? st.footDist : st.orbitDist; }
+        function zoomTo(v) {
+            const st = stateRef.current;
+            if (st.firstPerson && walkMode && !ashoreMode)
+                return;
+            if (ashoreMode || walkMode)
+                st.footDist = Math.max(3, Math.min(16, v));
+            else
+                st.orbitDist = Math.max(8, Math.min(50, v));
+        }
         function onPointerDown(e) {
-            stateRef.current.dragging = true;
-            stateRef.current.dragPointerId = e.pointerId;
-            stateRef.current.lastMouse = { x: e.clientX, y: e.clientY };
-            stateRef.current.pointerDownPos = { x: e.clientX, y: e.clientY };
+            const st = stateRef.current;
+            ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (ptrs.size === 1) {
+                st.dragging = true;
+                st.dragPointerId = e.pointerId;
+                st.lookActive = false;
+                st.lookYawVel = 0;
+                st.lookPitchVel = 0;
+                st.lastMouse = { x: e.clientX, y: e.clientY };
+                st.pointerDownPos = { x: e.clientX, y: e.clientY };
+            }
+            else if (ptrs.size === 2) { // a second finger: this is a pinch, not a look or a tap
+                const [p1, p2] = [...ptrs.values()];
+                pinch = { d0: Math.max(20, Math.hypot(p1.x - p2.x, p1.y - p2.y)), base: zoomValue() };
+                st.dragging = false;
+                st.dragPointerId = null;
+                st.pointerDownPos = null;
+                st.steerInput = 0;
+                st.lookYawVel = 0;
+                st.lookPitchVel = 0;
+            }
         }
         function onPointerUp(e) {
-            if (e.pointerId === stateRef.current.dragPointerId) {
-                stateRef.current.dragging = false;
-                stateRef.current.dragPointerId = null;
-                stateRef.current.steerInput = 0; // let go: the wheel springs back to centre
-                const downPos = stateRef.current.pointerDownPos;
+            const st = stateRef.current;
+            ptrs.delete(e.pointerId);
+            if (ptrs.size < 2)
+                pinch = null;
+            if (e.pointerId === st.dragPointerId) {
+                st.dragging = false;
+                st.dragPointerId = null;
+                st.steerInput = 0; // let go: the wheel springs back to centre
+                if (e.timeStamp - st.lookMoveT > 90) {
+                    st.lookYawVel = 0;
+                    st.lookPitchVel = 0;
+                } // (stopped before letting go: no coasting)
+                const downPos = st.pointerDownPos;
                 if (downPos) {
                     const moveDist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
                     if (moveDist < 6) {
                         // Small enough movement to count as a click/tap rather than a
                         // camera drag — request an interaction check at this position.
-                        stateRef.current.clickX = e.clientX;
-                        stateRef.current.clickY = e.clientY;
-                        stateRef.current.clickInteractRequested = true;
+                        st.clickX = e.clientX;
+                        st.clickY = e.clientY;
+                        st.clickInteractRequested = true;
                     }
                 }
             }
         }
         function onPointerMove(e) {
-            if (!stateRef.current.dragging || e.pointerId !== stateRef.current.dragPointerId)
-                return;
-            const dx = e.clientX - stateRef.current.lastMouse.x;
-            const dy = e.clientY - stateRef.current.lastMouse.y;
-            stateRef.current.lastMouse = { x: e.clientX, y: e.clientY };
-            if (stateRef.current.driving) { // driving: the camera is fixed to the boat, so a sideways drag turns the wheel (right drag = turn right) and only up/down tilts the view
-                const d0 = stateRef.current.pointerDownPos || { x: e.clientX };
-                stateRef.current.steerInput = Math.max(-1, Math.min(1, -(e.clientX - d0.x) / 110));
-                stateRef.current.orbitPitch = Math.max(0.08, Math.min(1.2, stateRef.current.orbitPitch - dy * 0.005));
+            const st = stateRef.current;
+            if (ptrs.has(e.pointerId))
+                ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (pinch && ptrs.size >= 2) {
+                const [p1, p2] = [...ptrs.values()];
+                zoomTo(pinch.base * pinch.d0 / Math.max(20, Math.hypot(p1.x - p2.x, p1.y - p2.y))); // fingers apart = closer
                 return;
             }
-            if (stateRef.current.firstPerson) {
-                stateRef.current.fpYaw -= dx * 0.005;
-                stateRef.current.fpPitch = Math.max(-1.3, Math.min(1.3, stateRef.current.fpPitch - dy * 0.005));
+            if (!st.dragging || e.pointerId !== st.dragPointerId)
+                return;
+            const d0 = st.pointerDownPos || { x: e.clientX, y: e.clientY };
+            if (!st.lookActive) { // a small wobble is a tap, not a look: nothing moves until the finger has really travelled
+                if (Math.hypot(e.clientX - d0.x, e.clientY - d0.y) < 5)
+                    return;
+                st.lookActive = true;
+                st.lastMouse = { x: e.clientX, y: e.clientY };
+                return;
+            }
+            const dx = e.clientX - st.lastMouse.x, dy = e.clientY - st.lastMouse.y;
+            st.lastMouse = { x: e.clientX, y: e.clientY };
+            const gain = 0.0055 * LOOK_SENS[settings.look], vy = settings.invertY ? -1 : 1;
+            if (st.driving) { // driving: the camera is fixed to the boat, so a sideways drag turns the wheel (right drag = turn right) and only up/down tilts the view
+                const v = Math.max(-1, Math.min(1, -(e.clientX - d0.x) / 90));
+                st.steerInput = v * (0.55 + 0.45 * Math.abs(v)); // gentle near the middle for fine corrections, full lock at the end
+                st.drivePitch = Math.max(0.2, Math.min(0.95, st.drivePitch - dy * gain * vy));
+                return;
+            }
+            const dtE = Math.max(8, Math.min(60, e.timeStamp - (st.lookMoveT || e.timeStamp - 16))) / 1000;
+            st.lookMoveT = e.timeStamp;
+            const dyaw = -dx * gain, dpit = -dy * gain * vy;
+            st.lookYawVel = st.lookYawVel * 0.4 + (dyaw / dtE) * 0.6;
+            st.lookPitchVel = st.lookPitchVel * 0.4 + (dpit / dtE) * 0.6;
+            if (st.firstPerson) {
+                st.fpYaw += dyaw;
+                st.fpPitch = Math.max(-1.3, Math.min(1.3, st.fpPitch + dpit));
             }
             else {
-                stateRef.current.orbitYaw -= dx * 0.005;
-                stateRef.current.orbitPitch = Math.max(0.08, Math.min(1.2, stateRef.current.orbitPitch - dy * 0.005));
+                st.orbitYaw += dyaw;
+                st.orbitPitch = Math.max(0.08, Math.min(1.2, st.orbitPitch + dpit));
             }
         }
-        function onWheel(e) { stateRef.current.orbitDist = Math.max(8, Math.min(50, stateRef.current.orbitDist + e.deltaY * 0.01)); }
+        function onWheel(e) { zoomTo(zoomValue() * Math.exp(Math.max(-120, Math.min(120, e.deltaY)) * 0.0012)); }
         renderer.domElement.addEventListener("pointerdown", onPointerDown);
         window.addEventListener("pointerup", onPointerUp);
+        window.addEventListener("pointercancel", onPointerUp);
         window.addEventListener("pointermove", onPointerMove);
         renderer.domElement.addEventListener("wheel", onWheel, { passive: true });
         const clock = new THREE.Clock();
@@ -17349,9 +17571,59 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         trapSync();
         startOnFoot();
+        // Everything solid and small enough throws a shadow, and everything but the sea floor catches one. New things (a swapped boat, people) are picked up as they appear.
+        let shadowTick = 0;
+        function shadowize() {
+            scene.traverse((o) => {
+                if (!o.isMesh || o.userData.shd || o === skyDome || o === sunDisc || !o.geometry)
+                    return;
+                o.userData.shd = 1;
+                if (!o.geometry.boundingSphere)
+                    o.geometry.computeBoundingSphere();
+                const bs = o.geometry.boundingSphere, r = bs ? bs.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) : 1, ms = Array.isArray(o.material) ? o.material : [o.material];
+                const solid = !ms.some((m) => m && ((m.transparent && m.opacity < 0.7) || m.isLineBasicMaterial));
+                o.receiveShadow = r < 400;
+                o.castShadow = solid && r < 40;
+            });
+        }
+        shadowize();
+        // Graphics: High and Standard are fixed; Auto starts high and steps down by itself if the frame rate stays low (shadows off first, then a lighter picture).
+        let gfxLevel = (TOUCH_UI && (navigator.hardwareConcurrency || 4) < 6) ? 1 : 0, gfxMode = "", gfxEma = 16, gfxSlow = 0, gfxLast = 0, gfxChange = 0;
+        function gfxApply() {
+            const lvl = settings.gfx === "high" ? 0 : settings.gfx === "standard" ? 1 : gfxLevel;
+            const wantShadow = lvl === 0, pr = lvl >= 2 ? 1 : Math.min(window.devicePixelRatio || 1, settings.gfx === "standard" ? 1.5 : 2);
+            if (sun.castShadow !== wantShadow)
+                sun.castShadow = wantShadow;
+            if (renderer.getPixelRatio() !== pr) {
+                renderer.setPixelRatio(pr);
+                renderer.setSize(mount.clientWidth || width, mount.clientHeight || height);
+            }
+        }
+        function gfxTick(nowMs) {
+            const fdt = gfxLast ? nowMs - gfxLast : 16;
+            gfxLast = nowMs;
+            if (settings.gfx !== gfxMode) {
+                gfxMode = settings.gfx;
+                gfxSlow = 0;
+                gfxApply();
+            }
+            if (fdt > 400 || document.hidden)
+                return; // (a stall, a hidden tab or a loading hitch is not the frame rate)
+            gfxEma += (fdt - gfxEma) * 0.04;
+            if (settings.gfx !== "auto")
+                return;
+            gfxSlow = gfxEma > 36 ? gfxSlow + fdt : 0; // slower than about 28 frames a second
+            if (gfxSlow > 3000 && gfxLevel < 2 && nowMs - gfxChange > 6000) {
+                gfxLevel++;
+                gfxChange = nowMs;
+                gfxSlow = 0;
+                gfxApply();
+            }
+        }
         function animate() {
             try {
                 const dt = Math.min(clock.getDelta(), 0.1);
+                gfxTick(performance.now());
                 const t = clock.elapsedTime;
                 ENV_WIND.value = t; // the leaves' breeze
                 SHORE_FOAM.material.opacity = 0.62 + 0.26 * Math.sin(t * 0.9);
@@ -17368,20 +17640,15 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     rebuildBoatModel();
                 }
                 skiffSync();
-                if (stateRef.current.sky !== lastSkyPreset) {
+                if (stateRef.current.sky !== lastSkyPreset) { // a new mood: ease the sky, light and sea over to it
                     lastSkyPreset = stateRef.current.sky;
-                    const skyPreset = SKY_PRESETS[lastSkyPreset];
-                    updateSkyDomeColors(skyPreset.horizon, skyPreset.zenith);
-                    scene.fog.color.setHex(skyPreset.horizon);
-                    scene.fog.far = skyPreset.fogFar;
-                    scene.background.setHex(skyPreset.horizon);
-                    sun.color.setHex(skyPreset.sunColor);
-                    sun.intensity = skyPreset.sunIntensity;
-                    sunDiscMat.color.setHex(skyPreset.sunColor);
-                    sunDisc.visible = skyPreset.sunIntensity > 0.5; // sun mostly hidden behind heavy cloud cover
-                    cloudMat.color.setHex(skyPreset.cloudColor);
-                    const visibleCount = Math.round(clouds.length * skyPreset.cloudCover);
-                    clouds.forEach((c, i) => { c.group.visible = i < visibleCount; });
+                    skyCopy(skyTgt, SKY_PRESETS[lastSkyPreset] || SKY_PRESETS.clear);
+                    skySettle = 4.5;
+                }
+                if (skySettle > 0) {
+                    skySettle -= dt;
+                    skyBlend(skyCur, skyTgt, skySettle > 0 ? 1 - Math.exp(-dt * 1.7) : 1);
+                    skyApply();
                 }
                 const sea = SEA_STATES[stateRef.current.seaState];
                 const waveMult = sea.waveMult;
@@ -17417,6 +17684,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 water.position.set(wPx, 0, wPz);
                 updateFloor(Math.round(boatPos.x / FLOOR_STEP) * FLOOR_STEP, Math.round(boatPos.z / FLOOR_STEP) * FLOOR_STEP);
                 updateWaterTint(wPx, wPz);
+                const wTint = skyCur.w;
                 for (let i = 0; i < waterPos.count; i++) {
                     const bx = basePositions[i * 3] + wPx;
                     const bz = basePositions[i * 3 + 2] + wPz;
@@ -17430,9 +17698,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     const hr = CREST.r + (CREST_OCEAN.r - CREST.r) * dF, hg = CREST.g + (CREST_OCEAN.g - CREST.g) * dF, hb = CREST.b + (CREST_OCEAN.b - CREST.b) * dF; // crest colour
                     const tr = lr + (DEEP_SHOAL.r - lr) * sF, tg = lg + (DEEP_SHOAL.g - lg) * sF, tb = lb + (DEEP_SHOAL.b - lb) * sF;
                     const cr = hr + (CREST_SHOAL.r - hr) * sF, cg = hg + (CREST_SHOAL.g - hg) * sF, cb = hb + (CREST_SHOAL.b - hb) * sF;
-                    let r = tr + (cr - tr) * hNorm;
-                    let g = tg + (cg - tg) * hNorm;
-                    let b = tb + (cb - tb) * hNorm;
+                    let r = (tr + (cr - tr) * hNorm) * wTint.r;
+                    let g = (tg + (cg - tg) * hNorm) * wTint.g;
+                    let b = (tb + (cb - tb) * hNorm) * wTint.b; // (the sea takes on the mood of the sky)
                     if (hNorm > foamThreshold && foamIntensity > 0.01) {
                         const foamAmt = ((hNorm - foamThreshold) / (1 - foamThreshold)) * foamIntensity;
                         r += (1 - r) * foamAmt;
@@ -18270,6 +18538,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     const targetYawRate = wheelAngle * boatDef.turnRate * handling * steerage / (1 + 0.3 * (fastM - 1)); // (a gentler wheel at fast-sail speed)
                     // The hull lags behind the wheel — bigger boats take longer to spool into
                     // and out of a turn.
+                    if (wheelHudRef.current)
+                        wheelHudRef.current.style.transform = "rotate(" + (-wheelAngle * 110).toFixed(1) + "deg)";
                     const yawLag = Math.min(1, dt / boatDef.yawInertia);
                     yawRate += (targetYawRate - yawRate) * yawLag;
                     // The whole hull is tested, not just its centre: it can't swing into the dock or the shore, and it slides along them.
@@ -18371,8 +18641,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         mz += -stateRef.current.joyY;
                         mx += -stateRef.current.joyX;
                         const moveLen = Math.hypot(mx, mz);
+                        const wSpd = Math.min(1, moveLen);
                         if (moveLen > 0 && !sitting) {
-                            walkPhase += dt * 7;
+                            walkPhase += dt * 7 * (0.45 + 0.55 * wSpd);
                         } // cadence tied to walk speed, not real time, so it doesn't drift oddly
                         if (moveLen > 0 && sitting) {
                             sitting = false;
@@ -18388,8 +18659,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                             const viewYaw = stateRef.current.firstPerson ? walkHeading + stateRef.current.fpYaw : stateRef.current.orbitYaw + Math.PI;
                             const rmx = mx * Math.cos(viewYaw) + mz * Math.sin(viewYaw);
                             const rmz = -mx * Math.sin(viewYaw) + mz * Math.cos(viewYaw);
-                            walkPos.x += rmx * WALK_SPEED * dt;
-                            walkPos.z += rmz * WALK_SPEED * dt;
+                            walkPos.x += rmx * WALK_SPEED * wSpd * dt;
+                            walkPos.z += rmz * WALK_SPEED * wSpd * dt;
                             // Stay roughly within the deck outline instead of walking off the boat.
                             const maxX = boatDef.beam * 0.36, maxZ = boatDef.length * 0.4;
                             const ex = walkPos.x / maxX, ez = walkPos.z / maxZ;
@@ -18736,7 +19007,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     } // walking off with the line out brings it in
                     const aMoveLen = fs.mode === "idle" ? aMoveLen0 : 0; // (rooted to the spot while casting, hooked, or showing off a catch)
                     if (aMoveLen > 0) {
-                        ashoreWalkPhase += dt * 7;
+                        const aSpd = Math.min(1, aMoveLen); // the stick is analog: a light push strolls, a full push walks; the keys are always full
+                        ashoreWalkPhase += dt * 7 * (0.45 + 0.55 * aSpd);
                         amx /= aMoveLen;
                         amz /= aMoveLen;
                         // Camera-relative: "W" moves into the screen (away from the
@@ -18748,8 +19020,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         const camYaw = stateRef.current.orbitYaw + Math.PI;
                         const rmx = amx * Math.cos(camYaw) + amz * Math.sin(camYaw);
                         const rmz = -amx * Math.sin(camYaw) + amz * Math.cos(camYaw);
-                        const intendedAX = ashorePos.x + rmx * ASHORE_WALK_SPEED * dt;
-                        const intendedAZ = ashorePos.z + rmz * ASHORE_WALK_SPEED * dt;
+                        const intendedAX = ashorePos.x + rmx * ASHORE_WALK_SPEED * aSpd * dt;
+                        const intendedAZ = ashorePos.z + rmz * ASHORE_WALK_SPEED * aSpd * dt;
                         let walkX = intendedAX, walkZ = intendedAZ;
                         if (walkBlocked(walkX, walkZ) && !walkBlocked(ashorePos.x, ashorePos.z)) { // walls, trunks and posts: slide along them instead of walking through (and a player already inside one can always walk out)
                             if (!walkBlocked(walkX, ashorePos.z))
@@ -18765,7 +19037,14 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         if (groundThere !== null) {
                             ashorePos.x = walkX;
                             ashorePos.z = walkZ;
-                            ashoreHeading = Math.atan2(rmx, rmz);
+                            {
+                                let dh = Math.atan2(rmx, rmz) - ashoreHeading;
+                                while (dh > Math.PI)
+                                    dh -= Math.PI * 2;
+                                while (dh < -Math.PI)
+                                    dh += Math.PI * 2;
+                                ashoreHeading += dh * Math.min(1, dt * 13);
+                            } // (turns smoothly towards where you are heading rather than snapping)
                         }
                         // else: blocked by water — position simply doesn't update, same
                         // "running aground" feel as the boat's own land collision.
@@ -18937,6 +19216,27 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 const s = stateRef.current;
                 if (angler)
                     angler.visible = !(walkMode && s.firstPerson) && !ashoreMode;
+                { // the view coasts to a stop after a swipe
+                    const ls = stateRef.current;
+                    if (!ls.dragging && !ls.driving && (Math.abs(ls.lookYawVel) + Math.abs(ls.lookPitchVel) > 0.03)) {
+                        const dyaw = ls.lookYawVel * dt, dpit = ls.lookPitchVel * dt;
+                        if (ls.firstPerson) {
+                            ls.fpYaw += dyaw;
+                            ls.fpPitch = Math.max(-1.3, Math.min(1.3, ls.fpPitch + dpit));
+                        }
+                        else {
+                            ls.orbitYaw += dyaw;
+                            ls.orbitPitch = Math.max(0.08, Math.min(1.2, ls.orbitPitch + dpit));
+                        }
+                        const decay = Math.exp(-dt * 4.2);
+                        ls.lookYawVel *= decay;
+                        ls.lookPitchVel *= decay;
+                    }
+                    else if (!ls.dragging) {
+                        ls.lookYawVel = 0;
+                        ls.lookPitchVel = 0;
+                    }
+                }
                 let firstPersonOk = false;
                 if (s.firstPerson && walkMode && angler) {
                     try {
@@ -18985,13 +19285,13 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     // out of frame. Also use a closer follow distance; the default
                     // orbit distance is tuned for viewing the whole boat, which is far
                     // too distant to comfortably watch the character walk around.
-                    let orbitTargetX = boatPos.x, orbitTargetZ = boatPos.z, orbitTargetY = centerY, effectiveDist = s.orbitDist;
+                    let orbitTargetX = boatPos.x, orbitTargetZ = boatPos.z, orbitTargetY = centerY, wantDist = s.orbitDist;
                     let headingRef = boatHeading; // subtracted out of the camera's orbit rotation below; 0 when ashore since ashoreHeading is already world-absolute
                     if (ashoreMode) {
                         orbitTargetX = ashorePos.x;
                         orbitTargetZ = ashorePos.z;
                         orbitTargetY = (groundHeightAt(ashorePos.x, ashorePos.z) || 0) + 1.2;
-                        effectiveDist = Math.min(s.orbitDist, 7);
+                        wantDist = s.footDist;
                         headingRef = 0;
                         if (camRecenter) { // (steering and the camera are separate: no automatic swinging while you walk)
                             let dyaw = ashoreHeading + Math.PI - s.orbitYaw;
@@ -19010,7 +19310,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         orbitTargetX = anglerWorld.x;
                         orbitTargetZ = anglerWorld.z;
                         orbitTargetY = anglerWorld.y + 1.2;
-                        effectiveDist = Math.min(s.orbitDist, 7);
+                        wantDist = s.footDist;
                         // Gently settle the camera behind the character's actual facing
                         // direction while walking, so it follows where you're looking
                         // instead of staying wherever it was last left — but only when
@@ -19028,17 +19328,44 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     }
                     if (drivingNow && !ashoreMode)
                         s.orbitYaw = Math.PI; // driving: straight behind the boat, always
-                    const camOffset = new THREE.Vector3(Math.sin(headingRef + s.orbitYaw) * Math.cos(s.orbitPitch), Math.sin(s.orbitPitch), Math.cos(headingRef + s.orbitYaw) * Math.cos(s.orbitPitch)).multiplyScalar(effectiveDist);
+                    const camPitch = drivingNow && !ashoreMode ? s.drivePitch : s.orbitPitch;
+                    camDistCur += (wantDist - camDistCur) * (camSnap > 0 ? 1 : Math.min(1, dt * 9)); // zoom eases rather than jumping
+                    const effectiveDist = camDistCur;
+                    const camOffset = new THREE.Vector3(Math.sin(headingRef + s.orbitYaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(headingRef + s.orbitYaw) * Math.cos(camPitch)).multiplyScalar(effectiveDist);
                     const desiredCamPos = new THREE.Vector3(orbitTargetX, orbitTargetY, orbitTargetZ).add(camOffset);
                     camera.position.lerp(desiredCamPos, camSnap > 0 || (drivingNow && !ashoreMode) ? 1 : 1 - Math.pow(0.001, dt)); // (while driving the camera is rigid with the boat: no lag, so they turn together)
                     if (camSnap > 0)
                         camSnap--;
                     if (drivingNow && !ashoreMode) { // driving: the view looks straight down the boat and out past the bow
-                        const psi = headingRef + s.orbitYaw + Math.PI, ahead = Math.min(14, effectiveDist * 0.7);
-                        camera.lookAt(orbitTargetX + Math.sin(psi) * ahead, orbitTargetY + 0.3, orbitTargetZ + Math.cos(psi) * ahead);
+                        const psi = headingRef + s.orbitYaw + Math.PI, ahead = Math.min(30, effectiveDist * 1.25); // looks well out past the bow so the horizon and what is ahead fill the view
+                        camera.lookAt(orbitTargetX + Math.sin(psi) * ahead, orbitTargetY + 0.9, orbitTargetZ + Math.cos(psi) * ahead);
                     }
                     else
                         camera.lookAt(orbitTargetX, orbitTargetY + 0.3, orbitTargetZ);
+                    { // speed opens the view up a little; and anything between you and the player (a sign, a gate beam) is hidden while it is in the way
+                        const wantFov = drivingNow && !ashoreMode ? 55 + 8 * Math.min(1, Math.abs(boatSpeed) / Math.max(4, boatDef.maxSpeed || 12)) : 55;
+                        if (Math.abs(camera.fov - wantFov) > 0.05) {
+                            camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 2.5);
+                            camera.updateProjectionMatrix();
+                        }
+                        if (camBlockers.length) {
+                            _cbRay.origin.set(orbitTargetX, orbitTargetY + 0.3, orbitTargetZ);
+                            _cbRay.direction.copy(camera.position).sub(_cbRay.origin);
+                            const cbLen = _cbRay.direction.length();
+                            _cbRay.direction.divideScalar(cbLen || 1);
+                            for (let i = 0; i < camBlockers.length; i++) {
+                                const bl = camBlockers[i];
+                                if (!bl.userData.cbBox) {
+                                    bl.updateMatrixWorld(true);
+                                    bl.userData.cbBox = new THREE.Box3().setFromObject(bl).expandByScalar(0.35);
+                                    bl.userData.cbVis = bl.visible;
+                                }
+                                const hit = _cbRay.intersectBox(bl.userData.cbBox, _cbHit);
+                                const blocked = !!hit && _cbHit.distanceTo(_cbRay.origin) < cbLen + 0.5 || bl.userData.cbBox.distanceToPoint(camera.position) < 6; // (in the way of the line to the player, or right in the camera's face)
+                                bl.visible = bl.userData.cbVis && !blocked;
+                            }
+                        }
+                    }
                 }
                 baitSchools.forEach((sc) => {
                     updateBoids(sc, dt, 0.8, 1.2, 2.2, 2.4);
@@ -19124,7 +19451,27 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     fishStep(g, dt); });
                 marineUpdate(dt, t, (x, z) => waveHeight(x, z, t, waveMult * shelterDamping(x, z)));
                 skyDome.position.set(camera.position.x, 0, camera.position.z);
-                sunDisc.position.set(camera.position.x + 500, 380, camera.position.z + 260);
+                sunDisc.position.set(camera.position.x + sunDir.x * 560, camera.position.y + sunDir.y * 560, camera.position.z + sunDir.z * 560);
+                { // the sun's shadow box follows the player, snapped to the shadow map's texels so the edges do not crawl
+                    const fx = ashoreMode ? ashorePos.x : boatPos.x, fz = ashoreMode ? ashorePos.z : boatPos.z, fy = ashoreMode ? ashorePos.y : 0;
+                    const ux = Math.abs(sunDir.y) > 0.95 ? 0 : 0, uy = Math.abs(sunDir.y) > 0.95 ? 0 : 1, uz = Math.abs(sunDir.y) > 0.95 ? 1 : 0;
+                    let rx = uy * sunDir.z - uz * sunDir.y, ry = uz * sunDir.x - ux * sunDir.z, rz = ux * sunDir.y - uy * sunDir.x;
+                    const rl = Math.hypot(rx, ry, rz) || 1;
+                    rx /= rl;
+                    ry /= rl;
+                    rz /= rl;
+                    const vx = sunDir.y * rz - sunDir.z * ry, vy = sunDir.z * rx - sunDir.x * rz, vz = sunDir.x * ry - sunDir.y * rx; // up in light space
+                    const texel = (SHADOW_HALF * 2) / 1024, a = Math.round((fx * rx + fy * ry + fz * rz) / texel) * texel, b = Math.round((fx * vx + fy * vy + fz * vz) / texel) * texel, c = fx * sunDir.x + fy * sunDir.y + fz * sunDir.z;
+                    const tx = rx * a + vx * b + sunDir.x * c, ty = ry * a + vy * b + sunDir.y * c, tz = rz * a + vz * b + sunDir.z * c;
+                    sun.target.position.set(tx, ty, tz);
+                    sun.position.set(tx + sunDir.x * 140, ty + sunDir.y * 140, tz + sunDir.z * 140);
+                    sun.target.updateMatrixWorld();
+                }
+                updateRain(dt);
+                if (++shadowTick >= 90) {
+                    shadowTick = 0;
+                    shadowize();
+                }
                 envCull(camera); // the trees, bushes and rocks in squares that are off-screen are skipped
                 renderer.render(scene, camera);
                 if (Math.floor(t * 4) !== Math.floor((t - dt) * 4)) {
@@ -19222,6 +19569,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             window.removeEventListener("touchend", onAnyPress);
             window.removeEventListener("keyup", onKeyUp);
             window.removeEventListener("pointerup", onPointerUp);
+            window.removeEventListener("pointercancel", onPointerUp);
             window.removeEventListener("pointermove", onPointerMove);
             renderer.domElement.removeEventListener("pointerdown", onPointerDown);
             renderer.domElement.removeEventListener("wheel", onWheel);
@@ -19236,7 +19584,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
     const boatLocked = uiMode === "fighting" || uiMode === "bite";
     const rod = buildRodPath(uiFight && uiMode === "fighting" ? uiFight.tension : uiTension, BOATS[uiBoatIndex].rodStiffness, BOATS[uiBoatIndex].rodButtWidth);
     const sonarSpec = SONAR_SPECS[BOATS[uiBoatIndex].tier];
-    const JOY_RADIUS = 45;
+    const JOY_RADIUS = 58, JOY_DEAD = 0.1; // the base is 130px; the push is analog: a little way is a stroll, all the way is a full walk
     function joyUpdateFromEvent(clientX, clientY) {
         if (!joyBaseRef.current)
             return;
@@ -19249,8 +19597,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
             dy = (dy / dist) * JOY_RADIUS;
         }
         setJoyKnobPos({ x: dx, y: dy });
-        stateRef.current.joyX = dx / JOY_RADIUS;
-        stateRef.current.joyY = dy / JOY_RADIUS;
+        const m = Math.min(1, Math.hypot(dx, dy) / JOY_RADIUS), m2 = m < JOY_DEAD ? 0 : Math.pow((m - JOY_DEAD) / (1 - JOY_DEAD), 1.25), len = Math.hypot(dx, dy) || 1;
+        stateRef.current.joyX = (dx / len) * m2;
+        stateRef.current.joyY = (dy / len) * m2;
     }
     function handleJoyPointerDown(e) {
         e.preventDefault();
@@ -19302,6 +19651,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             : uiNearCooler && uiCarriedCount > 0 ? "Tap the cooler to store your catch" : uiSitting ? "🪑 Sitting · move to stand" : "";
     return (React.createElement("div", { style: { position: "relative", width: "100%", height: STAGE_HEIGHT, background: "#08161c", color: "#eaf3f5", borderRadius: 10, overflow: "hidden", fontFamily: "system-ui, sans-serif" } },
         React.createElement("div", { ref: mountRef, style: { width: "100%", height: "100%" } }),
+        React.createElement("div", { ref: vignetteRef, "aria-hidden": "true", style: { position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1, opacity: 0.25, background: "radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 52%, rgba(3,9,13,0.62) 100%)" } }),
         (BUILD.demo || BUILD.dev) && !(TOUCH_UI && uiMarineToast && !uiHudOpen) && !(uiGearOpen || uiShopOpen || uiBoatYardOpen || uiWardrobeOpen || uiProgressOpen || uiStoryOpen || uiMissionsOpen || uiHomeOpen) && (React.createElement("div", { style: { position: "absolute", top: TOUCH_UI ? 68 : 6, right: TOUCH_UI ? 12 : 8, zIndex: 998, pointerEvents: "none", fontSize: 10, fontWeight: 700, letterSpacing: 1.5, color: "#ffb84d", background: "rgba(8,22,28,0.7)", border: "1px solid rgba(255,184,77,0.5)", borderRadius: 4, padding: "2px 7px" } },
             BUILD.dev ? "DEV" : "DEMO",
             " ",
@@ -19310,18 +19660,18 @@ function DeepWaterPrototype({ onExit, newLook }) {
             "DEBUG: ",
             uiSceneDebug || "waiting for first frame...")),
         (uiWalkMode || uiAshoreMode) && (React.createElement("div", { ref: joyBaseRef, onPointerDown: handleJoyPointerDown, onPointerMove: handleJoyPointerMove, onPointerUp: handleJoyPointerUp, onPointerCancel: handleJoyPointerUp, style: {
-                position: "absolute", bottom: 30, left: 30, width: 90, height: 90, borderRadius: "50%",
-                background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.25)",
+                position: "absolute", bottom: "max(26px, calc(env(safe-area-inset-bottom, 0px) + 14px))", left: "max(26px, calc(env(safe-area-inset-left, 0px) + 14px))", width: 130, height: 130, borderRadius: "50%",
+                background: "radial-gradient(circle, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.12) 100%)", border: "1.5px solid rgba(255,255,255,0.3)", boxShadow: "0 2px 14px rgba(0,0,0,0.35)",
                 touchAction: "none", zIndex: 50,
             } },
             React.createElement("div", { style: {
-                    position: "absolute", left: "50%", top: "50%", width: 40, height: 40, borderRadius: "50%",
-                    background: joyActive ? "rgba(111,214,232,0.55)" : "rgba(255,255,255,0.25)",
+                    position: "absolute", left: "50%", top: "50%", width: 54, height: 54, borderRadius: "50%",
+                    background: joyActive ? "rgba(111,214,232,0.6)" : "rgba(255,255,255,0.28)",
                     border: "1px solid rgba(255,255,255,0.4)",
                     transform: `translate(calc(-50% + ${joyKnobPos.x}px), calc(-50% + ${joyKnobPos.y}px))`,
                     pointerEvents: "none",
                 } }),
-            React.createElement("div", { style: { position: "absolute", top: -18, left: "50%", transform: "translateX(-50%)", fontSize: 9, opacity: 0.5, whiteSpace: "nowrap" } }, "MOVE"))),
+            React.createElement("div", { style: { position: "absolute", top: -18, left: "50%", transform: "translateX(-50%)", fontSize: 9, opacity: 0.5, whiteSpace: "nowrap" } }, "MOVE \u00B7 DRAG TO LOOK"))),
         showDrive && (React.createElement(React.Fragment, null,
             React.createElement("div", { ref: leverRef, "data-testid": "throttle-lever", role: "slider", "aria-label": "Throttle", "aria-valuemin": -1, "aria-valuemax": 3, "aria-valuenow": uiStep, onPointerDown: handleLeverDown, onPointerMove: handleLeverMove, onPointerUp: handleLeverUp, onPointerCancel: handleLeverUp, style: {
                     position: "absolute", bottom: 30, left: "max(16px, env(safe-area-inset-left, 0px))", width: 72, height: LEVER_ROW * 5, borderRadius: 14,
@@ -19334,10 +19684,16 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     React.createElement("span", { style: { fontSize: 8, opacity: 0.85 } }, st === 3 ? "FULL" : st === 2 ? "MID" : st === 1 ? "SLOW" : st === 0 ? "STOP" : "REV")));
             })),
             React.createElement("div", { style: { position: "absolute", bottom: 30 + LEVER_ROW * 5 + 4, left: "max(16px, env(safe-area-inset-left, 0px))", width: 72, textAlign: "center", fontSize: 9, opacity: 0.5, pointerEvents: "none" } }, "THROTTLE"),
+            React.createElement("div", { ref: wheelHudRef, "aria-hidden": "true", style: { position: "absolute", bottom: 62, left: "calc(max(16px, env(safe-area-inset-left, 0px)) + 96px)", width: 38, height: 38, pointerEvents: "none", opacity: 0.8, filter: "drop-shadow(0 1px 3px rgba(0,0,0,0.8))" } },
+                React.createElement("svg", { viewBox: "-20 -20 40 40", width: "38", height: "38" },
+                    React.createElement("circle", { r: "15", fill: "none", stroke: "#eaf3f5", strokeWidth: "3" }),
+                    React.createElement("circle", { r: "3.6", fill: "#ffb84d" }),
+                    [0, 120, 240].map((a) => React.createElement("line", { key: a, x1: "0", y1: "0", x2: 14 * Math.sin(a * Math.PI / 180), y2: -14 * Math.cos(a * Math.PI / 180), stroke: "#eaf3f5", strokeWidth: "2.4" })),
+                    React.createElement("rect", { x: "-1.6", y: "-19", width: "3.2", height: "6", fill: "#ffb84d" }))),
             React.createElement("div", { "data-testid": "steer-hint", style: { position: "absolute", bottom: 30, left: "calc(max(16px, env(safe-area-inset-left, 0px)) + 84px)", pointerEvents: "none", fontSize: 10, letterSpacing: 0.6, opacity: 0.55, lineHeight: 1.35, textShadow: "0 1px 3px rgba(0,0,0,0.8)" } },
                 "\u25C0 DRAG LEFT / RIGHT \u25B6",
                 React.createElement("br", null),
-                "to steer"))),
+                "to steer \u00B7 pinch to zoom"))),
         React.createElement("div", { style: { position: "absolute", top: 14, left: 14, maxWidth: TOUCH_UI ? "calc(100% - 82px)" : "calc(100vw - 28px)", boxSizing: "border-box", zIndex: TOUCH_UI ? 61 : undefined, ...panelStyle, ...(TOUCH_UI ? { padding: "7px 10px" } : {}) } },
             TOUCH_UI && (React.createElement("div", null,
                 React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } },
@@ -19826,14 +20182,20 @@ function DeepWaterPrototype({ onExit, newLook }) {
                                 stateRef.current.questAction = { type: "gearequip", id: h.id }; } };
                     })) },
                 world: { title: "SKY & SEA", items: Object.entries(SKY_PRESETS).map(([key, val]) => ({
-                        icon: { clear: "☀️", overcast: "☁️", sunset: "🌅", storm: "⛈️" }[key] || "🌤️", label: val.label, active: key === uiSky, enabled: true, keepOpen: true, run: () => setUiSky(key),
+                        icon: { clear: "☀️", overcast: "☁️", sunset: "🌅", storm: "⛈️", dawn: "🌄", fog: "🌫️" }[key] || "🌤️", label: val.label, active: key === uiSky, enabled: true, keepOpen: true, run: () => setUiSky(key),
                     })).concat(Object.entries(SEA_STATES).map(([key, val]) => ({
                         icon: { calm: "〰️", moderate: "🌊", rough: "🌀" }[key] || "🌊", label: "Sea " + val.label, active: key === uiSeaState, enabled: true, keepOpen: true, run: () => setUiSeaState(key),
                     }))) },
+                settings: { title: "SETTINGS", items: [
+                        { icon: "🔄", label: "Look: " + LOOK_LABELS[settings.look], enabled: true, keepOpen: true, run: () => { settings.look = (settings.look + 1) % 3; settingsSave(); setSettingsTick((n) => n + 1); } },
+                        { icon: "↕️", label: settings.invertY ? "Look up/down: Flipped" : "Look up/down: Normal", active: settings.invertY, enabled: true, keepOpen: true, run: () => { settings.invertY = !settings.invertY; settingsSave(); setSettingsTick((n) => n + 1); } },
+                        { icon: "🖥️", label: "Graphics: " + GFX_LABELS[settings.gfx], enabled: true, keepOpen: true, run: () => { settings.gfx = GFX_MODES[(GFX_MODES.indexOf(settings.gfx) + 1) % 3]; settingsSave(); setSettingsTick((n) => n + 1); } },
+                    ] },
                 view: { title: "VIEW", items: [
                         { icon: "📡", label: "Sonar", active: uiShowSonar, enabled: true, keepOpen: true, run: () => setUiShowSonar((v) => !v) },
                         ...(BUILD.dev ? [{ icon: "🐞", label: "Debug Bar", active: uiShowDebug, enabled: true, keepOpen: true, run: () => setUiShowDebug((v) => !v) }] : []),
                         { icon: "👁", label: uiFirstPerson ? "Exit 1st" : "1st Person", active: uiFirstPerson, enabled: uiWalkMode, why: "Walk on deck for first-person", run: rq("fpToggleRequested") },
+                        { icon: "🎛️", label: "Settings", sub: "settings" },
                         { icon: "💡", label: "Hints", active: !uiHintsOff, enabled: true, keepOpen: true, run: hintsFlip },
                         { icon: "⭐", label: "Progress", enabled: true, run: () => setUiProgressOpen(true) },
                         { icon: "🎬", label: "Boost", active: !!(uiQuest && uiQuest.boost), enabled: !!uiQuest, run: () => setUiBoostOpen(true) },
