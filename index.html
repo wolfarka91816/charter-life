@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.40", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.41", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "28 Nov 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -7262,7 +7262,7 @@ function MissionCard({ m, giverName }) {
 //   prof rows: [t along the body (0 nose .. 1 tail), height above the centre line, depth below it, half width, vertical offset of the centre line]
 //   pal: back / flank / belly.  pat: bars, stripe, spots, scales, head.  fins: dorsal / anal / pec / pelvic / tail / finlets / filament.
 const FISH_RINGS = 30, FISH_SIDES = 16, FISH_DEPTH = 0.74, FISH_WIDTH = 0.82; // the tables are drawn a little fat; these bring them to real proportions
-const FISH_SKIN_W = 256, FISH_SKIN_H = 96;
+const FISH_SKIN_W = 512, FISH_SKIN_H = 192; // the painted skin: fine enough for scale rows, spots and thin stripes to stay sharp up close
 function fishMix(a, b, k) { return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
 function fishSmooth(a, b, x) { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); }
 function fishHexRgb(h) { return [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255]; }
@@ -7348,9 +7348,10 @@ function fishSkinColor(look, pr, t, c, v) {
                     col = fishMix(col, pt.rgb, a * (1 - fishSmooth(0.7, 1, d)));
             }
         }
-        else if (pt.type === "scales") { // rows of overlapping scales: each a slightly different shade, with a dark edge
+        else if (pt.type === "scales") { // rows of overlapping, rounded scales: each a slightly different shade, with a soft dark rim and a lit free edge
             const row = Math.floor(v * 24), cu = t * 62 + (row & 1) * 0.5, col0 = Math.floor(cu), fu = cu - col0, fv = v * 24 - row;
-            const shade = (fishHash(col0, row) - 0.5) * 2 * pt.a - pt.a * 0.9 * (1 - fishSmooth(0, 0.22, fu)) * 0.7 - pt.a * 0.5 * (1 - fishSmooth(0, 0.3, fv)) * 0.5;
+            const dx = fu - 0.5, dy = (fv - 0.42) * 1.1, rim = fishSmooth(0.34, 0.62, Math.sqrt(dx * dx + dy * dy)), lit = 1 - fishSmooth(0.0, 0.22, Math.abs(fv - 0.12));
+            const shade = (fishHash(col0, row) - 0.5) * 1.1 * pt.a - pt.a * 0.75 * rim + pt.a * 0.22 * lit;
             col = [col[0] + shade, col[1] + shade, col[2] + shade];
         }
         else if (pt.type === "head") { // tint the head end
@@ -7401,7 +7402,7 @@ function fishBuildData(look, hexToRgb) {
     const addPoly = (role, hex, edgeHex, verts, tris) => {
         const base = rgb(hex), edge = rgb(edgeHex !== undefined ? edgeHex : hex), pos = [], col = [];
         verts.forEach((v) => { pos.push(v[0], v[1], v[2]); const cc = fishMix(base, edge, v[3] || 0); col.push(cc[0], cc[1], cc[2]); });
-        const f = { role, hex, pos, col, idx: tris.reduce((acc, tr) => acc.concat(tr), []) };
+        const f = { role, hex, pos, col, edge: verts.map((v) => v[3] || 0), idx: tris.reduce((acc, tr) => acc.concat(tr), []) };
         fins.push(f);
         return f;
     };
@@ -7479,7 +7480,211 @@ function fishBuildData(look, hexToRgb) {
         const b = at(look.eye.t), ey = b.yo + (look.eye.c >= 0 ? b.top : b.bot) * look.eye.c;
         [-1, 1].forEach((side) => eyes.push({ x: side * b.w * 0.86, y: ey, z: b.z, r: look.eye.r * L * 0.8, iris: look.eye.iris || 0xe8d080 }));
     }
+    fins.forEach((f) => {
+        const n = f.pos.length / 3, fan = f.role === "tail", along = f.role === "dorsal" || f.role === "anal" || f.role === "finlets";
+        f.uv = new Array(n * 2).fill(0);
+        if (!fan && !along)
+            return; // (pectoral and pelvic fins and whiskers are small: no rays)
+        let ay = 0, az = 0, bc = 0;
+        for (let i = 0; i < n; i++)
+            if (f.edge[i] < 0.01) {
+                ay += f.pos[i * 3 + 1];
+                az += f.pos[i * 3 + 2];
+                bc++;
+            }
+        if (bc) {
+            ay /= bc;
+            az /= bc;
+        }
+        else {
+            ay = f.pos[1];
+            az = f.pos[2];
+        }
+        const raw = new Array(n);
+        let lo = 1e9, hi = -1e9;
+        for (let i = 0; i < n; i++) {
+            const y = f.pos[i * 3 + 1], z = f.pos[i * 3 + 2];
+            raw[i] = along ? z : Math.atan2(y - ay, z - az);
+            if (f.edge[i] > 0.5) {
+                lo = Math.min(lo, raw[i]);
+                hi = Math.max(hi, raw[i]);
+            }
+        }
+        if (!(hi - lo > 1e-6)) {
+            lo = Math.min(...raw);
+            hi = Math.max(...raw);
+            if (!(hi - lo > 1e-6))
+                hi = lo + 1;
+        }
+        const mid = (lo + hi) / 2, rays = fan ? 24 : f.role === "finlets" ? 1 : Math.max(8, Math.min(26, Math.round((hi - lo) / L * 70)));
+        for (let i = 0; i < n; i++) {
+            const val = fan && f.edge[i] < 0.01 ? mid : raw[i]; // a fan's base is one point, so every ray runs out from it
+            f.uv[i * 2] = ((val - lo) / (hi - lo)) * rays;
+            f.uv[i * 2 + 1] = f.edge[i];
+        }
+    });
     return { L, body, skin, fins, eyes, tailPivotZ, rings: ringInfo, tail };
+}
+// ---------- Fish portraits: a side-view picture of any species, painted from the same data as the 3D fish (body outline, painted skin, fins with rays, eye) ----------
+const fishPortraitCache = {};
+function fishPortraitURL(name) {
+    if (name in fishPortraitCache)
+        return fishPortraitCache[name];
+    let url = null;
+    try {
+        const look = FISH_LOOKS[name];
+        if (look && typeof document !== "undefined")
+            url = fishPortraitMake(look);
+    }
+    catch (e) {
+        url = null;
+    }
+    fishPortraitCache[name] = url;
+    return url;
+}
+function fishPortraitMake(look) {
+    const d = fishBuildData(look, fishHexRgb), pr = fishPrepare(look), L = d.L, rings = d.rings, N = rings.length - 1;
+    const fpts = (f) => { const o = []; for (let i = 0; i < f.pos.length / 3; i++)
+        o.push([f.pos[i * 3 + 2] + (f.role === "tail" ? d.tailPivotZ : 0), f.pos[i * 3 + 1], f.pos[i * 3]]); return o; };
+    const finsDraw = d.fins.filter((f) => { if (f.role !== "pec" && f.role !== "pelvic" && f.role !== "barbel")
+        return true; let mx = 0; for (let i = 0; i < f.pos.length / 3; i++)
+        mx += f.pos[i * 3]; return mx >= 0; });
+    let z0 = -L / 2, z1 = L / 2, y0 = 1e9, y1 = -1e9;
+    rings.forEach((r) => { y0 = Math.min(y0, r.yo - r.bot); y1 = Math.max(y1, r.yo + r.top); });
+    finsDraw.forEach((f) => fpts(f).forEach((p) => { z0 = Math.min(z0, p[0]); z1 = Math.max(z1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }));
+    const padZ = (z1 - z0) * 0.03, padY = (y1 - y0) * 0.08;
+    z0 -= padZ;
+    z1 += padZ;
+    y0 -= padY;
+    y1 += padY;
+    const W = 280, H = Math.max(70, Math.min(190, Math.round(W * (y1 - y0) / (z1 - z0)))), kx = W / (z1 - z0), ky = H / (y1 - y0);
+    const X = (z) => (z - z0) * kx, Y = (y) => (y1 - y) * ky;
+    const cv = document.createElement("canvas");
+    cv.width = W;
+    cv.height = H;
+    const g = cv.getContext("2d");
+    const css = (c, a) => "rgba(" + Math.round(Math.max(0, Math.min(1, c[0])) * 255) + "," + Math.round(Math.max(0, Math.min(1, c[1])) * 255) + "," + Math.round(Math.max(0, Math.min(1, c[2])) * 255) + "," + a + ")";
+    const drawFin = (f) => {
+        const P = fpts(f), n = P.length;
+        for (let k = 0; k < f.idx.length; k += 3) {
+            const a = f.idx[k], b = f.idx[k + 1], c = f.idx[k + 2], col = [(f.col[a * 3] + f.col[b * 3] + f.col[c * 3]) / 3, (f.col[a * 3 + 1] + f.col[b * 3 + 1] + f.col[c * 3 + 1]) / 3, (f.col[a * 3 + 2] + f.col[b * 3 + 2] + f.col[c * 3 + 2]) / 3];
+            g.beginPath();
+            g.moveTo(X(P[a][0]), Y(P[a][1]));
+            g.lineTo(X(P[b][0]), Y(P[b][1]));
+            g.lineTo(X(P[c][0]), Y(P[c][1]));
+            g.closePath();
+            g.fillStyle = css(col, 0.9);
+            g.fill();
+            g.strokeStyle = css(col, 0.9);
+            g.lineWidth = 0.7;
+            g.stroke();
+        }
+        g.strokeStyle = "rgba(10,12,14,0.22)";
+        g.lineWidth = 0.7;
+        g.beginPath();
+        const line = (p, q) => { g.moveTo(X(p[0]), Y(p[1])); g.lineTo(X(q[0]), Y(q[1])); };
+        if (f.role === "dorsal" || f.role === "anal") { // rays from the base to the edge, three between each pair of columns
+            for (let k = 0; k + 3 < n; k += 2)
+                for (let r = 0; r < 3; r++) {
+                    const u = r / 3, bs = [P[k][0] + (P[k + 2][0] - P[k][0]) * u, P[k][1] + (P[k + 2][1] - P[k][1]) * u], tp = [P[k + 1][0] + (P[k + 3][0] - P[k + 1][0]) * u, P[k + 1][1] + (P[k + 3][1] - P[k + 1][1]) * u];
+                    line(bs, tp);
+                }
+        }
+        else if (f.role === "tail" && n > 4) { // a fan from the tail stalk out to the edge
+            const root = [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2];
+            for (let k = 2; k + 1 < n - 1; k++)
+                for (let r = 0; r < 3; r++) {
+                    const u = r / 3;
+                    line(root, [P[k][0] + (P[k + 1][0] - P[k][0]) * u, P[k][1] + (P[k + 1][1] - P[k][1]) * u]);
+                }
+        }
+        else if ((f.role === "pec" || f.role === "pelvic") && n >= 3) {
+            for (let r = 0; r < 4; r++) {
+                const u = r / 3, bs = [P[0][0] + (P[1][0] - P[0][0]) * u, P[0][1] + (P[1][1] - P[0][1]) * u];
+                line(bs, P[2]);
+            }
+        }
+        g.stroke();
+    };
+    finsDraw.filter((f) => f.role !== "pec" && f.role !== "pelvic" && f.role !== "barbel").forEach(drawFin); // the fins behind the body
+    // body silhouette
+    const ringAt = (t) => { const k = Math.max(0, Math.min(N, t * N)), i0 = Math.min(N - 1, Math.floor(k)), f = k - i0, A = rings[i0], B = rings[i0 + 1]; return { top: A.top + (B.top - A.top) * f, bot: A.bot + (B.bot - A.bot) * f, yo: A.yo + (B.yo - A.yo) * f }; };
+    const topPts = rings.map((r) => [X(r.z), Y(r.yo + r.top)]), botPts = rings.map((r) => [X(r.z), Y(r.yo - r.bot)]).reverse(), loop = topPts.concat(botPts);
+    const body = new Path2D();
+    body.moveTo((loop[0][0] + loop[1][0]) / 2, (loop[0][1] + loop[1][1]) / 2);
+    for (let i = 1; i < loop.length; i++) {
+        const a = loop[i], b = loop[(i + 1) % loop.length];
+        body.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    }
+    body.closePath();
+    const off = document.createElement("canvas");
+    off.width = W;
+    off.height = H;
+    const og = off.getContext("2d"), img = og.createImageData(W, H);
+    for (let px = 0; px < W; px++) {
+        const t = (z0 + (px + 0.5) / kx + L / 2) / L;
+        if (t < 0 || t > 1)
+            continue;
+        const r = ringAt(t), yT = r.yo + r.top, yB = r.yo - r.bot, span = yT - yB;
+        if (!(span > 1e-6))
+            continue;
+        for (let py = 0; py < H; py++) {
+            const y = y1 - (py + 0.5) / ky;
+            if (y > yT + 1 / ky || y < yB - 1 / ky)
+                continue;
+            const sf = Math.max(0, Math.min(1, (yT - y) / span)), v = 0.5 + 0.5 * sf, c = Math.cos(Math.PI + v * Math.PI * 2), col = fishSkinColor(look, pr, t, c, v);
+            const shade = 1 + 0.2 * Math.exp(-Math.pow((sf - 0.3) / 0.14, 2)) - 0.3 * fishSmooth(0.68, 1, sf), o = (py * W + px) * 4; // a soft sheen along the back, a darker belly line: the body reads as round
+            img.data[o] = Math.min(255, col[0] * 255 * shade);
+            img.data[o + 1] = Math.min(255, col[1] * 255 * shade);
+            img.data[o + 2] = Math.min(255, col[2] * 255 * shade);
+            img.data[o + 3] = 255;
+        }
+    }
+    og.putImageData(img, 0, 0);
+    g.save();
+    g.clip(body);
+    g.drawImage(off, 0, 0);
+    g.restore();
+    g.strokeStyle = "rgba(6,10,12,0.42)";
+    g.lineWidth = 1.1;
+    g.stroke(body);
+    finsDraw.filter((f) => f.role === "pec" || f.role === "pelvic" || f.role === "barbel").forEach(drawFin); // the pectoral and pelvic fins in front
+    d.eyes.filter((e, i, a) => e.x >= 0 || a.length === 1).slice(0, 1).forEach((e) => {
+        const cx = X(e.z), cy = Y(e.y), rr = Math.max(2.2, e.r * kx * 1.05), iris = fishHexRgb(e.iris || 0xd8c070);
+        g.beginPath();
+        g.arc(cx, cy, rr, 0, 7);
+        g.fillStyle = css(iris, 1);
+        g.fill();
+        g.beginPath();
+        g.arc(cx - rr * 0.12, cy, rr * 0.62, 0, 7);
+        g.fillStyle = "#0a0a0a";
+        g.fill();
+        g.beginPath();
+        g.arc(cx - rr * 0.34, cy - rr * 0.34, rr * 0.2, 0, 7);
+        g.fillStyle = "rgba(255,255,255,0.85)";
+        g.fill();
+        g.beginPath();
+        g.arc(cx, cy, rr, 0, 7);
+        g.strokeStyle = "rgba(0,0,0,0.4)";
+        g.lineWidth = 0.8;
+        g.stroke();
+    });
+    return cv.toDataURL("image/png");
+}
+function FishPortrait({ name, width = 96, style, fallback = null }) {
+    const [url, setUrl] = useState(() => (name in fishPortraitCache ? fishPortraitCache[name] : undefined)); // painted a moment after it appears, so a long list never freezes the screen
+    useEffect(() => {
+        if (name in fishPortraitCache) {
+            setUrl(fishPortraitCache[name]);
+            return undefined;
+        }
+        setUrl(undefined);
+        const id = setTimeout(() => setUrl(fishPortraitURL(name)), 30 + Math.random() * 500);
+        return () => clearTimeout(id);
+    }, [name]);
+    if (url)
+        return React.createElement("img", { src: url, alt: name, width: width, style: { display: "block", height: "auto", maxWidth: "100%", ...style } });
+    return fallback || React.createElement("div", { style: { width, height: Math.round(width * 0.45) } });
 }
 const FISH_LOOKS = {
     "Mangrove Snapper": {
@@ -10882,6 +11087,103 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     group.add(bu);
                 });
             }
+            if (p.kind !== "home") { // harbor dressing: pots, a drying rack, a hung net, an overturned dinghy and gulls on the pier
+                const gnd = (a, b, dflt) => { const h = gy(a, b); return h === null ? dflt : h; };
+                const wood = new THREE.MeshPhongMaterial({ color: 0x6b5a40 }), wire = new THREE.MeshPhongMaterial({ color: 0x59594a }), slat = new THREE.MeshPhongMaterial({ color: 0x9a7a4c });
+                [[9.6, -3.5, 0], [10.7, -3.3, 1], [10.1, -3.4, 2]].forEach(([a, b, k]) => {
+                    const y = gnd(a, b, 0.9), pot = new THREE.Group(), cage = new THREE.Mesh(new BoatRBox(0.95, 0.5, 0.7), wire), top = new THREE.Mesh(new BoatRBox(1.0, 0.07, 0.75), slat);
+                    top.position.y = 0.27;
+                    cage.position.y = 0.05;
+                    pot.add(cage);
+                    pot.add(top);
+                    pot.position.set(a, y + 0.3 + (k === 2 ? 0.52 : 0), b);
+                    pot.rotation.y = 0.3 + k * 0.5;
+                    group.add(pot);
+                });
+                { // a drying rack with fish hung from the bar
+                    const a = 12.4, b = 3.7, y = gnd(a, b, 0.9);
+                    [-1.0, 1.0].forEach((dz) => { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.9, 8), wood); post.position.set(a, y + 0.9, b + dz); group.add(post); });
+                    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 8), wood);
+                    bar.rotation.x = Math.PI / 2;
+                    bar.position.set(a, y + 1.8, b);
+                    group.add(bar);
+                    for (let i = 0; i < 5; i++) {
+                        const fish = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), portMats.white);
+                        fish.scale.set(0.5, 1.5, 0.35);
+                        fish.position.set(a, y + 1.45, b - 0.8 + i * 0.4 + (rnd(i + 90) - 0.5) * 0.06);
+                        fish.material = new THREE.MeshPhongMaterial({ color: i % 2 ? 0xb8c4c8 : 0xc9b48a, shininess: 30 });
+                        group.add(fish);
+                    }
+                }
+                { // a fishing net hung between two posts
+                    const a = 15.0, b = -4.1, y = gnd(a, b, 0.9), c = document.createElement("canvas");
+                    c.width = 64;
+                    c.height = 64;
+                    const g = c.getContext("2d");
+                    g.strokeStyle = "rgba(200,190,150,0.95)";
+                    g.lineWidth = 1.6;
+                    for (let i = -64; i < 128; i += 8) {
+                        g.beginPath();
+                        g.moveTo(i, 0);
+                        g.lineTo(i + 64, 64);
+                        g.stroke();
+                        g.beginPath();
+                        g.moveTo(i + 64, 0);
+                        g.lineTo(i, 64);
+                        g.stroke();
+                    }
+                    const nt = new THREE.CanvasTexture(c);
+                    nt.wrapS = nt.wrapT = THREE.RepeatWrapping;
+                    nt.repeat.set(5, 3);
+                    [-1.5, 1.5].forEach((dz) => { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.4, 8), wood); post.position.set(a, y + 1.1, b + dz); group.add(post); });
+                    const net = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.7, 1, 1), new THREE.MeshPhongMaterial({ map: nt, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, color: 0xb8ab82 }));
+                    net.rotation.y = Math.PI / 2;
+                    net.position.set(a, y + 1.35, b);
+                    group.add(net);
+                    [-1.0, 0.1, 1.1].forEach((dz) => { const fl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), portMats.buoy); fl.position.set(a, y + 2.2, b + dz); group.add(fl); });
+                }
+                { // an overturned dinghy up on the sand or rock
+                    const spots = [[3.5, -9.2], [1.5, -10.4], [-1, -9.5], [4, 9.5]];
+                    let done = false;
+                    spots.forEach(([a, b]) => {
+                        if (done)
+                            return;
+                        const h = gy(a, b);
+                        if (h === null || h < 0.9)
+                            return;
+                        done = true;
+                        const hull = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhongMaterial({ color: style === "sand" ? 0x3a6a8a : style === "lush" ? 0x9a3a2e : 0x2f5f4f, shininess: 30 }));
+                        hull.scale.set(1.5, 0.55, 0.78);
+                        hull.position.set(a, h - 0.05, b);
+                        hull.rotation.y = 0.6 + rnd(7);
+                        group.add(hull);
+                        const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 6, 20), wood);
+                        rim.rotation.x = Math.PI / 2;
+                        rim.scale.set(1.5, 0.78, 1);
+                        rim.position.copy(hull.position);
+                        rim.rotation.z = hull.rotation.y;
+                        group.add(rim);
+                    });
+                }
+                [[23.5, 0.85], [29.5, -0.9], [36, 0.8]].forEach(([a, b], i) => {
+                    const gl = new THREE.Group(), body = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), portMats.white), head = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), portMats.white);
+                    body.scale.set(0.8, 0.7, 1.5);
+                    head.position.set(0, 0.13, 0.19);
+                    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.07, 5), new THREE.MeshPhongMaterial({ color: 0xe8a830 }));
+                    beak.rotation.x = Math.PI / 2;
+                    beak.position.set(0, 0.12, 0.27);
+                    const wingC = new THREE.MeshPhongMaterial({ color: 0x9aa4aa }), wing = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), wingC);
+                    wing.scale.set(0.9, 0.3, 1.3);
+                    wing.position.set(0, 0.04, -0.03);
+                    gl.add(body);
+                    gl.add(head);
+                    gl.add(beak);
+                    gl.add(wing);
+                    gl.position.set(a, P.deckY + 0.11 + 0.1, b);
+                    gl.rotation.y = rnd(i + 200) * 6.28;
+                    group.add(gl);
+                });
+            }
             return group;
         }
         PORTS.forEach((p) => scene.add(buildPort(p)));
@@ -14152,6 +14454,24 @@ function DeepWaterPrototype({ onExit, newLook }) {
             }
             npcs.push(entry);
         });
+        // Each harbor's quest-giver stands on their own pier, by the trading post, and turns to watch your boat when it comes in. Their markers (and story stars) show from the water.
+        QUEST_GIVERS.filter((gv) => gv.port && STORY_CAST[gv.id]).forEach((gv) => {
+            const prt = PORTS.find((q) => q.id === gv.port);
+            if (!prt)
+                return;
+            const fr = portFrame(prt), pt = portPoint(prt, 17.8, -1.9), npcGy = portGroundY(prt.style, 17.8, -1.9); // just seaward of the harbor sign, so the board is behind them
+            const npc = buildAngler(0x6a7a5a);
+            npcCastApply(npc.userData.parts, storyPortraitSpec(gv.id, null));
+            charPoseRelaxed(npc.userData.parts, gv.id.length % 2);
+            npc.position.set(pt.x, (npcGy === null ? PORT_PIER.deckY : npcGy) + 0.08, pt.z);
+            npc.rotation.y = Math.atan2(fr.ux, fr.uz); // looking out to sea
+            scene.add(npc);
+            const entry = { group: npc, swayPhase: Math.random() * 10, giver: gv.id, cast: gv.id, id: gv.id, harbor: true, marks: null, smarks: null };
+            entry.marks = { offered: makeQuestMark("!", "#ffb84d"), active: makeQuestMark("…", "#8fb7c4"), ready: makeQuestMark("?", "#7fe6a8") };
+            entry.smarks = { offer: makeQuestMark("★", "#ffd36b"), ready: makeQuestMark("★", "#7fe6a8") };
+            Object.values(entry.marks).concat(Object.values(entry.smarks)).forEach((mk) => { mk.scale.set(0.8, 0.8, 1); npc.add(mk); }); // bigger, so they read from the boat
+            npcs.push(entry);
+        });
         // ---------- Fish ----------
         const baitGeo = new THREE.SphereGeometry(0.35, 8, 6);
         baitGeo.scale(1, 0.5, 2.2);
@@ -14434,6 +14754,33 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // Turns fishBuildData() (module level) into a Three.js fish. Geometry, skin and materials are built once per species and shared.
         const fishCache = {};
+        // Fin membrane: thin darker rays with clear membrane between them (the brightness map) and the rays a little more solid than the membrane, fading towards the edge (the alpha map). One pair is shared by every fin.
+        let _finTex = null, _finAlpha = null;
+        function finRayCanvas(alphaPass) {
+            const c = document.createElement("canvas");
+            c.width = 16;
+            c.height = 16;
+            const g = c.getContext("2d"), img = g.createImageData(16, 16);
+            for (let y = 0; y < 16; y++)
+                for (let x = 0; x < 16; x++) {
+                    const dx = Math.min(x, 16 - x) / 8, ray = Math.max(0, 1 - dx * 2.4), o = (y * 16 + x) * 4, edge = y / 15;
+                    const v = alphaPass ? Math.round(255 * (0.62 + 0.38 * ray) * (1 - 0.5 * Math.pow(edge, 3))) : Math.round(255 * (0.86 + 0.14 * (1 - ray) - 0.0 * edge) * (1 - 0.12 * ray));
+                    img.data[o] = v;
+                    img.data[o + 1] = v;
+                    img.data[o + 2] = v;
+                    img.data[o + 3] = 255;
+                }
+            g.putImageData(img, 0, 0);
+            const t = new THREE.CanvasTexture(c);
+            t.wrapS = THREE.RepeatWrapping;
+            t.wrapT = THREE.ClampToEdgeWrapping;
+            t.magFilter = THREE.LinearFilter;
+            t.minFilter = THREE.LinearFilter;
+            t.generateMipmaps = false;
+            return t;
+        }
+        function finRayTex() { return _finTex || (_finTex = finRayCanvas(false)); }
+        function finRayAlpha() { return _finAlpha || (_finAlpha = finRayCanvas(true)); }
         function buildSpeciesFish(species) {
             const look = FISH_LOOKS[species.name];
             if (!look)
@@ -14456,8 +14803,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     tex.encoding = THREE.sRGBEncoding;
                 tex.needsUpdate = true;
                 const bodyMat = new THREE.MeshPhongMaterial({ map: tex, shininess: look.shine || 28, specular: look.shine ? 0x556666 : 0x222222 });
-                const finMat = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, transparent: true, opacity: 0.93 });
-                const finGeos = d.fins.map((f) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(f.pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(f.col, 3)); g.setIndex(f.idx); g.computeVertexNormals(); return { geo: g, role: f.role }; });
+                const finMat = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, transparent: true, opacity: 0.95, map: finRayTex(), alphaMap: finRayAlpha(), shininess: 40, specular: 0x2a3438 });
+                const finGeos = d.fins.map((f) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(f.pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(f.col, 3)); if (f.uv)
+                    g.setAttribute("uv", new THREE.Float32BufferAttribute(f.uv, 2)); g.setIndex(f.idx); g.computeVertexNormals(); return { geo: g, role: f.role }; });
                 const eyeGeo = new THREE.SphereGeometry(1, 8, 6);
                 C = { d, bodyGeo, bodyMat, finMat, finGeos, eyeGeo, pupilMat: new THREE.MeshPhongMaterial({ color: 0x0a0a0a }), irisMats: {} };
                 fishCache[species.name] = C;
@@ -15550,7 +15898,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ===== sea landmarks (end) =====
         if (BUILD.dev)
-            window.__charter = { stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart }; // testing handle (dev build only)
+            window.__charter = { stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart }; // testing handle (dev build only)
         // Pays out XP (with the streak and perk multipliers) and any level rewards.
         function awardXp(base) {
             const res = questAddXp(quest, base);
@@ -18286,7 +18634,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                             hf.mesh.rotation.set(0, 0, 0);
                             catchBox.setFromObject(hf.mesh);
                             catchBox.getSize(catchSize);
-                            const len = Math.max(0.1, catchSize.x, catchSize.y, catchSize.z), k = Math.max(0.15, Math.min(1.6, 2.6 / len)); // shown about 1-3 ft long whatever its real size
+                            const len = Math.max(0.1, catchSize.x, catchSize.y, catchSize.z), k = Math.max(0.12, Math.min(1.3, 1.6 / len)); // shown about 1-2 ft long whatever its real size (the catch card has the big picture)
                             catchDisplay = { mesh: hf.mesh, t: 0, dur: 3.2, k, s0: hf.mesh.scale.clone() };
                             hf.mesh.scale.copy(catchDisplay.s0).multiplyScalar(k);
                         }
@@ -18312,7 +18660,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         an.getWorldPosition(catchTmp);
                         const dx = camera.position.x - catchTmp.x, dz = camera.position.z - catchTmp.z, dl = Math.hypot(dx, dz) || 1, ux = dx / dl, uz = dz / dl;
                         const rise = Math.min(1, cd.t / 0.35), bob = Math.sin(cd.t * 3.2) * 0.12; // lifts out of the water, then hangs and sways
-                        m.position.set(catchTmp.x + ux * 1.6, catchTmp.y + 1.6 + 1.6 * rise + bob, catchTmp.z + uz * 1.6);
+                        m.position.set(catchTmp.x + ux * 0.4, catchTmp.y + 1.2 + 1.5 * rise + bob, catchTmp.z + uz * 0.4); // held up over the angler's head, where it stays on screen
                         m.lookAt(m.position.x - uz, m.position.y + 0.5, m.position.z + ux); // broadside to the camera, nose up a little
                         fishSwimAnim(m, dt, cd.t < 1.2 ? 0.9 : 0.35);
                         m.scale.copy(cd.s0).multiplyScalar(cd.k * (cd.t > cd.dur - 0.35 ? Math.max(0.01, (cd.dur - cd.t) / 0.35) : 1)); // shrinks away at the end
@@ -19342,6 +19690,10 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     }
                     else
                         camera.lookAt(orbitTargetX, orbitTargetY + 0.3, orbitTargetZ);
+                    if (BUILD.dev && s.freeCam) {
+                        camera.position.set(s.freeCam.p[0], s.freeCam.p[1], s.freeCam.p[2]);
+                        camera.lookAt(s.freeCam.t[0], s.freeCam.t[1], s.freeCam.t[2]);
+                    } // (test tool: put the camera anywhere)
                     { // speed opens the view up a little; and anything between you and the player (a sign, a gate beam) is hidden while it is in the way
                         const wantFov = drivingNow && !ashoreMode ? 55 + 8 * Math.min(1, Math.abs(boatSpeed) / Math.max(4, boatDef.maxSpeed || 12)) : 55;
                         if (Math.abs(camera.fov - wantFov) > 0.05) {
@@ -19391,6 +19743,14 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 npcs.forEach((npc) => {
                     npc.swayPhase += dt * 0.8;
                     npc.group.rotation.z = Math.sin(npc.swayPhase) * 0.03;
+                    if (npc.harbor) { // a harbor person watches the boat come in
+                        const bxp = boatPos.x - npc.group.position.x, bzp = boatPos.z - npc.group.position.z;
+                        if (Math.hypot(bxp, bzp) < 190) {
+                            let dy = Math.atan2(bxp, bzp) - npc.group.rotation.y;
+                            dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+                            npc.group.rotation.y += dy * Math.min(1, dt * 2.5);
+                        }
+                    }
                     if (npc.giver || npc.cast) {
                         if (ashoreMode) { // turn to face the player when they come over
                             const dxp = ashorePos.x - npc.group.position.x, dzp = ashorePos.z - npc.group.position.z;
@@ -20166,7 +20526,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         { icon: "🎯", label: "Throw Net", enabled: uiNetEquipped, why: "Take the net out first", run: rq("netThrowButtonRequested") },
                         { icon: "🧰", label: "Gear", enabled: true, run: () => setUiGearOpen(true) },
                         { icon: "👔", label: "Wardrobe", enabled: true, run: () => setUiWardrobeOpen(true) },
-                        { icon: "📖", label: "Journal", enabled: true, run: () => setUiJournalOpen(true) },
+                        { icon: "📖", label: "Fish Journal", enabled: true, run: () => setUiJournalOpen(true) },
                         { icon: "🧊", label: "Cooler", enabled: uiNearCooler, why: "Get near the cooler on deck", run: () => setUiCoolerOpen(true) },
                     ] },
                 traps: { title: "TRAPS", items: [
@@ -20387,11 +20747,12 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     React.createElement("button", { onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); stateRef.current.reelHeld = true; }, onPointerUp: () => { stateRef.current.reelHeld = false; }, onPointerCancel: () => { stateRef.current.reelHeld = false; }, style: { fontSize: 14, padding: "12px 28px", borderRadius: 6, cursor: "pointer", border: "1px solid #6fd6e8", background: "rgba(111,214,232,0.15)", color: "#6fd6e8", fontWeight: 700, touchAction: "none", userSelect: "none", ...(hintOn("reel") ? HINT_GLOW : {}) } }, "HOLD TO REEL")));
             })(),
             uiMode === "result" && (uiResultSuccess && uiCatch ? (React.createElement("div", { style: { display: "flex", gap: 12, alignItems: "center", textAlign: "left" } },
-                React.createElement("svg", { width: "64", height: "40", viewBox: "0 0 64 40", "aria-label": "A " + uiCatch.name, style: { flexShrink: 0 } },
-                    React.createElement("path", { d: "M4 20 C14 5 38 4 50 18 L62 8 L58 20 L62 32 L50 22 C38 36 14 35 4 20 Z", fill: uiCatch.color, stroke: "rgba(255,255,255,0.55)", strokeWidth: "1.5", strokeLinejoin: "round" }),
-                    React.createElement("path", { d: "M26 9 C30 14 30 26 26 31", fill: "none", stroke: "rgba(0,0,0,0.25)", strokeWidth: "1.5" }),
-                    React.createElement("circle", { cx: "13", cy: "18", r: "2.2", fill: "#0e1f28" }),
-                    React.createElement("circle", { cx: "12.4", cy: "17.4", r: "0.8", fill: "#fff" })),
+                React.createElement("div", { style: { width: 118, flexShrink: 0 } },
+                    React.createElement(FishPortrait, { name: uiCatch.name, width: 118, fallback: React.createElement("svg", { width: "64", height: "40", viewBox: "0 0 64 40", "aria-label": "A " + uiCatch.name, style: { flexShrink: 0 } },
+                            React.createElement("path", { d: "M4 20 C14 5 38 4 50 18 L62 8 L58 20 L62 32 L50 22 C38 36 14 35 4 20 Z", fill: uiCatch.color, stroke: "rgba(255,255,255,0.55)", strokeWidth: "1.5", strokeLinejoin: "round" }),
+                            React.createElement("path", { d: "M26 9 C30 14 30 26 26 31", fill: "none", stroke: "rgba(0,0,0,0.25)", strokeWidth: "1.5" }),
+                            React.createElement("circle", { cx: "13", cy: "18", r: "2.2", fill: "#0e1f28" }),
+                            React.createElement("circle", { cx: "12.4", cy: "17.4", r: "0.8", fill: "#fff" })) })),
                 React.createElement("div", { style: { flex: 1 } },
                     (uiCatch.first || uiCatch.best) && React.createElement("div", { style: { fontSize: 10, fontWeight: 700, letterSpacing: 1, color: "#ffd36b" } }, uiCatch.first ? "NEW SPECIES" : "PERSONAL BEST"),
                     React.createElement("div", { style: { fontSize: 16, fontWeight: 700, color: "#8fd97a" } }, uiCatch.name),
@@ -20438,7 +20799,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 const expanded = uiJournalSelected === sp.name;
                 return (React.createElement("div", { key: sp.name, style: { ...panelStyle, marginBottom: 8, padding: 0, overflow: "hidden" } },
                     React.createElement("div", { onClick: () => discovered && setUiJournalSelected(expanded ? null : sp.name), style: { display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", cursor: discovered ? "pointer" : "default" } },
-                        React.createElement("div", { style: { width: 14, height: 14, borderRadius: "50%", background: discovered ? sp.color : "rgba(255,255,255,0.15)", flexShrink: 0 } }),
+                        React.createElement("div", { style: { width: 84, minHeight: 34, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" } }, discovered ? React.createElement(FishPortrait, { name: sp.name, width: 84, fallback: React.createElement("div", { style: { width: 14, height: 14, borderRadius: "50%", background: sp.color } }) }) : React.createElement("div", { style: { width: 14, height: 14, borderRadius: "50%", background: "rgba(255,255,255,0.15)" } })),
                         React.createElement("div", { style: { flex: 1 } },
                             React.createElement("div", { style: { fontSize: 13, fontWeight: 600, color: discovered ? "#eaf3f5" : "rgba(234,243,245,0.35)" } }, discovered ? sp.name : "??? Undiscovered"),
                             discovered && React.createElement("div", { style: { fontSize: 10, opacity: 0.5 } },
@@ -20448,7 +20809,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
                                 entry.biggestWeight.toFixed(1),
                                 " lb")),
                         discovered && React.createElement("div", { style: { fontSize: 11, opacity: 0.5 } }, expanded ? "▲" : "▼")),
-                    expanded && discovered && (React.createElement("div", { style: { padding: "0 12px 12px 36px", fontSize: 12 } },
+                    expanded && discovered && (React.createElement("div", { style: { padding: "0 12px 12px 12px", fontSize: 12 } },
+                        React.createElement("div", { style: { display: "flex", justifyContent: "center", margin: "2px 0 10px" } },
+                            React.createElement(FishPortrait, { name: sp.name, width: 260 })),
                         React.createElement("div", { style: { opacity: 0.85, marginBottom: 8 } }, sp.description),
                         hasHabitat ? (React.createElement("div", { style: { marginBottom: 8 } },
                             React.createElement("div", { style: { ...labelStyle, fontSize: 9 } }, "Habitat"),
@@ -20643,6 +21006,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     React.createElement("div", { style: card },
                         title("🏆 Trophy wall"),
                         h.trophies.length === 0 ? React.createElement("div", { style: { fontSize: 12, opacity: 0.6 } }, "Nothing on the wall yet. Your biggest catch of each species will hang here.") : (React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: 8 } }, h.trophies.map((t) => (React.createElement("div", { key: t.name, style: { border: "1px solid " + (t.size === "Trophy" ? "#ffd36b" : "rgba(255,255,255,0.15)"), borderRadius: 5, padding: "6px 8px", background: t.size === "Trophy" ? "rgba(255,211,107,0.08)" : "rgba(255,255,255,0.03)" } },
+                            React.createElement("div", { style: { display: "flex", justifyContent: "center", marginBottom: 4 } },
+                                React.createElement(FishPortrait, { name: t.name, width: 96 })),
                             React.createElement("div", { style: { fontSize: 12, fontWeight: 700 } },
                                 t.size === "Trophy" ? "🏆 " : "🐟 ",
                                 t.name),

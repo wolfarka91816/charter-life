@@ -1,4 +1,4 @@
-Charter Life Demo  -  app package  (build 0.40, demo)
+Charter Life Demo  -  app package  (build 0.41, demo)
 
 THREE WAYS TO RUN IT
 ====================
