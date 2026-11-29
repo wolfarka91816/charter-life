@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.42", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.43", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "28 Nov 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -70,12 +70,12 @@ catch (e) {
 const BUILD_LABEL = "v" + BUILD.version + (BUILD.build ? " \u00b7 " + BUILD.build : ""); // e.g. "v0.13 \u00b7 22 Oct 2026"
 const STAGE_HEIGHT = BUILD.fullscreen ? "100dvh" : "640px"; // the game and the title screen share one stage size
 const BOATS = [
-    { name: "Tideline 16", kit: "flats", tier: "Skiff", length: 17, beam: 5.3, freeboardRatio: 0.088, gunwaleHeight: 0.45, hullColor: 0xf2f0e6, accent: 0x1c5d7a, maxSpeed: 9, turnRate: 0.85, rockFactor: 1.6, yawInertia: 0.3, rodStiffness: 1.4, tensionMult: 1.25, rodButtWidth: 3.4, tackleLabel: "12 LB CLASS SPIN", family: "skiff", kind: "Flats skiff", stripe: "boot", bottom: "red", hs: { keel: 0.32, chineW: 0.8, chineY: 0.3, bowRise: 0.42, flat: 0.5, rake: 0.06, bowFull: 1.45 }, fit: { ttop: false, twin: false, platform: false, rail: false } },
-    { name: "Horizon 32 CC", kit: "cc32", tier: "Center Console", length: 17, beam: 5.4, freeboardRatio: 0.14, gunwaleHeight: 0.7, hullColor: 0xffffff, accent: 0x0a3d62, maxSpeed: 14, turnRate: 0.55, rockFactor: 1.0, yawInertia: 0.6, rodStiffness: 1.0, tensionMult: 1.0, rodButtWidth: 4.4, tackleLabel: "20 LB CLASS", family: "cc", kind: "Center console", stripe: "boot", bottom: "red", hs: { keel: 0.62, chineW: 0.6, bowRise: 0.85, flare: 0.16, bowFull: 2.0, rake: 0.085 }, fit: { ttop: true, twin: true, platform: false, consoleW: 1.45, consoleD: 1.25 } },
-    { name: "Canyon Chaser 40", kit: "sport", deck: "teak", tier: "Sportfisher", length: 22, beam: 6.5, freeboardRatio: 0.14, gunwaleHeight: 0.7, hullColor: 0xf5f5f0, accent: 0x7a1c1c, maxSpeed: 12, turnRate: 0.35, rockFactor: 0.65, yawInertia: 1.1, rodStiffness: 0.6, tensionMult: 0.78, rodButtWidth: 6.2, tackleLabel: "50 LB CLASS STAND-UP", family: "sport", kind: "Sportfisher", stripe: "double", bottom: "red", hs: { keel: 0.85, chineW: 0.56, bowRise: 0.95, rake: 0.11, flare: 0.17, bowFull: 2.0, deckTex: "planks" }, fit: {}, ad: ["outrig"] },
-    { name: "Backwater 19", kit: "bay", tier: "Skiff", family: "cc", kind: "Bay boat", length: 16, beam: 5.7, freeboardRatio: 0.125, gunwaleHeight: 0.6, hullColor: 0xe9e4d2, accent: 0x2f6b4f, maxSpeed: 10.5, turnRate: 0.7, rockFactor: 1.3, yawInertia: 0.42, rodStiffness: 1.25, tensionMult: 1.15, rodButtWidth: 3.8, tackleLabel: "15 LB CLASS SPIN", stripe: "cove", bottom: "teal", hs: { keel: 0.4, chineW: 0.72, chineY: 0.32, bowRise: 0.55, flat: 0.25, rake: 0.07, flare: 0.1, bowFull: 2.2 }, fit: { ttop: false, twin: false, platform: false, motor: "standard" } },
-    { name: "Reef Runner 24", kit: "cc24", tier: "Center Console", family: "cc", kind: "Open console", length: 18.5, beam: 6, freeboardRatio: 0.135, gunwaleHeight: 0.7, hullColor: 0xf1f3f4, accent: 0x1b4965, maxSpeed: 12.5, turnRate: 0.62, rockFactor: 1.12, yawInertia: 0.5, rodStiffness: 1.1, tensionMult: 1.07, rodButtWidth: 4.2, tackleLabel: "20 LB CLASS", stripe: "double", bottom: "navy", hs: { keel: 0.55, chineW: 0.64, bowRise: 0.7, flare: 0.12, bowFull: 1.9, rake: 0.075 }, fit: { ttop: true, twin: false, platform: true, motor: "premium" } },
-    { name: "Stormbreaker 36 Cat", kit: "cat", tier: "Center Console", family: "cc", kind: "Power catamaran", length: 20.5, beam: 6.8, freeboardRatio: 0.12, gunwaleHeight: 0.7, hullColor: 0xdde4e8, accent: 0x20404b, maxSpeed: 15, turnRate: 0.48, rockFactor: 0.52, yawInertia: 0.85, rodStiffness: 0.8, tensionMult: 0.86, rodButtWidth: 5.2, tackleLabel: "30 LB CLASS", stripe: "band", bottom: "grey", hs: { keel: 0.7, chineW: 0.92, chineY: 0.95, bowRise: 0.7, cat: 1, rake: 0.05, flare: 0.04, bowFull: 2.8 }, fit: { ttop: true, twin: false, platform: false, motor: "none", consoleW: 1.7, consoleD: 1.3 } },
+    { name: "Tideline 16", kit: "flats", tier: "Skiff", length: 17, beam: 5.3, freeboardRatio: 0.088, gunwaleHeight: 0.45, hullColor: 0xf2f0e6, accent: 0x1c5d7a, maxSpeed: 9, turnRate: 0.85, rockFactor: 1.6, yawInertia: 0.3, rodStiffness: 1.4, tensionMult: 1.25, rodButtWidth: 3.4, tackleLabel: "12 LB CLASS SPIN", ad: ["tmotor"], family: "skiff", kind: "Flats skiff", stripe: "boot", bottom: "red", hs: { keel: 0.32, chineW: 0.8, chineY: 0.3, bowRise: 0.42, flat: 0.5, rake: 0.06, bowFull: 1.45 }, fit: { ttop: false, twin: false, platform: false, rail: false } },
+    { name: "Horizon 32 CC", kit: "cc32", tier: "Center Console", length: 17, beam: 5.4, freeboardRatio: 0.14, gunwaleHeight: 0.7, hullColor: 0xffffff, accent: 0x0a3d62, maxSpeed: 14, turnRate: 0.55, rockFactor: 1.0, yawInertia: 0.6, rodStiffness: 1.0, tensionMult: 1.0, rodButtWidth: 4.4, tackleLabel: "20 LB CLASS", ad: ["bowrail", "grab"], family: "cc", kind: "Center console", stripe: "boot", bottom: "red", hs: { keel: 0.62, chineW: 0.6, bowRise: 0.85, flare: 0.16, bowFull: 2.0, rake: 0.085 }, fit: { ttop: true, twin: true, platform: false, consoleW: 1.45, consoleD: 1.25 } },
+    { name: "Canyon Chaser 40", kit: "sport", deck: "teak", tier: "Sportfisher", length: 22, beam: 6.5, freeboardRatio: 0.14, gunwaleHeight: 0.7, hullColor: 0xf5f5f0, accent: 0x7a1c1c, maxSpeed: 12, turnRate: 0.35, rockFactor: 0.65, yawInertia: 1.1, rodStiffness: 0.6, tensionMult: 0.78, rodButtWidth: 6.2, tackleLabel: "50 LB CLASS STAND-UP", family: "sport", kind: "Sportfisher", stripe: "double", bottom: "red", hs: { keel: 0.85, chineW: 0.56, bowRise: 0.95, rake: 0.11, flare: 0.17, bowFull: 2.0, deckTex: "planks" }, fit: {}, ad: ["outrig", "bowrail"] },
+    { name: "Backwater 19", kit: "bay", tier: "Skiff", ad: ["tmotor", "ppoles"], family: "cc", kind: "Bay boat", length: 16, beam: 5.7, freeboardRatio: 0.125, gunwaleHeight: 0.6, hullColor: 0xe9e4d2, accent: 0x2f6b4f, maxSpeed: 10.5, turnRate: 0.7, rockFactor: 1.3, yawInertia: 0.42, rodStiffness: 1.25, tensionMult: 1.15, rodButtWidth: 3.8, tackleLabel: "15 LB CLASS SPIN", stripe: "cove", bottom: "teal", hs: { keel: 0.4, chineW: 0.72, chineY: 0.32, bowRise: 0.55, flat: 0.25, rake: 0.07, flare: 0.1, bowFull: 2.2 }, fit: { ttop: false, twin: false, platform: false, motor: "standard" } },
+    { name: "Reef Runner 24", kit: "cc24", tier: "Center Console", family: "cc", kind: "Open console", length: 18.5, beam: 6, freeboardRatio: 0.135, gunwaleHeight: 0.7, hullColor: 0xf1f3f4, accent: 0x1b4965, maxSpeed: 12.5, turnRate: 0.62, rockFactor: 1.12, yawInertia: 0.5, rodStiffness: 1.1, tensionMult: 1.07, rodButtWidth: 4.2, tackleLabel: "20 LB CLASS", ad: ["bowseat", "grab", "ladder"], stripe: "double", bottom: "navy", hs: { keel: 0.55, chineW: 0.64, bowRise: 0.7, flare: 0.12, bowFull: 1.9, rake: 0.075 }, fit: { ttop: true, twin: false, platform: true, motor: "premium" } },
+    { name: "Stormbreaker 36 Cat", kit: "cat", tier: "Center Console", family: "cc", kind: "Power catamaran", length: 20.5, beam: 6.8, freeboardRatio: 0.12, gunwaleHeight: 0.7, hullColor: 0xdde4e8, accent: 0x20404b, maxSpeed: 15, turnRate: 0.48, rockFactor: 0.52, yawInertia: 0.85, rodStiffness: 0.8, tensionMult: 0.86, rodButtWidth: 5.2, tackleLabel: "30 LB CLASS", ad: ["bowseat", "bowrail", "tackle"], stripe: "band", bottom: "grey", hs: { keel: 0.7, chineW: 0.92, chineY: 0.95, bowRise: 0.7, cat: 1, rake: 0.05, flare: 0.04, bowFull: 2.8 }, fit: { ttop: true, twin: false, platform: false, motor: "none", consoleW: 1.7, consoleD: 1.3 } },
 ];
 // <<BOATLOOK-BEGIN>>
 // ======================= BOATS: looks and lofted hulls (v19) =======================
@@ -118,12 +118,18 @@ const BOAT_DECALS = [
 const BOAT_FONTS = [{ id: "block", name: "Block" }, { id: "serif", name: "Classic" }, { id: "script", name: "Script" }];
 const BOAT_ADDONS = [
     { id: "holders", name: "Gunwale rod holders", blurb: "A row of stainless rod holders along both gunwales.", price: 0, level: 1, fits: ["skiff", "cc", "sport"] },
-    { id: "bimini", name: "Bimini top", blurb: "Canvas shade over the cockpit, on a stainless frame.", price: 60, level: 2, fits: ["skiff", "cc"] },
-    { id: "spots", name: "Spreader lights", blurb: "Bright spotlights on the top or the cabin roof.", price: 80, level: 4, fits: ["cc", "sport"] },
-    { id: "rocket", name: "Rocket launcher", blurb: "A rod rack across the back of the T-top or cabin roof.", price: 120, level: 5, fits: ["cc", "sport"] },
-    { id: "outrig", name: "Outriggers", blurb: "Long poles that spread the trolling lines.", price: 240, level: 8, fits: ["cc", "sport"] },
+    { id: "grab", name: "Console grab rails", blurb: "Stainless grab rails down both sides of the console.", price: 0, level: 1, fits: ["cc"] },
     { id: "bowrail", name: "Anchor roller", blurb: "A stainless roller and pulpit on the bow.", price: 40, level: 3, fits: ["skiff", "cc", "sport"] },
     { id: "bumpers", name: "Fender flags", blurb: "A set of fenders hung along the dock side.", price: 30, level: 2, fits: ["skiff", "cc", "sport"] },
+    { id: "ladder", name: "Boarding ladder", blurb: "A fold-down stainless ladder on the swim platform.", price: 50, level: 2, fits: ["cc32", "cc24"] },
+    { id: "tmotor", name: "Trolling motor", blurb: "A bow-mount electric motor for silent stalking, stowed on the deck.", price: 120, level: 3, fits: ["skiff", "cc"] },
+    { id: "bowseat", name: "Bow seating", blurb: "Padded seats and a back cushion round the casting deck.", price: 90, level: 3, fits: ["cc"] },
+    { id: "spots", name: "Spreader lights", blurb: "Bright spotlights on the top or the cabin roof.", price: 80, level: 4, fits: ["cc", "sport"] },
+    { id: "ppoles", name: "Shallow-water anchors", blurb: "A pair of Power-Pole style anchors on the transom.", price: 160, level: 5, fits: ["skiff", "cc"] },
+    { id: "rocket", name: "Rocket launcher", blurb: "A rod rack across the back of the T-top or cabin roof.", price: 120, level: 5, fits: ["cc", "sport"] },
+    { id: "tackle", name: "Tackle station", blurb: "Tackle drawers, a sink and a livewell lid against the transom.", price: 140, level: 5, fits: ["cc32", "cc24", "cat"] },
+    { id: "radar", name: "Radar", blurb: "A radar dome on the top (or on a mast over the console).", price: 180, level: 7, fits: ["cc"] },
+    { id: "outrig", name: "Outriggers", blurb: "Long poles that spread the trolling lines.", price: 240, level: 8, fits: ["cc", "sport"] },
 ];
 const BOAT_PAINT_BY_ID = {};
 BOAT_PAINTS.forEach((p) => { BOAT_PAINT_BY_ID[p.id] = p; });
@@ -138,6 +144,69 @@ function boatColor(id, fallback) {
 function boatHexStr(n) { return "#" + ("000000" + (n >>> 0).toString(16)).slice(-6); }
 function boatOptId(list, id, def) { return list.some((o) => o.id === id) ? id : def; }
 function boatText(s, n) { return String(s === undefined || s === null ? "" : s).replace(/[^A-Za-z0-9 '&.\-]/g, "").replace(/\s+/g, " ").trim().slice(0, n); }
+// ----- design options (v43): single-choice groups. fits: hull families or kits (flats, bay, cc32, cc24, cat, sport) that can carry the option -----
+const BOAT_TOPS = [
+    { id: "open", name: "No top", blurb: "Open to the sky: the classic look and the best casting.", price: 0, level: 1, fits: ["skiff", "cc"] },
+    { id: "shade", name: "Console shade", blurb: "A small stainless frame and canvas shade over the helm.", price: 40, level: 2, fits: ["skiff", "cc"] },
+    { id: "bimini", name: "Bimini top", blurb: "Folding canvas shade over the cockpit, on a stainless frame.", price: 60, level: 2, fits: ["skiff", "cc"] },
+    { id: "ttop", name: "T-top", blurb: "A welded aluminium frame with a roof, electronics box and rod rack mounts.", price: 150, level: 5, fits: ["cc"] },
+    { id: "canvas", name: "Canvas T-top", blurb: "The same frame with a stretched canvas roof and a valance.", price: 190, level: 6, fits: ["cc"] },
+    { id: "hard", name: "Hardtop", blurb: "A glassed-in hardtop with a visor, overhead lights and a rod rack.", price: 280, level: 9, fits: ["cc"] },
+    { id: "tower", name: "Tuna tower", blurb: "The sportfisher's tower, with its upper helm.", price: 0, level: 1, fits: ["sport"] },
+];
+const BOAT_WINDS = [
+    { id: "none", name: "No screen", blurb: "Nothing between you and the spray.", price: 0, level: 1, fits: ["skiff", "cc"] },
+    { id: "low", name: "Low screen", blurb: "A short raked acrylic deflector on the console.", price: 0, level: 1, fits: ["skiff", "cc"] },
+    { id: "tall", name: "Tall screen", blurb: "A tall one-piece screen in a stainless frame.", price: 70, level: 3, fits: ["skiff", "cc"] },
+    { id: "wrap", name: "Wraparound glass", blurb: "A three-panel wraparound windscreen that turns the wind.", price: 150, level: 6, fits: ["cc"] },
+];
+const BOAT_CONSOLES = [
+    { id: "block", name: "Standard console", blurb: "A roomy console with a raked dash and a hatch to the storage below.", price: 0, level: 1, fits: ["skiff", "cc"] },
+    { id: "tall", name: "Cabinet console", blurb: "A taller console with a head compartment, a visored dash and a louvred door.", price: 100, level: 4, fits: ["cc"] },
+    { id: "slim", name: "Compact helm", blurb: "A narrow helm pod: light, simple and out of the way of the casting.", price: 0, level: 1, fits: ["skiff", "cc"] },
+];
+const BOAT_ELECS = [
+    { id: "basic", name: "Gauges only", blurb: "Analog gauges, a compass and a few switches.", price: 0, level: 1, fits: ["skiff", "cc"] },
+    { id: "single", name: "One 12\" display", blurb: "A single chartplotter and sounder with engine gauges.", price: 90, level: 2, fits: ["skiff", "cc"] },
+    { id: "dual", name: "Two 12\" displays", blurb: "Two displays side by side, one for the chart and one for the sounder.", price: 170, level: 5, fits: ["cc"] },
+    { id: "triple", name: "Three 16\" flush displays", blurb: "Three big flush-mounted displays with a digital switch panel.", price: 340, level: 10, fits: ["cc"] },
+];
+const BOAT_SEATS = [
+    { id: "chair", name: "Helm chair", blurb: "A pedestal helm chair with a backrest and armrests.", price: 0, level: 1, fits: ["skiff", "cc"] },
+    { id: "bench", name: "Helm bench", blurb: "A padded bench on a storage box, with room for a friend.", price: 80, level: 3, fits: ["skiff", "cc"] },
+    { id: "leaning", name: "Leaning post", blurb: "A padded leaning post with a bolster, rod holders and a drink holder.", price: 110, level: 4, fits: ["skiff", "cc"] },
+    { id: "double", name: "Dual helm seats", blurb: "Two pedestal chairs, captain and mate.", price: 150, level: 6, fits: ["cc"] },
+];
+const BOAT_WHEELS = [
+    { id: "sport", name: "3-spoke sport", blurb: "A black three-spoke wheel with a foam rim.", price: 0, level: 1, fits: ["skiff", "cc"] },
+    { id: "classic", name: "5-spoke classic", blurb: "A black five-spoke wheel.", price: 40, level: 2, fits: ["skiff", "cc"] },
+    { id: "chrome", name: "Stainless 5-spoke", blurb: "A polished stainless five-spoke wheel.", price: 80, level: 4, fits: ["skiff", "cc"] },
+    { id: "wood", name: "Teak and brass", blurb: "A varnished teak rim on brass spokes.", price: 110, level: 6, fits: ["skiff", "cc"] },
+];
+const BOAT_HWS = [
+    { id: "steel", name: "Polished stainless", price: 0, level: 1, color: 0xc9ced2, shine: 90 },
+    { id: "white", name: "White powder-coat", price: 40, level: 2, color: 0xf0f1ee, shine: 40 },
+    { id: "black", name: "Black powder-coat", price: 70, level: 3, color: 0x23272b, shine: 45 },
+    { id: "bronze", name: "Bronze", price: 160, level: 8, color: 0xb08d57, shine: 80 },
+];
+const BOAT_RUBS = [
+    { id: "none", name: "No rub rail", price: 0, level: 1 },
+    { id: "black", name: "Black rub rail", price: 0, level: 1 },
+    { id: "steel", name: "Stainless rub rail", price: 40, level: 2 },
+    { id: "trim", name: "Trim-colour rub rail", price: 40, level: 2 },
+];
+const BOAT_FACTORY = {
+    flats: { tp: "open", ws: "none", cs: "slim", ek: "basic", wh: "classic", hw: "steel", rr: "none", sy: "chair" },
+    bay: { tp: "open", ws: "low", cs: "block", ek: "single", wh: "sport", hw: "steel", rr: "black", sy: "bench" },
+    cc32: { tp: "hard", ws: "wrap", cs: "tall", ek: "dual", wh: "sport", hw: "steel", rr: "steel", sy: "double" },
+    cc24: { tp: "ttop", ws: "tall", cs: "block", ek: "single", wh: "sport", hw: "steel", rr: "black", sy: "leaning" },
+    cat: { tp: "ttop", ws: "wrap", cs: "tall", ek: "dual", wh: "chrome", hw: "steel", rr: "black", sy: "chair" },
+    sport: { tp: "tower", ws: "none", cs: "block", ek: "dual", wh: "wood", hw: "steel", rr: "steel", sy: "chair" },
+};
+const BOAT_DESIGN_FIELDS = { tp: ["top", BOAT_TOPS], ws: ["wind", BOAT_WINDS], cs: ["cons", BOAT_CONSOLES], ek: ["elec", BOAT_ELECS], wh: ["wheel", BOAT_WHEELS], hw: ["hware", BOAT_HWS], rr: ["rub", BOAT_RUBS], sy: ["seat", BOAT_SEATS] };
+function boatFitsOk(it, def) { if (!it || !it.fits)
+    return true; return it.fits.indexOf(boatFamily(def)) >= 0 || it.fits.indexOf(def.kit) >= 0; } // can this hull carry this option
+function boatFactoryFor(def) { return BOAT_FACTORY[def.kit] || BOAT_FACTORY.cc24; }
 const BOAT_ENGSTYLES = [
     { id: "classic", name: "Classic", blurb: "A compact, rounded cowl: the workhorse shape.", price: 0, level: 1 },
     { id: "sleek", name: "Sleek", blurb: "A tall, narrow cowl raked forward, like the big modern V6 and V8 outboards.", price: 0, level: 1 },
@@ -165,25 +234,29 @@ function boatEngineInfo(def) {
     return { kind: "outboard", min: 2, max: 3, dcount: 3, sizes: ["l", "x", "xx"], dsize: "x", dstyle: "sleek", dcowl: 0xf2f2f0, daccent: 0x1c1c1c }; // the Horizon (and any other console): twin or triple
 }
 function boatLookDefault(def) {
-    return { v: 1, h: boatHexStr(def.hullColor), a: boatHexStr(def.accent), st: def.stripe || "boot", sc: "", bt: def.bottom || "red", dk: def.deck || "cream", cp: "hull", cv: "", sk: "", nm: "", pt: "", nf: "block", fl: "none", fc: "", dc: "none", dcc: "", ad: (def.ad || []).slice(), es: boatEngineInfo(def).dstyle, ec: "", ea: "", el: "", ep: "steel3", en: boatEngineInfo(def).dcount, eh: boatEngineInfo(def).dsize };
+    const F = boatFactoryFor(def);
+    return { v: 2, tp: F.tp, ws: F.ws, cs: F.cs, ek: F.ek, wh: F.wh, hw: F.hw, rr: F.rr, sy: F.sy, cn: "", h: boatHexStr(def.hullColor), a: boatHexStr(def.accent), st: def.stripe || "boot", sc: "", bt: def.bottom || "red", dk: def.deck || "cream", cp: "hull", cv: "", sk: "", nm: "", pt: "", nf: "block", fl: "none", fc: "", dc: "none", dcc: "", ad: (def.ad || []).slice(), es: boatEngineInfo(def).dstyle, ec: "", ea: "", el: "", ep: "steel3", en: boatEngineInfo(def).dcount, eh: boatEngineInfo(def).dsize };
 }
 function boatAddonOk(def, id) {
     const a = BOAT_ADDONS.find((x) => x.id === id);
     if (!a)
         return false;
-    if (a.fits.indexOf(boatFamily(def)) < 0)
-        return false;
-    if (id === "bimini" && boatFit(def).ttop)
-        return false;
-    return true;
+    return boatFitsOk(a, def);
 }
 function boatLookSanitize(l, def) {
     const d = boatLookDefault(def), o = l && typeof l === "object" ? l : {};
     const col = (v, f) => (BOAT_PAINT_BY_ID[v] || boatHexOk(v) ? v : f);
     const colOrBlank = (v) => (v === "" ? "" : col(v, ""));
     const fits = BOAT_ADDONS.filter((a) => boatAddonOk(def, a.id)).map((a) => a.id);
-    const ad = Array.isArray(o.ad) ? o.ad.filter((x, i, a) => fits.indexOf(x) >= 0 && a.indexOf(x) === i).slice(0, 8) : d.ad;
-    return { v: 1, h: col(o.h, d.h), a: col(o.a, d.a), st: boatOptId(BOAT_STRIPES, o.st, d.st), sc: colOrBlank(o.sc), bt: boatOptId(BOAT_BOTTOMS, o.bt, d.bt), dk: boatOptId(BOAT_DECKS, o.dk, d.dk), cp: o.cp === "accent" ? "accent" : "hull", cv: colOrBlank(o.cv), sk: colOrBlank(o.sk), nm: boatText(o.nm, 22), pt: boatText(o.pt, 18), nf: boatOptId(BOAT_FONTS, o.nf, d.nf), fl: boatOptId(BOAT_FLAGS, o.fl, "none"), fc: colOrBlank(o.fc), dc: boatOptId(BOAT_DECALS, o.dc, "none"), dcc: colOrBlank(o.dcc), ad, es: boatOptId(BOAT_ENGSTYLES, o.es, d.es), ec: colOrBlank(o.ec), ea: colOrBlank(o.ea), el: colOrBlank(o.el), ep: boatOptId(BOAT_PROPS, o.ep, d.ep), en: (() => { const inf = boatEngineInfo(def), n = Math.round(Number(o.en)); return n >= inf.min && n <= inf.max ? n : d.en; })(), eh: boatEngineInfo(def).sizes.indexOf(o.eh) >= 0 ? o.eh : d.eh };
+    const adIn = Array.isArray(o.ad) ? o.ad : null, hadBimini = !!adIn && adIn.indexOf("bimini") >= 0;
+    let ad = adIn ? adIn.filter((x, i, a) => fits.indexOf(x) >= 0 && a.indexOf(x) === i) : d.ad.slice();
+    if (adIn && (Number(o.v) || 1) < 2)
+        d.ad.forEach((x) => { if (ad.indexOf(x) < 0)
+            ad.push(x); }); // a look saved before v43 gets the fittings its boat now comes with
+    ad = ad.slice(0, 14);
+    const dz = (key, list) => { const it = list.find((x) => x.id === o[key]); return it && boatFitsOk(it, def) ? o[key] : d[key]; };
+    const tpIn = BOAT_TOPS.find((x) => x.id === o.tp), tp = tpIn && boatFitsOk(tpIn, def) ? o.tp : hadBimini && boatFitsOk(BOAT_TOPS[2], def) ? "bimini" : d.tp;
+    return { v: 2, tp, ws: dz("ws", BOAT_WINDS), cs: dz("cs", BOAT_CONSOLES), ek: dz("ek", BOAT_ELECS), wh: dz("wh", BOAT_WHEELS), hw: dz("hw", BOAT_HWS), rr: dz("rr", BOAT_RUBS), sy: dz("sy", BOAT_SEATS), cn: colOrBlank(o.cn), h: col(o.h, d.h), a: col(o.a, d.a), st: boatOptId(BOAT_STRIPES, o.st, d.st), sc: colOrBlank(o.sc), bt: boatOptId(BOAT_BOTTOMS, o.bt, d.bt), dk: boatOptId(BOAT_DECKS, o.dk, d.dk), cp: o.cp === "accent" ? "accent" : "hull", cv: colOrBlank(o.cv), sk: colOrBlank(o.sk), nm: boatText(o.nm, 22), pt: boatText(o.pt, 18), nf: boatOptId(BOAT_FONTS, o.nf, d.nf), fl: boatOptId(BOAT_FLAGS, o.fl, "none"), fc: colOrBlank(o.fc), dc: boatOptId(BOAT_DECALS, o.dc, "none"), dcc: colOrBlank(o.dcc), ad, es: boatOptId(BOAT_ENGSTYLES, o.es, d.es), ec: colOrBlank(o.ec), ea: colOrBlank(o.ea), el: colOrBlank(o.el), ep: boatOptId(BOAT_PROPS, o.ep, d.ep), en: (() => { const inf = boatEngineInfo(def), n = Math.round(Number(o.en)); return n >= inf.min && n <= inf.max ? n : d.en; })(), eh: boatEngineInfo(def).sizes.indexOf(o.eh) >= 0 ? o.eh : d.eh };
 }
 function boatEngineResolve(look, def) {
     const inf = boatEngineInfo(def), pr = BOAT_PROPS.find((x) => x.id === look.ep) || BOAT_PROPS[0], sz = BOAT_ENGSIZES.find((x) => x.id === look.eh) || BOAT_ENGSIZES[2];
@@ -195,6 +268,7 @@ function boatLookResolve(look, def) {
         hull, accent, stripe: look.st, stripeCol: look.sc ? boatColor(look.sc, accent) : accent,
         bottom: (BOAT_BOTTOMS.find((b) => b.id === look.bt) || BOAT_BOTTOMS[0]).color, deck: (BOAT_DECKS.find((b) => b.id === look.dk) || BOAT_DECKS[0]).color,
         cap: look.cp === "accent" ? accent : hull, canvas: look.cv ? boatColor(look.cv, accent) : null, seat: look.sk ? boatColor(look.sk, accent) : null,
+        tp: look.tp, ws: look.ws, cs: look.cs, ek: look.ek, wh: look.wh, rr: look.rr, sy: look.sy, hwItem: BOAT_HWS.find((x) => x.id === look.hw) || BOAT_HWS[0], consoleCol: look.cn ? boatColor(look.cn, accent) : accent,
         name: look.nm, port: look.pt, font: look.nf, flag: look.fl, flagCol: look.fc ? boatColor(look.fc, accent) : accent, decal: look.dc, decalCol: look.dcc ? boatColor(look.dcc, accent) : accent, addons: look.ad.slice(), eng: boatEngineResolve(look, def),
     };
 }
@@ -937,7 +1011,7 @@ function buildBoatAddons(def, R, anch, shell) {
     const ad = R.addons || [], has = (id) => ad.indexOf(id) >= 0 && boatAddonOk(def, id);
     const H = shell.userData.hull, L = H.L, pw = H.pw, sheerAt = H.sheerAt, a = anch || {};
     const S = 1.8, V = (x, y, z) => new THREE.Vector3(x, y, z);
-    const steel = new THREE.MeshPhongMaterial({ color: 0xc9ced2, shininess: 80 }), dark = new THREE.MeshPhongMaterial({ color: 0x24282c });
+    const steel = new THREE.MeshPhongMaterial({ color: R.hwItem ? R.hwItem.color : 0xc9ced2, shininess: R.hwItem ? R.hwItem.shine : 80 }), dark = new THREE.MeshPhongMaterial({ color: 0x24282c });
     const rod = (p, q, r, mat) => { const d = V(q.x - p.x, q.y - p.y, q.z - p.z), len = d.length(); const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 14), mat); m.position.set((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2); m.quaternion.setFromUnitVectors(V(0, 1, 0), V(d.x / len, d.y / len, d.z / len)); return m; };
     if (has("holders")) { // four holders a side along the gunwale cap, leaning out
         const z0 = a.holderZ0 !== undefined ? a.holderZ0 : -0.5 * L, z1 = a.holderZ1 !== undefined ? a.holderZ1 : 0.1 * L, geo = new THREE.CylinderGeometry(0.075, 0.06, 0.55, 14);
@@ -945,18 +1019,6 @@ function buildBoatAddons(def, R, anch, shell) {
             const z = z0 + (z1 - z0) * (i / 3), sh = sheerAt(z);
             [1, -1].forEach((sd) => { const m = new THREE.Mesh(geo, dark); m.position.set(sd * (pw(z, sh) - 0.26), sh + 0.22, z); m.rotation.z = -sd * 0.32; g.add(m); const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 14), steel); ring.position.set(sd * (pw(z, sh) - 0.27 + 0.0), sh + 0.46, z); ring.position.x += sd * 0.07; g.add(ring); });
         }
-    }
-    if (has("bimini") && a.cock) { // canvas shade over the cockpit on a stainless frame
-        const c = a.cock, w = c.halfW * 2, d = c.z1 - c.z0, zc = (c.z0 + c.z1) / 2, y = c.roofY;
-        const mat = new THREE.MeshPhongMaterial({ color: R.canvas === null ? R.accent : R.canvas, side: THREE.DoubleSide });
-        const top = new THREE.Mesh(new BoatRBox(w, 0.05, d), mat);
-        top.position.set(0, y, zc);
-        g.add(top);
-        const lip = new THREE.Mesh(new BoatRBox(w, 0.28, 0.04), mat);
-        lip.position.set(0, y - 0.13, c.z1);
-        g.add(lip);
-        [[-1, c.z0], [1, c.z0], [-1, c.z1], [1, c.z1]].forEach(([sd, z]) => g.add(rod(V(sd * c.halfW * 0.96, c.floorY, z), V(sd * c.halfW * 0.96, y, z), 0.035, steel)));
-        [-1, 1].forEach((sd) => g.add(rod(V(sd * c.halfW * 0.96, y - 0.02, c.z0), V(sd * c.halfW * 0.96, y - 0.02, c.z1), 0.03, steel)));
     }
     if (has("spots") && a.hasTop) { // a pair of spreader lights on the front edge of the roof
         const lens = new THREE.MeshBasicMaterial({ color: 0xfff0b8 });
@@ -976,28 +1038,32 @@ function buildBoatAddons(def, R, anch, shell) {
         const len = 3.4 * S;
         [1, -1].forEach((sd) => { const p = V(sd * (a.rigX || a.roofHalfW), a.rigY !== undefined ? a.rigY : a.roofY, a.rigZ !== undefined ? a.rigZ : a.roofZ); const dx = sd * 0.66, dy = 0.62, dz = -0.42, n = Math.sqrt(dx * dx + dy * dy + dz * dz); const q = V(p.x + dx / n * len, p.y + dy / n * len, p.z + dz / n * len); g.add(rod(p, q, 0.04, steel)); const foot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), dark); foot.position.copy(p); g.add(foot); });
     }
-    if (has("bowrail")) { // a stainless roller and pulpit that reach past the stem
-        const zr = L * 0.86, y = sheerAt(zr) + 0.06, zt = L + 0.38;
-        [-0.16, 0.16].forEach((x) => g.add(rod(V(x, y, zr), V(x, y + 0.02, zt), 0.04, steel)));
-        const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.4, 14), dark);
+    if (has("bowrail")) { // a stainless pulpit with an anchor roller, bolted to the foredeck and reaching past the stem
+        const zb = L * 0.9, zt = L + H.rm + 0.3, y = sheerAt(zb) + 0.03, ym = H.sheerAt(L) + 0.03, hwm = new THREE.MeshPhongMaterial({ color: R.hwItem.color, shininess: R.hwItem.shine });
+        const bx = (x, y2, z, w, h, d) => { const m = new THREE.Mesh(new BoatRBox(w, h, d), hwm); m.position.set(x, y2, z); g.add(m); return m; };
+        bx(0, ym + 0.02, (zb + L) / 2 + 0.1, 0.46, 0.04, L - zb + 0.5); // the base plate
+        [-1, 1].forEach((sd) => { g.add(rod(V(sd * 0.2, ym + 0.04, zb + 0.1), V(sd * 0.2, ym + 0.34, zb + 0.1), 0.028, hwm)); g.add(rod(V(sd * 0.2, ym + 0.34, zb + 0.1), V(sd * 0.16, ym + 0.3, zt), 0.03, hwm)); g.add(rod(V(sd * 0.16, ym + 0.04, zt - 0.1), V(sd * 0.16, ym + 0.3, zt), 0.028, hwm)); });
+        g.add(rod(V(-0.16, ym + 0.3, zt), V(0.16, ym + 0.3, zt), 0.03, hwm));
+        const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.3, 14), dark);
         roller.rotation.z = Math.PI / 2;
-        roller.position.set(0, y + 0.04, zt);
+        roller.position.set(0, ym + 0.14, zt - 0.02);
         g.add(roller);
-        g.add(rod(V(-0.16, y, zt), V(0.16, y, zt), 0.04, steel));
+        g.add(rod(V(0, ym + 0.2, zt - 0.5), V(0, ym + 0.17, zt + 0.1), 0.03, hwm)); // the stowed anchor
     }
     if (has("bumpers")) { // fenders hung on short lines along both sides
         const fm = new THREE.MeshPhongMaterial({ color: 0xe9ecee }), cm = new THREE.MeshPhongMaterial({ color: R.accent }), geo = new THREE.CylinderGeometry(0.15, 0.15, 0.62, 14), cap = new THREE.CylinderGeometry(0.1, 0.1, 0.08, 14);
         [-0.2, 0.18, 0.5].forEach((f) => { const z = L * f, sh = sheerAt(z), y = sh - 0.85; [1, -1].forEach((sd) => { const x = sd * (pw(z, y) + 0.17); const m = new THREE.Mesh(geo, fm); m.position.set(x, y, z); g.add(m); const c = new THREE.Mesh(cap, cm); c.position.set(x, y + 0.34, z); g.add(c); g.add(rod(V(sd * (pw(z, sh) - 0.05), sh, z), V(x, y + 0.36, z), 0.012, steel)); }); });
     }
+    boatAddonExtras(g, def, R, a);
     return g;
 }
 // ---------- the Boat Yard: what a player owns, and the one function that changes a boat's look ----------
 // qs.boats = { v, rev, looks: { hullIndex: look }, own: { paint: {id:1}, stripe: {}, deck: {}, flag: {}, decal: {}, addon: {} } }
 // Everything with price 0 is free from the start; the rest is bought once (account-wide) and then used on any hull. No networking: a look is
 // just data, and boatLookEncode / boatLookDecode turn it into the short string a future multiplayer game would send.
-const BOAT_KIND_LISTS = { paint: BOAT_PAINTS, stripe: BOAT_STRIPES, deck: BOAT_DECKS, flag: BOAT_FLAGS, decal: BOAT_DECALS, addon: BOAT_ADDONS, engstyle: BOAT_ENGSTYLES, prop: BOAT_PROPS };
-const BOAT_FIELD_KIND = { h: "paint", a: "paint", sc: "paint", cv: "paint", sk: "paint", fc: "paint", dcc: "paint", st: "stripe", dk: "deck", fl: "flag", dc: "decal", ec: "paint", ea: "paint", el: "paint", es: "engstyle", ep: "prop" };
-const BOAT_BLANK_OK = { sc: 1, cv: 1, sk: 1, fc: 1, dcc: 1, ec: 1, ea: 1, el: 1 }; // fields where "" means "use the default"
+const BOAT_KIND_LISTS = { paint: BOAT_PAINTS, stripe: BOAT_STRIPES, deck: BOAT_DECKS, flag: BOAT_FLAGS, decal: BOAT_DECALS, addon: BOAT_ADDONS, engstyle: BOAT_ENGSTYLES, prop: BOAT_PROPS, top: BOAT_TOPS, wind: BOAT_WINDS, cons: BOAT_CONSOLES, elec: BOAT_ELECS, wheel: BOAT_WHEELS, hware: BOAT_HWS, rub: BOAT_RUBS, seat: BOAT_SEATS };
+const BOAT_FIELD_KIND = { h: "paint", a: "paint", sc: "paint", cv: "paint", sk: "paint", fc: "paint", dcc: "paint", st: "stripe", dk: "deck", fl: "flag", dc: "decal", ec: "paint", ea: "paint", el: "paint", es: "engstyle", ep: "prop", cn: "paint", tp: "top", ws: "wind", cs: "cons", ek: "elec", wh: "wheel", hw: "hware", rr: "rub", sy: "seat" };
+const BOAT_BLANK_OK = { sc: 1, cv: 1, sk: 1, fc: 1, dcc: 1, ec: 1, ea: 1, el: 1, cn: 1 }; // fields where "" means "use the default"
 function boatsFresh() { const own = {}; Object.keys(BOAT_KIND_LISTS).forEach((k) => { own[k] = {}; }); return { v: 1, rev: 0, looks: {}, own }; }
 function boatsSanitize(b) {
     const o = boatsFresh();
@@ -1009,6 +1075,8 @@ function boatsSanitize(b) {
         Object.keys(BOAT_KIND_LISTS).forEach((k) => { const src = b.own[k]; if (src && typeof src === "object")
             BOAT_KIND_LISTS[k].forEach((it) => { if (src[it.id])
                 o.own[k][it.id] = 1; }); });
+    if (b.own && b.own.addon && b.own.addon.bimini)
+        o.own.top.bimini = 1; // the bimini used to be a fitting: whoever bought it keeps it as a top
     if (b.looks && typeof b.looks === "object")
         Object.keys(b.looks).forEach((k) => { const i = Number(k); if (Number.isInteger(i) && BOATS[i])
             o.looks[i] = boatLookSanitize(b.looks[k], BOATS[i]); });
@@ -1017,8 +1085,16 @@ function boatsSanitize(b) {
 function boatLookFor(qs, idx) { const def = BOATS[idx]; if (!def)
     return null; const l = qs && qs.boats && qs.boats.looks ? qs.boats.looks[idx] : null; return boatLookSanitize(l || null, def); } // the look this hull is wearing now
 function boatItem(kind, id) { const l = BOAT_KIND_LISTS[kind]; return l ? l.find((x) => x.id === id) || null : null; }
+function boatFactoryOwned(kind, id) {
+    if (kind === "addon")
+        return BOATS.some((d) => (d.ad || []).indexOf(id) >= 0);
+    const f = Object.keys(BOAT_DESIGN_FIELDS).find((k) => BOAT_DESIGN_FIELDS[k][0] === kind);
+    if (!f)
+        return false;
+    return Object.keys(BOAT_FACTORY).some((h) => BOAT_FACTORY[h][f] === id);
+}
 function boatOwns(qs, kind, id) { const it = boatItem(kind, id); if (!it)
-    return false; return !(it.price > 0) || !!(qs.boats && qs.boats.own[kind] && qs.boats.own[kind][id]); }
+    return false; return !(it.price > 0) || boatFactoryOwned(kind, id) || !!(qs.boats && qs.boats.own[kind] && qs.boats.own[kind][id]); }
 function boatOptState(qs, kind, id, level) {
     const it = boatItem(kind, id);
     if (!it)
@@ -1041,6 +1117,8 @@ function boatYardApply(qs, a, o) {
             return { ok: false, msg: "That one is free" };
         if (boatOwns(qs, a.kind, a.id))
             return { ok: false, msg: "You already own that" };
+        if (a.hull !== undefined && BOATS[a.hull] && !boatFitsOk(it, BOATS[a.hull]))
+            return { ok: false, msg: "That does not fit this boat" };
         if (!o.canBuy)
             return { ok: false, msg: "Boat fittings are bought at the marina boat yard" };
         if (level < (it.level || 1))
@@ -1093,8 +1171,11 @@ function boatYardApply(qs, a, o) {
                 look[f] = v;
         }
         else {
-            if (!boatItem(kind, v))
+            const it2 = boatItem(kind, v);
+            if (!it2)
                 return { ok: false, msg: "Not an option" };
+            if (kind !== "engstyle" && kind !== "prop" && !boatFitsOk(it2, def))
+                return { ok: false, msg: "That does not fit this boat" };
             if (!boatOwns(qs, kind, v))
                 return { ok: false, msg: "Buy that at the marina boat yard first" };
             look[f] = v;
@@ -1280,6 +1361,560 @@ function buildBoatEngines(group, def, R, shell, S) {
     group.userData.engines = made;
 }
 // frees the geometry, materials and painted textures of a boat that is being replaced (the Boat Yard rebuilds the boat on every change)
+// <<BOATOUTFIT-BEGIN>>
+// ======================= BOATS: outfitting (v43) =======================
+// The helm (console, dash, displays, wheel, throttle), the top, the windscreen and the helm seat are built here from the look's design choices,
+// in hull coordinates (+Z bow, +X starboard, y up, deck at def.length * def.freeboardRatio). Pure geometry: nothing here reads the game state.
+const BOAT_CHARTTEX = {};
+function boatChartTex(kind) {
+    if (BOAT_CHARTTEX[kind] !== undefined)
+        return BOAT_CHARTTEX[kind];
+    BOAT_CHARTTEX[kind] = null;
+    const c = boatCanvas(160, 112);
+    if (!c)
+        return null;
+    const x = c.getContext("2d");
+    if (kind === "sonar") {
+        x.fillStyle = "#082a3a";
+        x.fillRect(0, 0, 160, 112);
+        const g = x.createLinearGradient(0, 0, 0, 112);
+        g.addColorStop(0, "#0a4560");
+        g.addColorStop(1, "#04202c");
+        x.fillStyle = g;
+        x.fillRect(0, 0, 160, 112);
+        x.fillStyle = "#c98a2c";
+        x.beginPath();
+        x.moveTo(0, 96);
+        for (let i = 0; i <= 160; i += 8)
+            x.lineTo(i, 92 + 8 * Math.sin(i * 0.09) + 4 * Math.sin(i * 0.31));
+        x.lineTo(160, 112);
+        x.lineTo(0, 112);
+        x.fill();
+        x.fillStyle = "#8a5a18";
+        x.fillRect(0, 104, 160, 8);
+        x.strokeStyle = "#f2d14a";
+        x.lineWidth = 2;
+        [[30, 40], [64, 58], [92, 34], [118, 66], [138, 48]].forEach((p) => { x.beginPath(); x.arc(p[0], p[1], 6, Math.PI, 0); x.stroke(); });
+        x.fillStyle = "#7fe0ff";
+        x.fillRect(0, 0, 160, 5);
+        x.fillStyle = "#ffffff";
+        x.font = "bold 12px monospace";
+        x.fillText("62.4 FT", 6, 20);
+    }
+    else {
+        x.fillStyle = "#14587a";
+        x.fillRect(0, 0, 160, 112);
+        x.fillStyle = "#2f8fb2";
+        x.beginPath();
+        x.moveTo(0, 60);
+        x.bezierCurveTo(40, 50, 70, 80, 100, 62);
+        x.bezierCurveTo(130, 46, 150, 70, 160, 62);
+        x.lineTo(160, 112);
+        x.lineTo(0, 112);
+        x.fill();
+        x.fillStyle = "#d8c88c";
+        x.beginPath();
+        x.moveTo(0, 0);
+        x.lineTo(70, 0);
+        x.bezierCurveTo(60, 20, 40, 34, 14, 36);
+        x.lineTo(0, 44);
+        x.fill();
+        x.fillStyle = "#6fae6a";
+        x.beginPath();
+        x.moveTo(0, 0);
+        x.lineTo(40, 0);
+        x.bezierCurveTo(30, 12, 16, 18, 0, 22);
+        x.fill();
+        x.strokeStyle = "rgba(255,255,255,0.28)";
+        x.lineWidth = 1;
+        for (let i = 20; i < 160; i += 28) {
+            x.beginPath();
+            x.moveTo(i, 0);
+            x.lineTo(i, 112);
+            x.stroke();
+        }
+        for (let j = 22; j < 112; j += 28) {
+            x.beginPath();
+            x.moveTo(0, j);
+            x.lineTo(160, j);
+            x.stroke();
+        }
+        x.strokeStyle = "#ff4fa0";
+        x.lineWidth = 3;
+        x.setLineDash([8, 5]);
+        x.beginPath();
+        x.moveTo(30, 100);
+        x.lineTo(70, 74);
+        x.lineTo(112, 62);
+        x.lineTo(146, 28);
+        x.stroke();
+        x.setLineDash([]);
+        x.fillStyle = "#ffffff";
+        x.beginPath();
+        x.moveTo(70, 66);
+        x.lineTo(62, 84);
+        x.lineTo(78, 84);
+        x.closePath();
+        x.fill();
+    }
+    const t = new THREE.CanvasTexture(c);
+    if (THREE.sRGBEncoding !== undefined)
+        t.encoding = THREE.sRGBEncoding;
+    t.needsUpdate = true;
+    BOAT_CHARTTEX[kind] = t;
+    return t;
+}
+function bkMats(R) {
+    const M = (c, o) => new THREE.MeshPhongMaterial(Object.assign({ color: c }, o || {})), hw = R.hwItem || { color: 0xc9ced2, shine: 90, id: "steel" };
+    return {
+        M, steel: M(hw.color, { shininess: hw.shine, specular: hw.id === "black" ? 0x3a3a3a : 0x888888 }), dark: M(0x24282c, { shininess: 40 }), black: M(0x121416, { shininess: 60, specular: 0x333333 }), rubber: M(0x1a1a1a), white: M(0xf1f2ee, { shininess: 55 }),
+        glass: M(0x9ad4e4, { transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, shininess: 120, specular: 0xffffff }),
+        console: M(R.consoleCol !== undefined ? R.consoleCol : R.accent, { shininess: 60, specular: 0x444444 }), consoleDark: M(boatShade(R.consoleCol !== undefined ? R.consoleCol : R.accent, 0.72), { shininess: 40 }),
+        dash: M(0x1b1e22, { shininess: 25 }), bezel: M(0x07080a, { shininess: 80, specular: 0x555555 }), liner: M(0xe4e5df), vinyl: M(R.seat === null ? boatMix(R.accent, 0x14202c, 0.25) : R.seat, { shininess: 35 }), vinylDark: M(boatShade(R.seat === null ? boatMix(R.accent, 0x14202c, 0.25) : R.seat, 0.7), { shininess: 25 }),
+        teak: M(0xa5784a, { shininess: 55, specular: 0x554433 }), brass: M(0xc19a4a, { shininess: 100, specular: 0xffe9a0 }),
+    };
+}
+function bkRig(group) {
+    const V = (x, y, z) => new THREE.Vector3(x, y, z), put = (m, x, y, z) => { m.position.set(x, y, z); group.add(m); return m; };
+    const api = { V, put, group };
+    api.box = (w, h, d, mat, x, y, z) => put(new THREE.Mesh(new BoatRBox(w, h, d), mat), x, y, z);
+    api.cyl = (r0, r1, h, mat, x, y, z, rx, rz, seg) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg || 14), mat); if (rx)
+        c.rotation.x = rx; if (rz)
+        c.rotation.z = rz; return put(c, x, y, z); };
+    api.sph = (r, mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), mat); if (sx !== undefined)
+        m.scale.set(sx, sy, sz); return put(m, x, y, z); };
+    api.bar = (a, b, r, mat, seg) => { const d = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = d.length(); if (len < 1e-4)
+        return null; const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg || 10), mat); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.multiplyScalar(1 / len)); group.add(m); return m; };
+    api.poly = (pts, r, mat, closed) => { for (let i = 0; i < pts.length - (closed ? 0 : 1); i++)
+        api.bar(pts[i], pts[(i + 1) % pts.length], r, mat); }; // a rail through points
+    api.slab = (prof, width, mat, bevel, x, y, z) => {
+        const sh = new THREE.Shape();
+        prof.forEach((p, i) => (i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1])));
+        sh.closePath();
+        const bv = bevel || 0;
+        const geo = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.01, width - 2 * bv), bevelEnabled: bv > 0, bevelThickness: bv, bevelSize: bv, bevelSegments: 2, steps: 1 });
+        geo.rotateY(-Math.PI / 2);
+        geo.translate((width - 2 * bv) / 2, 0, 0);
+        if (geo.computeVertexNormals)
+            geo.computeVertexNormals();
+        return put(new THREE.Mesh(geo, mat), x, y, z);
+    };
+    return api;
+}
+function bkGauge(K, M, r, x, y, z) {
+    K.cyl(r * 1.18, r * 1.18, r * 0.28, M.steel, x, y, z - r * 0.1, Math.PI / 2, 0, 18);
+    const f = K.cyl(r, r, r * 0.3, M.black, x, y, z - r * 0.2, Math.PI / 2, 0, 18);
+    K.box(r * 0.07, r * 0.78, r * 0.05, M.M(0xe8e0d0), x + r * 0.2, y + r * 0.08, z - r * 0.4).rotation.z = -0.7;
+    return f;
+}
+function bkDisplay(K, M, w, h, x, y, z, kind) {
+    K.box(w, h, 0.025, M.bezel, x, y, z);
+    const tex = boatChartTex(kind || "chart");
+    const sm = tex ? new THREE.MeshBasicMaterial({ map: tex, color: 0xe6edf2 }) : new THREE.MeshPhongMaterial({ color: 0x0d3a52, emissive: 0x0a2a3a, shininess: 100 });
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.88, h * 0.84), sm);
+    scr.position.set(x, y, z - 0.0135);
+    scr.rotation.y = Math.PI;
+    K.group.add(scr);
+    K.box(w * 0.88, 0.012, 0.01, M.M(0x2a2e33), x, y - h * 0.5 + 0.012, z - 0.02);
+}
+// ----- the steering wheel: a rim, spokes and a hub on a short stub; it spins about local z (hubOff = where the rim's centre is) -----
+function bkWheel(style, radius, stub, inside, M) {
+    const g = new THREE.Group(), rimM = style === "wood" ? M.teak : style === "chrome" ? M.steel : M.M(0x1a1c1e, { shininess: 25 }), spM = style === "wood" ? M.brass : style === "chrome" ? M.steel : M.M(0x2a2d31, { shininess: 50 });
+    const n = style === "sport" ? 3 : 5, tube = radius * (style === "sport" ? 0.1 : style === "wood" ? 0.085 : 0.075);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 10, 28), rimM);
+    rim.position.z = -stub;
+    g.add(rim);
+    if (style === "wood") {
+        for (let i = 0; i < 10; i++) {
+            const a = (i / 10) * Math.PI * 2, h = new THREE.Mesh(new THREE.SphereGeometry(tube * 1.35, 8, 6), M.brass);
+            h.position.set(Math.cos(a) * (radius + tube * 0.55), Math.sin(a) * (radius + tube * 0.55), -stub);
+            g.add(h);
+        }
+    } // the handles of a ship's wheel
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.19, radius * 0.22, radius * 0.22, 16), spM);
+    hub.rotation.x = Math.PI / 2;
+    hub.position.z = -stub;
+    g.add(hub);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.12, radius * 0.12, radius * 0.06, 14), M.M(0x888c90, { shininess: 90 }));
+    cap.rotation.x = Math.PI / 2;
+    cap.position.z = -stub - radius * 0.13;
+    g.add(cap);
+    for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + (n === 3 ? Math.PI / 2 : 0), sp = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.045, radius * 0.06, radius * 0.9, 10), spM);
+        sp.position.set(Math.cos(a) * radius * 0.45, Math.sin(a) * radius * 0.45, -stub);
+        sp.rotation.z = a - Math.PI / 2;
+        g.add(sp);
+    }
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.14, radius * 0.16, stub + inside, 14), M.M(0x30343a, { shininess: 60 }));
+    sh.rotation.x = Math.PI / 2;
+    sh.position.z = (inside - stub) / 2;
+    g.add(sh); // the shaft back into the dash
+    g.userData.hubOff = new THREE.Vector3(0, 0, -stub);
+    g.userData.rim = radius;
+    g.userData.spins = true;
+    return g;
+}
+// ----- the console: a moulded body with a raked dash, displays, gauges, switches, a throttle and the doors; returns where things are -----
+const BOAT_CONSOLE_STYLES = {
+    block: { h: 1.3, yaft: 0.62, dz: 0.28, w: 1.0, d: 1.0, hood: false, door: "hatch" }, tall: { h: 1.42, yaft: 0.7, dz: 0.32, w: 1.05, d: 1.15, hood: true, door: "head" }, slim: { h: 1.2, yaft: 0.6, dz: 0.24, w: 0.8, d: 0.88, hood: false, door: "hatch" },
+};
+function bkConsole(K, M, R, D) {
+    const st = BOAT_CONSOLE_STYLES[R.cs] || BOAT_CONSOLE_STYLES.block, sc = D.small ? 0.74 : 1;
+    const cw = D.cw * st.w, cd = D.cd * st.d, ch = st.h * sc, yaft = st.yaft * sc, dz = st.dz * sc, z0 = D.z0, y0 = D.y0, hubY = Math.max(yaft + 0.1, Math.min(D.hubY, ch - 0.22 * sc)); // the wheel sits low on the dash, under the displays
+    const prof = [[0, 0], [0, yaft], [dz, ch], [cd * 0.94, ch], [cd, ch - 0.07], [cd, 0]];
+    K.slab(prof, cw, M.console, 0.035, 0, y0, z0);
+    K.box(cw * 0.98, 0.09, cd * 0.97, M.consoleDark, 0, y0 + 0.02, z0 + cd / 2); // the dark toe-kick base
+    // the dash: a group lying on the sloped face, local -z toward the helmsman, local y up the slope
+    const ls = Math.hypot(dz, ch - yaft), alpha = Math.atan2(dz, ch - yaft), dash = new THREE.Group();
+    dash.position.set(0, y0 + (yaft + ch) / 2, z0 + dz / 2);
+    dash.rotation.x = alpha;
+    K.group.add(dash);
+    const DK = bkRig(dash);
+    DK.box(cw * 0.96, ls * 0.97, 0.03, M.dash, 0, 0, 0.0);
+    const top = ls / 2, ek = R.ek || "basic", fz = -0.026;
+    const sw = (x, y) => { DK.box(0.045, 0.06, 0.02, M.M(0xcfd3d6), x, y, fz); DK.box(0.03, 0.04, 0.012, M.M(0x30343a), x, y, fz - 0.008); };
+    if (ek === "basic") { // two round gauges, a compass and the switches
+        bkGauge(DK, M, 0.095 * sc + 0.02, -cw * 0.24, top - 0.2 * sc, fz);
+        bkGauge(DK, M, 0.095 * sc + 0.02, cw * 0.06, top - 0.2 * sc, fz);
+        DK.sph(0.06, M.M(0xd8dde0, { transparent: true, opacity: 0.85, shininess: 120 }), cw * 0.3, top - 0.17 * sc, fz - 0.02, 1, 0.8, 0.8);
+        DK.cyl(0.07, 0.07, 0.03, M.steel, cw * 0.3, top - 0.17 * sc, fz - 0.005, Math.PI / 2, 0, 16);
+        for (let i = 0; i < 4; i++)
+            sw(-cw * 0.3 + i * 0.1, top - 0.38 * sc);
+    }
+    else {
+        const nD = ek === "single" ? 1 : ek === "dual" ? 2 : 3, dh = ek === "triple" ? 0.36 : 0.32 * (sc > 0.9 ? 1 : 0.9), gap = 0.03, tw = cw * 0.9, dw = ek === "single" ? Math.min(0.58, tw * 0.58) : (tw - gap * (nD - 1)) / nD, total = dw * nD + gap * (nD - 1);
+        const yD = top - dh / 2 - 0.05;
+        for (let i = 0; i < nD; i++)
+            bkDisplay(DK, M, dw, dh, -total / 2 + dw / 2 + i * (dw + gap), yD, fz, i === 1 ? "sonar" : "chart");
+        const yG = yD - dh / 2 - 0.11;
+        if (ek === "single") {
+            const gx = total / 2 + 0.17;
+            bkGauge(DK, M, 0.085, -gx + total / 2 - total / 2 - 0.0, yD, fz);
+            bkGauge(DK, M, 0.085, gx - 0.0, yD, fz);
+            [-1, 0, 1].forEach((k) => sw(k * 0.11, yG));
+        }
+        else if (ek === "dual") {
+            bkGauge(DK, M, 0.07, -cw * 0.32, yG, fz);
+            bkGauge(DK, M, 0.07, cw * 0.32, yG, fz);
+            for (let i = 0; i < 4; i++)
+                sw(-0.15 + i * 0.1, yG);
+        }
+        else {
+            DK.box(tw * 0.5, 0.1, 0.02, M.bezel, -cw * 0.16, yG, fz);
+            for (let i = 0; i < 6; i++)
+                DK.box(0.05, 0.05, 0.012, M.M(i % 2 ? 0x2f8f5f : 0xa86b2c, { emissive: 0x112211 }), -cw * 0.16 - 0.1 * 2.5 + i * 0.07 * 1.4 - 0.03, yG, fz - 0.012);
+            DK.box(tw * 0.22, 0.1, 0.02, M.bezel, cw * 0.28, yG, fz);
+            DK.cyl(0.035, 0.035, 0.03, M.steel, cw * 0.28, yG, fz - 0.012, Math.PI / 2, 0, 12);
+        }
+    }
+    DK.cyl(0.028, 0.028, 0.03, M.M(0x9c2a2a), cw * 0.38, -ls / 2 + 0.2, fz, Math.PI / 2, 0, 12); // the kill-switch lanyard button
+    if (st.hood) {
+        K.box(cw * 1.0, 0.045, 0.34, M.consoleDark, 0, y0 + ch + 0.035, z0 + dz + 0.04);
+        K.box(cw * 1.0, 0.1, 0.04, M.consoleDark, 0, y0 + ch - 0.0, z0 + dz - 0.12);
+    } // the visor over the dash
+    // the doors and hatches
+    const fzF = z0 + cd + 0.012;
+    if (st.door === "head") {
+        K.box(cw * 0.56, ch * 0.62, 0.025, M.M(boatMix(R.consoleCol !== undefined ? R.consoleCol : R.accent, 0xffffff, 0.12)), 0, y0 + ch * 0.4, fzF);
+        for (let i = 0; i < 4; i++)
+            K.box(cw * 0.44, 0.022, 0.012, M.consoleDark, 0, y0 + ch * 0.55 + i * 0.07, fzF + 0.016);
+        K.box(0.05, 0.16, 0.035, M.steel, cw * 0.2, y0 + ch * 0.4, fzF + 0.018);
+        K.box(0.12, 0.16, 0.02, M.dark, -cw * 0.2, y0 + ch * 0.4 + 0.2, fzF + 0.014);
+        [0.18, 0.62].forEach((f) => K.box(0.03, 0.09, 0.03, M.steel, -cw * 0.285, y0 + ch * f, fzF + 0.014));
+    }
+    else {
+        K.box(cw * 0.5, ch * 0.2, 0.02, M.consoleDark, 0, y0 + ch * 0.2, z0 - 0.045);
+        K.box(0.07, 0.025, 0.03, M.steel, 0, y0 + ch * 0.2 + ch * 0.07, z0 - 0.06);
+        K.box(cw * 0.34, ch * 0.16, 0.02, M.consoleDark, 0, y0 + ch * 0.4, fzF);
+    } // a storage hatch under the dash, and a front access panel
+    [-1, 1].forEach((sd) => { K.bar([sd * cw * 0.3, y0 + 0.2, z0 - 0.07], [sd * cw * 0.3, y0 + 0.2, z0 - 0.17], 0.025, M.steel); });
+    K.bar([-cw * 0.3, y0 + 0.2, z0 - 0.17], [cw * 0.3, y0 + 0.2, z0 - 0.17], 0.03, M.steel); // the foot bar
+    // the throttle: a control box on the starboard side with one lever per engine
+    const nL = Math.max(1, Math.min(3, D.count || 1)), px = cw / 2 + 0.085, py = y0 + hubY - 0.16 * sc, pz = z0 + 0.22;
+    K.box(0.18, 0.13, 0.12 + 0.07 * nL, M.dark, px, py, pz + 0.035 * (nL - 1));
+    K.box(0.2, 0.025, 0.14 + 0.07 * nL, M.steel, px, py - 0.075, pz + 0.035 * (nL - 1));
+    for (let i = 0; i < nL; i++) {
+        const zz = pz + i * 0.07;
+        K.bar([px, py + 0.04, zz], [px + 0.02, py + 0.3, zz - 0.08], 0.018, M.black, 8);
+        K.sph(0.034, M.black, px + 0.02, py + 0.3, zz - 0.08);
+    }
+    return { cw, cd, ch, yaft, dz, z0, y0, hubY, front: z0 + cd, top: y0 + ch, alpha };
+}
+function bkWindscreen(K, M, R, C, underY) {
+    const kind = R.ws;
+    if (!kind || kind === "none")
+        return;
+    const cw = C.cw, y0 = C.top + 0.015, zb = C.z0 + C.dz + 0.1, fr = M.steel;
+    const pane = (xa, za, xb, zb2, h, rake) => {
+        const dx = xb - xa, dz2 = zb2 - za, len = Math.hypot(dx, dz2), g = new THREE.Mesh(new THREE.PlaneGeometry(len, h), M.glass), yaw = Math.atan2(-dz2, dx);
+        g.rotation.order = "YXZ";
+        g.rotation.y = yaw;
+        g.rotation.x = -rake;
+        const cx = (xa + xb) / 2, cz = (za + zb2) / 2;
+        g.position.set(cx, y0 + (h / 2) * Math.cos(rake), cz - (h / 2) * Math.sin(rake));
+        K.group.add(g);
+        const nz = -Math.sin(rake) * h, ny = Math.cos(rake) * h;
+        K.bar([xa, y0, za], [xa, y0 + ny, za + nz], 0.032, fr);
+        K.bar([xb, y0, zb2], [xb, y0 + ny, zb2 + nz], 0.032, fr);
+        K.bar([xa, y0 + ny, za + nz], [xb, y0 + ny, zb2 + nz], 0.028, fr);
+        K.bar([xa, y0 + 0.01, za], [xb, y0 + 0.01, zb2], 0.034, fr);
+    };
+    const full = underY ? Math.max(0.7, underY - y0 - 0.05) : 0;
+    if (kind === "low")
+        pane(-cw * 0.46, zb, cw * 0.46, zb, 0.36, 0.42);
+    else if (kind === "tall") {
+        const h = full || 0.68;
+        pane(-cw * 0.47, zb, cw * 0.47, zb, h, full ? 0.1 : 0.3);
+        K.bar([0, y0 + h * 0.96, zb - h * 0.2], [0, y0 + 0.01, zb], 0.02, fr);
+    }
+    else { // wrap: a centre pane and two angled side panes, up to the hardtop when there is one
+        const h = full || 0.78, w0 = cw * 0.6, ang = 0.62, sx = w0 / 2, sl = cw * 0.22, rk = full ? 0.1 : 0.22;
+        pane(-sx, zb, sx, zb, h, rk);
+        [-1, 1].forEach((sd) => pane(sd * sx, zb, sd * (sx + Math.cos(ang) * sl), zb - Math.sin(ang) * sl, h, rk));
+    }
+}
+// ----- tops: T-top, canvas T-top, hardtop, bimini, console shade -----
+function bkRoofShape(K, w, d, h, mat, x, y, z) {
+    const prof = [[-d / 2, -h / 2 + 0.02], [-d / 2 + 0.05, h / 2], [d / 2 - 0.05, h / 2], [d / 2, -h / 2 + 0.02], [d / 2 - 0.04, -h / 2], [-d / 2 + 0.04, -h / 2]];
+    return K.slab(prof, w, mat, 0.03, x, y, z);
+}
+function bkTop(K, M, R, C, def, H, deckY) {
+    const kind = R.tp, out = { hasTop: false, roofY: C.top + 0.25, roofZ: C.z0 + C.cd / 2, roofD: 1.4, roofHalfW: 0.8, rigX: 0.8, rigY: C.top, rigZ: C.z0, underY: null };
+    if (!kind || kind === "open" || kind === "tower")
+        return out;
+    const fam = boatFamily(def), canvasCol = R.canvas === null ? R.accent : R.canvas, y0 = deckY, tube = (a, b, r) => K.bar(a, b, r, M.steel, 12);
+    if (kind === "ttop" || kind === "canvas" || kind === "hard") {
+        const S = 1.8, legX = 0.72 * S, zA = C.z0 - 0.18, zF = C.front + 0.1, topY = deckY + 1.6 * S, zc = (zA + zF) / 2, rw = 2 * legX + 0.35, rd = zF - zA + 1.2;
+        const roofM = kind === "canvas" ? M.M(canvasCol, { shininess: 15, side: THREE.DoubleSide }) : R.canvas === null ? M.M(0xf3f4f1, { shininess: 70 }) : M.M(R.canvas, { shininess: 60 });
+        [[-1, zA], [1, zA], [-1, zF], [1, zF]].forEach(([sd, z]) => { tube([sd * legX, y0, z], [sd * legX, topY - 0.04, z], 0.052); K.cyl(0.085, 0.085, 0.04, M.steel, sd * legX, y0 + 0.02, z); }); // the legs, each on a flanged foot
+        [zA, zF].forEach((z) => tube([-legX, topY - 0.05, z], [legX, topY - 0.05, z], 0.045));
+        [-1, 1].forEach((sd) => tube([sd * legX, topY - 0.05, zA], [sd * legX, topY - 0.05, zF], 0.045));
+        [-1, 1].forEach((sd) => { tube([sd * legX, topY - 0.62, zF], [sd * (legX - 0.26), topY - 0.07, zF], 0.03); tube([sd * legX, topY - 0.62, zA], [sd * (legX - 0.26), topY - 0.07, zA], 0.03); }); // corner gussets
+        tube([-legX, y0 + 1.5, zF], [legX, y0 + 1.5, zF], 0.032); // a cross-brace between the front legs
+        bkRoofShape(K, rw, rd, kind === "hard" ? 0.2 : 0.1, roofM, 0, topY + 0.02, zc);
+        if (kind === "canvas") {
+            K.box(rw * 0.98, 0.3, 0.035, roofM, 0, topY - 0.14, zc + rd / 2 - 0.03);
+            [-0.3, 0.3].forEach((f) => tube([-legX, topY - 0.06, zc + rd * f * 0.6], [legX, topY - 0.06, zc + rd * f * 0.6], 0.03));
+        }
+        if (kind === "hard") {
+            K.box(rw * 0.98, 0.07, 0.34, M.M(0x1c2a33, { shininess: 80 }), 0, topY - 0.12, zc + rd / 2 - 0.2);
+            K.box(1.3, 0.04, 0.1, M.M(0xfff3c8, { emissive: 0x6a5a30 }), 0, topY - 0.11, zc + 0.35);
+            [-1, 1].forEach((sd) => K.box(0.12, 0.05, 0.12, M.M(0xfff2c4, { emissive: 0x6a5a30 }), sd * 0.8, topY - 0.13, zc + 0.9));
+        }
+        else {
+            K.box(0.95, 0.17, 0.46, M.white, 0, topY - 0.17, zc + 0.12);
+            [-1, 1].forEach((sd) => K.cyl(0.11, 0.11, 0.04, M.dark, sd * 0.62, topY - 0.07, zc - 0.25));
+            K.box(0.86, 0.05, 0.38, M.dark, 0, topY - 0.275, zc + 0.12);
+        } // the overhead electronics box, with speakers either side
+        [-0.6, 0.6].forEach((x) => K.bar([x, topY + 0.08, zc - rd * 0.3], [x - sd0(x) * 0.05, topY + 0.8, zc - rd * 0.3 - 0.06], 0.012, M.dark, 6)); // VHF whips
+        K.sph(0.07, M.white, 0, topY + 0.1, zc - rd * 0.3 + 0.5, 1, 0.7, 1);
+        K.bar([0, topY + 0.1, zc - rd * 0.42], [0, topY + 0.32, zc - rd * 0.42], 0.016, M.dark, 6);
+        K.sph(0.04, M.M(0xfff8e0, { emissive: 0x808070 }), 0, topY + 0.34, zc - rd * 0.42); // GPS dome, all-round light on a pole
+        out.hasTop = true;
+        out.roofY = topY + 0.12;
+        out.roofZ = zc;
+        out.roofD = rd * 0.9;
+        out.roofHalfW = rw * 0.5 - 0.1;
+        out.rigX = legX;
+        out.rigY = topY;
+        out.rigZ = zc;
+        out.underY = kind === "hard" ? topY - 0.1 : null;
+        out.roof = { w: rw, d: rd, z: zc, y: topY };
+    }
+    else if (kind === "bimini") {
+        const zB = C.z0 + C.cd * 0.5, zAb = zB - (fam === "skiff" ? 3.0 : 3.6), hwid = Math.max(0.9, Math.min(1.35, H.pw(zAb, deckY) - 0.6)), roofY = deckY + (fam === "skiff" ? 2.35 : 2.7), rise = 0.22, N = 9, canvasM = M.M(canvasCol, { shininess: 10, side: THREE.DoubleSide }), zm = (zAb + zB) / 2;
+        const arc = (z) => { const pts = []; for (let i = 0; i <= N; i++) {
+            const u = (i / N) * 2 - 1;
+            pts.push([u * hwid, roofY + rise * (1 - u * u), z]);
+        } return pts; };
+        [zAb, zm, zB].forEach((z) => K.poly(arc(z), 0.03, M.steel));
+        [[-1, zAb], [1, zAb], [-1, zB], [1, zB]].forEach(([sd, z]) => { K.bar([sd * hwid, deckY, z], [sd * hwid, roofY, z], 0.04, M.steel); K.cyl(0.075, 0.075, 0.035, M.steel, sd * hwid, deckY + 0.02, z); });
+        [-1, 1].forEach((sd) => K.bar([sd * hwid, roofY - 0.3, zAb], [sd * hwid, roofY - 0.3, zB], 0.022, M.steel));
+        const pos = [], idx = [], rows = 2, cols = N;
+        for (let r = 0; r <= rows; r++)
+            for (let i = 0; i <= cols; i++) {
+                const u = (i / cols) * 2 - 1, z = zAb + (zB - zAb) * (r / rows);
+                pos.push(u * hwid, roofY + rise * (1 - u * u) + 0.012, z);
+            }
+        for (let r = 0; r < rows; r++)
+            for (let i = 0; i < cols; i++) {
+                const a = r * (cols + 1) + i, b = a + 1, c = a + cols + 1, d = c + 1;
+                idx.push(a, c, b, b, c, d);
+            }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        K.group.add(new THREE.Mesh(geo, canvasM));
+        {
+            const vp = [], vi = [];
+            for (let i = 0; i <= cols; i++) {
+                const u = (i / cols) * 2 - 1, y = roofY + rise * (1 - u * u);
+                vp.push(u * hwid, y + 0.012, zB, u * hwid, y - 0.2, zB + 0.015);
+            }
+            for (let i = 0; i < cols; i++) {
+                const a = i * 2;
+                vi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+            }
+            const vg = new THREE.BufferGeometry();
+            vg.setAttribute("position", new THREE.Float32BufferAttribute(vp, 3));
+            vg.setIndex(vi);
+            vg.computeVertexNormals();
+            K.group.add(new THREE.Mesh(vg, canvasM));
+        }
+        out.cock = { z0: zAb, z1: zB, halfW: hwid };
+    }
+    else if (kind === "shade") {
+        const roofY = C.top + 1.0, zA = C.z0 - 0.5, zF = C.front + 0.15, hw2 = C.cw / 2 + 0.2, canvasM = M.M(canvasCol, { shininess: 10, side: THREE.DoubleSide });
+        [-1, 1].forEach((sd) => [zA + 0.2, zF - 0.2].forEach((z) => { const bx = sd * (C.cw / 2 - 0.06); K.bar([bx, C.top, Math.min(Math.max(z, C.z0 + 0.2), C.front - 0.1)], [sd * hw2, roofY - 0.04, z], 0.03, M.steel); }));
+        K.slab([[zA, roofY - 0.02], [zA + 0.04, roofY + 0.02], [zF - 0.04, roofY + 0.02], [zF, roofY - 0.02]], hw2 * 2, canvasM, 0.015, 0, 0, 0);
+        K.box(hw2 * 2, 0.16, 0.03, canvasM, 0, roofY - 0.1, zF);
+        out.roofY = roofY;
+    }
+    return out;
+}
+function sd0(x) { return x < 0 ? -1 : 1; }
+// ----- the helm seat: chair, bench, leaning post or dual chairs, placed behind the wheel hub; returns the sitting captain's spot -----
+function bkSeat(group, M, R, hubPos, deckY, halfW, anglerZ) {
+    const K = bkRig(group), kind = R.sy || "chair", hub = hubPos, sz = hub.z - 0.58, zf = sz + 0.12, back = zf - 0.31, X = hub.x; // a box seat sits under the captain, with its front edge just ahead of the sitting spot (the standing captain steps forward to stand clear of it)
+    const chair = (x, z) => {
+        K.cyl(0.07, 0.1, 0.32, M.dark, x, deckY + 0.16, z);
+        K.cyl(0.28, 0.3, 0.04, M.steel, x, deckY + 0.025, z);
+        K.cyl(0.25, 0.26, 0.09, M.vinyl, x, deckY + 0.375, z);
+        K.box(0.46, 0.38, 0.08, M.vinyl, x, deckY + 0.66, z - 0.3);
+        K.box(0.46, 0.05, 0.1, M.vinylDark, x, deckY + 0.88, z - 0.3);
+        K.box(0.08, 0.2, 0.06, M.dark, x, deckY + 0.46, z - 0.28);
+        [-1, 1].forEach((sx) => { K.box(0.06, 0.05, 0.3, M.dark, x + sx * 0.25, deckY + 0.55, z - 0.15); K.box(0.045, 0.17, 0.045, M.dark, x + sx * 0.25, deckY + 0.47, z - 0.03); });
+    };
+    let top = deckY + 0.42, sit = sz, standZ;
+    if (kind === "chair")
+        chair(X, sz);
+    else if (kind === "double") {
+        chair(X, sz);
+        chair(X - 0.85, sz);
+    }
+    else if (kind === "bench") {
+        const w = Math.min(1.5, halfW * 1.1);
+        sit = sz - 0.04;
+        top = deckY + 0.53;
+        standZ = zf + 0.22;
+        K.box(w, 0.4, 0.62, M.M(0xe9e6dc), X, deckY + 0.2, back);
+        K.box(w + 0.02, 0.13, 0.66, M.vinyl, X, deckY + 0.465, back);
+        K.box(w, 0.4, 0.1, M.vinyl, X, deckY + 0.76, back - 0.3);
+        K.box(w + 0.02, 0.05, 0.12, M.vinylDark, X, deckY + 0.985, back - 0.3);
+        K.box(0.36, 0.2, 0.02, M.M(0x3d86a6, { transparent: true, opacity: 0.8 }), X - w * 0.2, deckY + 0.24, back + 0.32);
+    }
+    else if (kind === "leaning") {
+        const w = Math.min(1.3, halfW * 1.0);
+        sit = sz - 0.04;
+        top = deckY + 0.5;
+        standZ = zf + 0.22;
+        K.box(w, 0.46, 0.66, M.M(0xe9e6dc), X, deckY + 0.23, back);
+        K.box(w * 0.94, 0.07, 0.4, M.vinyl, X, deckY + 0.5, back + 0.12); // the flip-up bolster
+        K.box(w, 0.5, 0.12, M.vinyl, X, deckY + 0.84, back - 0.3);
+        K.box(w + 0.02, 0.05, 0.14, M.vinylDark, X, deckY + 1.11, back - 0.3); // the backrest
+        [-1, 1].forEach((sd) => K.bar([X + sd * (w / 2 + 0.02), deckY + 0.56, back - 0.3], [X + sd * (w / 2 + 0.02), deckY + 1.08, back - 0.3], 0.03, M.steel));
+        [-1, 1].forEach((sd) => { K.bar([X + sd * w * 0.3, deckY + 1.11, back - 0.3], [X + sd * w * 0.3, deckY + 1.5, back - 0.34], 0.026, M.dark); K.cyl(0.05, 0.05, 0.12, M.dark, X + sd * w * 0.3, deckY + 1.5, back - 0.34); }); // two rod holders on top
+        K.cyl(0.06, 0.05, 0.1, M.steel, X + w / 2 - 0.12, deckY + 0.57, back + 0.28); // a drink holder
+    }
+    return { pos: new THREE.Vector3(X, deckY, sit), top, standZ };
+}
+// ----- the whole helm: console, wheel, throttle, windscreen and top; returns what the rest of the builder and the captain animation need -----
+function boatHelm(group, def, R, shell, S, deckY, FIT, M) {
+    const H = shell.userData.hull, fam = boatFamily(def), K = bkRig(group), small = fam === "skiff";
+    const nEng = R.eng && R.eng.kind === "outboard" ? R.eng.count : 1;
+    const C = small ? bkConsole(K, M, R, { z0: -0.2 * S, y0: deckY, cw: 0.84, cd: 0.66, hubY: 0.78, small, count: nEng }) : bkConsole(K, M, R, { z0: 0.5 * S, y0: deckY, cw: 1.09 * (FIT.consoleW || 1), cd: 0.89 * (FIT.consoleD || 1), hubY: 1.02, small, count: nEng });
+    const t = (C.hubY - C.yaft) / Math.max(0.01, C.top - deckY - C.yaft), zsur = t * C.dz, wr = small ? 0.2 : 0.25, stub = small ? 0.22 : 0.27;
+    const wheel = bkWheel(R.wh || "sport", wr, stub, 0.12, M);
+    wheel.rotation.x = C.alpha;
+    wheel.position.set(0, deckY + C.hubY, C.z0 + zsur);
+    group.add(wheel);
+    wheel.userData.hubOff = new THREE.Vector3(0, stub * Math.sin(C.alpha), -stub * Math.cos(C.alpha)); // where the rim's centre is (the captain's hands go there)
+    const topA = bkTop(K, M, R, C, def, H, deckY);
+    bkWindscreen(K, M, R, C, topA.underY);
+    return { wheel, console: C, anchors: topA };
+}
+// ----- hull details: rub rail, cleats, chocks, side lights and deck fills; and the hardware finish -----
+const BOAT_HW_LEGACY = { 0xc4c4c4: 1, 0xc9ced2: 1, 0xd8d8d8: 1, 0xcfd3d6: 1 }; // the greys the older builders used for stainless
+function boatHardwareRecolor(root, R) {
+    const hw = R.hwItem;
+    if (!hw)
+        return;
+    const seen = new Set();
+    root.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach((m) => { if (seen.has(m) || !m.color)
+        return; seen.add(m); if (BOAT_HW_LEGACY[m.color.getHex()]) {
+        m.color.setHex(hw.color);
+        if (m.shininess !== undefined)
+            m.shininess = hw.shine;
+        if (m.specular && m.specular.setHex)
+            m.specular.setHex(hw.id === "black" ? 0x333333 : 0x888888);
+    } }); });
+}
+function buildBoatDetail(def, R, shell, S, deckY) {
+    const g = new THREE.Group();
+    g.name = "boatDetail";
+    const H = shell.userData.hull, L = H.L, M = bkMats(R), K = bkRig(g), cat = def.kit === "cat", fam = boatFamily(def);
+    // --- the rub rail: a rounded strip that follows the hull outline just under the gunwale cap
+    if (R.rr && R.rr !== "none") {
+        const col = R.rr === "black" ? 0x151719 : R.rr === "steel" ? R.hwItem.color : R.accent, mat = new THREE.MeshPhongMaterial({ color: col, shininess: R.rr === "steel" ? R.hwItem.shine : 35 });
+        const z0 = -L * 0.985, z1 = L * 0.985, n = 56, rail = (sd) => { const pts = []; for (let i = 0; i <= n; i++) {
+            const z = z0 + (z1 - z0) * (i / n), y = H.sheerAt(z) - 0.2;
+            pts.push(new THREE.Vector3(sd * (H.pw(z, y) + 0.025), y, z));
+        } return pts; };
+        if (cat)
+            [-1, 1].forEach((sd) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rail(sd)), n * 2, 0.045, 6, false), mat); g.add(m); });
+        else {
+            const pts = rail(-1).concat(rail(1).reverse().slice(1));
+            const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 4, 0.045, 6, false), mat);
+            g.add(m);
+        }
+    }
+    // --- cleats on the cap: bow, amidships and stern (a pop-up cleat: a base and two horns)
+    const cleat = (x, y, z, yaw) => { const c = new THREE.Group(), b = new THREE.Mesh(new BoatRBox(0.2, 0.025, 0.07), M.steel); c.add(b); [-0.07, 0.07].forEach((dx) => { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, 0.16, 8), M.steel); h.rotation.z = Math.PI / 2; h.position.set(dx * 0.5, 0.03, 0); c.add(h); }); const p = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.04, 8), M.steel); p.position.set(0, 0.015, 0); c.add(p); c.position.set(x, y, z); c.rotation.y = yaw; g.add(c); };
+    [0.78, 0.05, -0.8].forEach((f) => { const z = L * f, sh = H.sheerAt(z); [-1, 1].forEach((sd) => cleat(sd * (H.pw(z, sh) - 0.06), sh + 0.012, z, sd * 0.08)); });
+    // --- bow chocks and a stem-head fitting
+    {
+        const z = L * 0.9, sh = H.sheerAt(z);
+        [-1, 1].forEach((sd) => { const x = sd * (H.pw(z, sh) - 0.05); K.box(0.16, 0.05, 0.22, M.steel, x, sh + 0.03, z); K.box(0.16, 0.05, 0.05, M.steel, x, sh + 0.075, z - 0.1); K.box(0.16, 0.05, 0.05, M.steel, x, sh + 0.075, z + 0.1); });
+    }
+    // --- red and green side lights on the bow cap
+    {
+        const z = L * 0.8, sh = H.sheerAt(z);
+        [[-1, 0xd22d2d], [1, 0x2ca14b]].forEach(([sd, c]) => { const x = sd * (H.pw(z, sh) - 0.05); K.box(0.07, 0.09, 0.1, M.dark, x, sh + 0.05, z); K.box(0.045, 0.06, 0.04, M.M(c, { emissive: boatShade(c, 0.5), shininess: 80 }), x + sd * 0.0, sh + 0.05, z + 0.06); });
+    }
+    // --- deck fills (fuel and water) on the starboard cap near the stern, and a stern light on a pole
+    if (!cat) {
+        const z = -L * 0.36, sh = H.sheerAt(z), x = H.pw(z, sh) - 0.05;
+        K.cyl(0.07, 0.07, 0.025, M.M(0xc3292b, { shininess: 60 }), x, sh + 0.015, z, 0, 0, 14);
+        K.cyl(0.05, 0.05, 0.03, M.steel, x, sh + 0.03, z, 0, 0, 12);
+        const z2 = z - 0.4, sh2 = H.sheerAt(z2), x2 = H.pw(z2, sh2) - 0.05;
+        K.cyl(0.07, 0.07, 0.025, M.M(0x2a6fb5, { shininess: 60 }), x2, sh2 + 0.015, z2, 0, 0, 14);
+        K.cyl(0.05, 0.05, 0.03, M.steel, x2, sh2 + 0.03, z2, 0, 0, 12);
+    }
+    return g;
+}
+// ----- more fittings (module-level ones): the console grab rail and the radar -----
+function boatAddonExtras(g, def, R, a) {
+    const M = bkMats(R), K = bkRig(g), C = a.console;
+    const ad = R.addons || [], has = (id) => ad.indexOf(id) >= 0 && boatAddonOk(def, id);
+    if (has("grab") && C) { // a stainless grab rail over the top of the console, on two posts a side
+        const zf = C.z0 + 0.15, zb = C.front - 0.12, y = C.top + 0.28;
+        [-1, 1].forEach((sd) => { const x = sd * (C.cw / 2 - 0.02); K.bar([x, C.top, zf], [x, y, zf], 0.028, M.steel); K.bar([x, C.top, zb], [x, y, zb], 0.028, M.steel); K.bar([x, y, zf], [x, y, zb], 0.03, M.steel); });
+    }
+    if (has("radar")) { // a radome on a short mast: on the roof when there is one, otherwise on the console
+        if (a.hasTop && a.roof) {
+            K.cyl(0.05, 0.06, 0.2, M.dark, 0.0, a.roof.y + 0.2, a.roof.z + a.roof.d * 0.18);
+            K.sph(0.26, M.white, 0, a.roof.y + 0.42, a.roof.z + a.roof.d * 0.18, 1, 0.62, 1);
+            K.cyl(0.27, 0.27, 0.04, M.white, 0, a.roof.y + 0.32, a.roof.z + a.roof.d * 0.18);
+        }
+        else if (C) {
+            K.bar([0, C.top, C.front - 0.2], [0, C.top + 0.4, C.front - 0.2], 0.04, M.dark);
+            K.sph(0.24, M.white, 0, C.top + 0.55, C.front - 0.2, 1, 0.62, 1);
+            K.cyl(0.25, 0.25, 0.04, M.white, 0, C.top + 0.46, C.front - 0.2);
+        }
+    }
+}
+// <<BOATOUTFIT-END>>
 function boatDispose(root) { if (!root)
     return; root.traverse((o) => { if (o.geometry && o.geometry.dispose)
     o.geometry.dispose(); const m = o.material; (Array.isArray(m) ? m : m ? [m] : []).forEach((x) => { if (x.map && x.map.dispose)
@@ -12993,16 +13628,61 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 box(Math.max(0.3, wf * 2 - 1.2), 0.04, Math.max(0.3, zF - 0.5 - zA - 0.2), M(0xa89f8c), 0, y0 + 0.02, (zA + zF - 0.5) / 2);
             };
             const motorZ = -L - 0.15 * S;
+            const has = (id) => (R.addons || []).indexOf(id) >= 0;
+            const tmotor = () => {
+                let x = 0, y0, zb, zf;
+                if (kit === "flats") {
+                    const p = getSkiffCockpitParams(def);
+                    x = 0.35;
+                    y0 = p.raisedY;
+                    zf = p.bowDeckFrontZ - 0.5;
+                    zb = Math.max(p.cockpitFrontZ + 0.55, zf - 1.7);
+                }
+                else {
+                    const P = getCCBowDeckParams(def);
+                    y0 = deckY + P.bowDeckRaise;
+                    zb = P.bowVertexZ - 0.7;
+                    zf = P.bowVertexZ + (P.bowApexZ - P.bowVertexZ) * 0.3;
+                }
+                const bk = M(0x1c1c1c);
+                box(0.5, 0.05, 0.62, dark, x, y0 + 0.025, zb);
+                box(0.24, 0.16, 0.3, dark, x, y0 + 0.13, zb + 0.08);
+                bar([x, y0 + 0.24, zb + 0.18], [x, y0 + 0.26, zf - 0.15], 0.035, bk);
+                box(0.14, 0.1, 0.12, dark, x, y0 + 0.2, (zb + zf) / 2 + 0.2);
+                cyl(0.07, 0.1, 0.38, rubber, x, y0 + 0.27, zf, Math.PI / 2, 0);
+            };
+            const polesAt = () => [-1, 1].forEach((sd) => {
+                const sh = H.sheerAt(-L), x = sd * H.pw(-L, sh) * 0.72, top = sh + 2.7;
+                box(0.26, 0.9, 0.16, dark, x, sh - 0.35, -L - 0.1);
+                cyl(0.06, 0.06, top - (sh - 0.8), steel, x, (top + sh - 0.8) / 2, -L - 0.2);
+                box(0.2, 0.34, 0.22, dark, x, sh + 0.4, -L - 0.2);
+            });
+            const tackle = (x, z, w) => {
+                box(w, 0.95, 0.85, M(0xe9e6dc), x, deckY + 0.47, z);
+                box(w + 0.06, 0.07, 0.9, M(0x2f3a46), x, deckY + 0.97, z);
+                box(w * 0.32, 0.05, 0.5, M(0x3d86a6, { transparent: true, opacity: 0.85 }), x + w * 0.24, deckY + 1.02, z);
+                cyl(0.17, 0.14, 0.05, M(0xc4c4c4, { shininess: 90 }), x - w * 0.29, deckY + 1.01, z);
+                [0.15, 0.4, 0.65].forEach((dy) => box(w * 0.65, 0.16, 0.03, M(0x4a4f55), x - w * 0.09, deckY + dy, z - 0.44));
+            };
+            const common = () => {
+                if (has("ppoles"))
+                    polesAt();
+                if (has("tmotor"))
+                    tmotor();
+                if (has("bowseat"))
+                    bowSeats();
+                if (has("tackle") && kit !== "cat") {
+                    const zt = -L + wall + 0.6;
+                    tackle(-(inner(zt) - 0.65), zt, 1.1);
+                }
+            };
             if (kit === "flats") { // a poling skiff: no rail, a push pole along the gunwale, a trolling motor on the bow, flush hatch lids
                 const p = getSkiffCockpitParams(def), sx = -(p.cockpitHalfWidth + (p.bowDeckHalfWidth - p.cockpitHalfWidth) * 0.5), py = p.raisedY + 0.1;
                 const zb = p.sternDeckBackZ + 1.0, zf = p.bowDeckFrontZ - 0.8;
                 bar([sx, py, zb], [sx, py + 0.01, zf], 0.034, M(0x6d7377));
                 [[-0.045, 0], [0.045, 0]].forEach(([dx]) => bar([sx + dx, py, zf - 0.05], [sx + dx * 2.4, py + 0.01, zf + 0.38], 0.02, M(0x6d7377))); // the fork foot
                 [zb + 0.6, (zb + zf) / 2, zf - 0.7].forEach((z) => { box(0.12, 0.1, 0.14, dark, sx, py - 0.07, z); box(0.15, 0.03, 0.14, dark, sx, py + 0.03, z); });
-                const zt = p.bowDeckFrontZ - 0.45; // trolling motor, stowed over the bow
-                box(0.5, 0.06, 0.5, dark, 0.35, p.raisedY + 0.03, zt - 0.4);
-                bar([0.35, p.raisedY + 0.18, zt - 0.4], [0.35, p.raisedY + 0.3, zt + 0.55], 0.035, M(0x1c1c1c));
-                cyl(0.08, 0.1, 0.4, rubber, 0.35, p.raisedY + 0.3, zt + 0.7, Math.PI / 2, 0);
+                common();
                 return;
             }
             if (kit === "bay") {
@@ -13015,62 +13695,22 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     box(0.98, 0.42, 0.12, cushion, x, deckY + 0.88, zc - wd / 2 + 0.04);
                     box(0.5, 0.26, 0.04, M(0x3d86a6, { transparent: true, opacity: 0.8 }), x, deckY + 0.32, zc + wd / 2 + 0.005); // the livewell window
                 });
-                // Power-Poles: a pair of shallow-water anchors on the transom
-                [-1, 1].forEach((sd) => {
-                    const x = sd * H.pw(-L, H.sheerAt(-L)) * 0.72, top = H.sheerAt(-L) + 2.7;
-                    box(0.26, 0.9, 0.16, dark, x, H.sheerAt(-L) - 0.35, -L - 0.1);
-                    cyl(0.06, 0.06, top - (H.sheerAt(-L) - 0.8), steel, x, (top + H.sheerAt(-L) - 0.8) / 2, -L - 0.2);
-                    box(0.2, 0.34, 0.22, dark, x, H.sheerAt(-L) + 0.4, -L - 0.2);
-                });
                 // a jack plate lifts the engine on the transom
                 box(0.7, 0.55, 0.14, steel, 0, deckY + 0.55, -L - 0.07);
-                // a stowed bow trolling motor
-                const P = getCCBowDeckParams(def), y0 = deckY + P.bowDeckRaise, zt = P.bowVertexZ + (P.bowApexZ - P.bowVertexZ) * 0.15;
-                box(0.5, 0.06, 0.5, dark, 0, y0 + 0.03, zt);
-                bar([0, y0 + 0.2, zt], [0, y0 + 0.34, zt + 1.5], 0.04, M(0x1c1c1c));
-                cyl(0.09, 0.11, 0.42, rubber, 0, y0 + 0.34, zt + 1.7, Math.PI / 2, 0);
                 pods(2, -0.1 * L, 0.2 * L, 0.2);
+                common();
                 return;
             }
             if (kit === "cc32" || kit === "cc24") {
                 const big = kit === "cc32";
                 pods(big ? 5 : 3, -0.62 * L, 0.15 * L, 0.2);
-                if (big)
-                    pulpit();
-                if (!big)
-                    bowSeats();
                 hatch(-1.6, -0.5 * L, 1.5, 1.0);
                 hatch(1.6, -0.5 * L, 1.5, 1.0);
                 if (big) {
                     hatch(-1.6, -0.2 * L, 1.5, 1.0);
                     hatch(1.6, -0.2 * L, 1.5, 1.0);
                 }
-                // the console's side: a grab rail, and on the Horizon a head door
-                const cd = 0.9 * S * 0.55 * (FIT.consoleD || 1), cw = 1.1 * S * 0.55 * (FIT.consoleW || 1), cz0 = 0.5 * S, cz1 = cz0 + cd, ch = 1.2 * S * 0.55;
-                [-1, 1].forEach((sd) => bar([sd * (cw / 2 + 0.02), deckY + ch + 0.02, cz0 + 0.1], [sd * (cw / 2 + 0.02), deckY + ch + 0.02, cz1 - 0.05], 0.03, steel));
-                if (big) { // hardtop with wraparound glass, and a third outboard
-                    const topY = deckY + 1.6 * S, zc = (cz0 - 0.1 * S + cz1 + 0.05 * S) / 2, legX = 0.72 * S;
-                    if (group.userData.ttopRoof)
-                        group.userData.ttopRoof.visible = false;
-                    const roofMat = group.userData.ttopRoof ? group.userData.ttopRoof.material : M(0xffffff);
-                    box(2 * legX + 0.5, 0.17, 2.52 + 0.55, roofMat, 0, topY - 0.01, zc + 0.27);
-                    box(2 * legX + 0.3, 0.05, 0.09, M(0x1c2a33), 0, topY - 0.11, zc + 1.5); // the visor edge
-                    [-1, 1].forEach((sd) => box(0.12, 0.05, 0.12, M(0xfff2c4, { emissive: 0x6a5a30 }), sd * 0.8, topY - 0.13, zc + 0.9));
-                    const gy0 = deckY + ch + 0.1, gy1 = topY - 0.09, gz = cz0 + 0.3;
-                    const pane = (xa, za, xb, zb, ya, yb) => {
-                        const dx = xb - xa, dz = zb - za, len = Math.hypot(dx, dz), g = new THREE.Mesh(new THREE.PlaneGeometry(len, yb - ya), glass);
-                        g.position.set((xa + xb) / 2, (ya + yb) / 2, (za + zb) / 2);
-                        g.rotation.y = Math.atan2(-dz, dx);
-                        group.add(g);
-                        bar([xa, ya, za], [xa, yb, za], 0.035, steel);
-                        bar([xb, ya, zb], [xb, yb, zb], 0.035, steel);
-                        bar([xa, yb, za], [xb, yb, zb], 0.03, steel);
-                        bar([xa, ya, za], [xb, ya, zb], 0.03, steel);
-                    };
-                    const wx = cw / 2 + 0.1;
-                    pane(-wx, gz, wx, gz, gy0, gy1);
-                    [-1, 1].forEach((sd) => pane(sd * wx, gz, sd * (legX - 0.02), gz + 0.55, deckY + ch + 0.7, gy1));
-                }
+                common();
                 return;
             }
             if (kit === "sport") { // a sportfisher's cockpit: fighting chair, mezzanine bench, transom door and a bow pulpit
@@ -13100,7 +13740,6 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 const bw = Math.max(1.2, inner(hz) * 0.9);
                 box(bw, 0.66, 0.85, M(0xe9e6dc), -inner(hz) + bw / 2 + 0.2, deckY + 0.33, hz);
                 box(bw, 0.15, 0.85, cushion, -inner(hz) + bw / 2 + 0.2, deckY + 0.73, hz);
-                pulpit();
                 return;
             }
             if (kit === "cat") {
@@ -13116,20 +13755,14 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 group.userData.engineXs = xs; // (the engines themselves are added by buildBoatEngines)
                 // transom jump seats: padded flip-down benches folded against the transom, either side of the rigging station
                 [-1, 1].forEach((sd) => { box(1.15, 0.85, 0.14, cushion, sd * (xs + 0.1), deckY + 0.75, -L + wall + 0.12); box(1.19, 0.06, 0.17, steel, sd * (xs + 0.1), deckY + 0.32, -L + wall + 0.12); });
-                // the rigging station: tackle drawers, a sink and a lit livewell lid in one moulded block behind the helm
-                const rz = -L + 2.6;
-                box(1.7, 0.95, 0.85, M(0xe9e6dc), 0, deckY + 0.47, rz);
-                box(1.76, 0.07, 0.9, M(0x2f3a46), 0, deckY + 0.97, rz);
-                box(0.55, 0.05, 0.5, M(0x3d86a6, { transparent: true, opacity: 0.85 }), 0.4, deckY + 1.02, rz);
-                cyl(0.17, 0.14, 0.05, M(0xc4c4c4, { shininess: 90 }), -0.5, deckY + 1.01, rz);
-                [0.15, 0.4, 0.65].forEach((dy) => box(1.1, 0.16, 0.03, M(0x4a4f55), -0.15, deckY + dy, rz - 0.44));
+                if (has("tackle"))
+                    tackle(0, -L + 2.6, 1.7); // the rigging station behind the helm
                 pods(6, -0.7 * L, 0.2 * L, 0.2);
                 hatch(-2.2, -0.2 * L, 1.7, 1.1);
                 hatch(2.2, -0.2 * L, 1.7, 1.1);
                 hatch(-2.2, 0.0, 1.7, 1.1);
                 hatch(2.2, 0.0, 1.7, 1.1);
-                bowSeats();
-                pulpit();
+                common();
                 return;
             }
         }
@@ -13141,6 +13774,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             const group = new THREE.Group();
             const shell = buildHullShell(def, R);
             group.add(shell);
+            const H0 = shell.userData.hull;
             const trim = buildBoatTrim(def, R, shell);
             group.add(trim);
             group.userData.flagPivot = trim.userData.flagPivot || null; // name, flag and bow decals
@@ -13292,63 +13926,11 @@ function DeepWaterPrototype({ onExit, newLook }) {
             }
             if (family === "skiff") {
                 const p = getSkiffCockpitParams(def);
-                // Block-style console, same technique as the CC but scaled down for a
-                // minimal flats skiff — smaller block, smaller wheel, no chartplotter
-                // (real flats skiffs run bare-bones: a compass and maybe one gauge).
-                // The old console (0.7S x 0.9S x 0.5S) was actually BIGGER than the
-                // CC's properly-sized block, and used a 0.38S-radius wheel — the same
-                // oversized value the CC had before that got fixed.
-                const consoleScale = 0.4;
-                const cw = 1.1 * S * consoleScale, ch = 1.2 * S * consoleScale, cd = 0.9 * S * consoleScale;
-                const consoleFrontZ = -0.2 * S; // reuses the old wheel position as a clean anchor
-                const consoleCenterZ = consoleFrontZ + cd / 2;
-                const c = new THREE.Mesh(new BoatRBox(cw, ch, cd), consoleMat);
-                c.position.set(0, deckY + ch / 2, consoleCenterZ);
-                group.add(c);
-                // Console-mounted wheel — much smaller than the old floor-pedestal
-                // wheel, mounted directly on the console face, at chest height
-                // (computed from the angler's own torso proportions, same formula
-                // used for the CC: local chest ~0.88 × scale 1.35).
-                const wheelRadius = 0.16 * S, wheelStub = 0.12 * S;
-                const wheelY = deckY + 1.19;
-                const skiffWheel = buildConsoleWheel(wheelRadius, wheelStub, true);
-                skiffWheel.position.set(0, wheelY, consoleFrontZ);
-                group.add(skiffWheel);
-                group.userData.helmWheel = skiffWheel;
-                // Minimal raked dash — one gauge and a couple of switches, no
-                // chartplotter. A flats skiff's whole appeal is being light and
-                // simple; a CC-style dash would look wrong here.
-                const dashGroup = new THREE.Group();
-                dashGroup.position.set(0, deckY + ch + 0.04 * S, consoleFrontZ - 0.01 * S);
-                dashGroup.rotation.x = -0.25;
-                group.add(dashGroup);
-                const dashWidth = cw * 1.1;
-                const dashPanelMat = new THREE.MeshPhongMaterial({ color: 0x1a1d21 });
-                const dashPanel = new THREE.Mesh(new BoatRBox(dashWidth, 0.22 * S, 0.03 * S), dashPanelMat);
-                dashPanel.position.set(0, 0.11 * S, 0);
-                dashGroup.add(dashPanel);
-                const gaugeMat = new THREE.MeshPhongMaterial({ color: 0x14171b });
-                const gauge = buildGaugeDisc(0.055 * S, gaugeMat);
-                gauge.position.set(0, 0.11 * S, -0.02 * S);
-                dashGroup.add(gauge);
-                const switchMat = new THREE.MeshPhongMaterial({ color: 0xc4c4c4 });
-                [-0.04, 0.04].forEach((dx) => {
-                    const sw = new THREE.Mesh(new THREE.CylinderGeometry(0.008 * S, 0.008 * S, 0.035 * S, 14), switchMat);
-                    sw.rotation.x = Math.PI / 2;
-                    sw.position.set(dashWidth * 0.32 + dx * S, 0.03 * S, -0.017 * S);
-                    dashGroup.add(sw);
-                });
-                // Small throttle/shift pod on the side — every boat with an engine
-                // has one, and this had none.
-                const podMat = new THREE.MeshPhongMaterial({ color: 0x1c1c1c });
-                const throttlePod = new THREE.Mesh(new BoatRBox(0.12 * S, 0.09 * S, 0.16 * S), podMat);
-                throttlePod.position.set(cw / 2 + 0.06 * S, deckY + ch * 0.65, consoleCenterZ);
-                group.add(throttlePod);
-                const leverMat = new THREE.MeshPhongMaterial({ color: 0x2a2a2a });
-                const lever = new THREE.Mesh(new THREE.CylinderGeometry(0.015 * S, 0.018 * S, 0.16 * S, 14), leverMat);
-                lever.position.set(cw / 2 + 0.06 * S, deckY + ch * 0.65 + 0.12 * S, consoleCenterZ);
-                lever.rotation.z = 0.15;
-                group.add(lever);
+                // the helm (console, dash, displays, wheel, throttle, windscreen and top) comes from the look's design choices
+                const HM = boatHelm(group, def, R, shell, S, deckY, FIT, bkMats(R));
+                group.userData.helmWheel = HM.wheel;
+                group.userData.console = HM.console;
+                group.userData.anchors = Object.assign({}, group.userData.anchors, HM.anchors, { console: HM.console });
                 // Rod holders mount on the raised side deck (the actual gunwale
                 // level), well inside its width so they can't overhang either.
                 [-1, 1].forEach((side) => {
@@ -13441,135 +14023,11 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 group.add(sternLight);
             }
             else if (family === "cc") {
-                // Block-style console — sized as a proper human-scale unit (not the
-                // old undersized helm stand), with every gadget mounted directly onto
-                // it: dash, wheel, throttle pod. Front face position is deliberately
-                // the OLD console's center (0.5*S) reused as a clean anchor, with the
-                // whole block extending forward from there — verified by computation
-                // to keep clear of the angler, companion seats, and T-top.
-                const consoleScale = 0.55;
-                const cw = 1.1 * S * consoleScale * (FIT.consoleW || 1), ch = 1.2 * S * consoleScale, cd = 0.9 * S * consoleScale * (FIT.consoleD || 1);
-                const consoleFrontZ = 0.5 * S;
-                const consoleCenterZ = consoleFrontZ + cd / 2;
-                const consoleBackZ = consoleFrontZ + cd;
-                const c = new THREE.Mesh(new BoatRBox(cw, ch, cd), consoleMat);
-                c.position.set(0, deckY + ch / 2, consoleCenterZ);
-                group.add(c);
-                const ttopZ = ((consoleFrontZ - 0.1 * S) + (consoleBackZ + 0.05 * S)) / 2, ttopY = deckY + 1.6 * S; // where the T-top is (or would be): the anchor for the roof fittings
-                group.userData.anchors = { roofY: FIT.ttop ? ttopY + 0.04 * S : deckY + ch + 0.25, roofZ: ttopZ, roofD: 1.4 * S, roofHalfW: 0.8 * S, hasTop: FIT.ttop, rigX: 0.8 * S, rigY: ttopY, rigZ: ttopZ, holderZ0: -0.5 * def.length / 2, holderZ1: 0.1 * def.length / 2, cock: { z0: ttopZ - 2.3 * S, z1: ttopZ + 0.5 * S, halfW: Math.min(1.0 * S, hullHalfWidthAt(ttopZ - 2.3 * S, def.length / 2, def.beam / 2) - 0.5), floorY: deckY, roofY: deckY + 1.6 * S } };
-                if (FIT.ttop) {
-                    const toppMat = new THREE.MeshPhongMaterial({ color: 0xffffff });
-                    const legX = 0.72;
-                    const legHeight = 1.6 * S;
-                    const legFrontZ = consoleFrontZ - 0.1 * S;
-                    const legBackZ = consoleBackZ + 0.05 * S;
-                    const legGeo = new THREE.CylinderGeometry(0.06 * S, 0.06 * S, legHeight, 14);
-                    [[-legX, legBackZ], [legX, legBackZ], [-legX, legFrontZ], [legX, legFrontZ]].forEach(([dx, z]) => {
-                        const leg = new THREE.Mesh(legGeo, toppMat);
-                        leg.position.set(dx * S, deckY + legHeight / 2, z);
-                        group.add(leg);
-                    });
-                    const topY = deckY + legHeight;
-                    const topCenterZ = (legFrontZ + legBackZ) / 2;
-                    const cFL = new THREE.Vector3(-legX * S, topY, legBackZ);
-                    const cFR = new THREE.Vector3(legX * S, topY, legBackZ);
-                    const cBL = new THREE.Vector3(-legX * S, topY, legFrontZ);
-                    const cBR = new THREE.Vector3(legX * S, topY, legFrontZ);
-                    const railR = 0.045 * S;
-                    [[cFL, cFR], [cBL, cBR], [cFL, cBL], [cFR, cBR]].forEach(([a, b]) => {
-                        group.add(limbBetween(a, b, railR, railR, toppMat));
-                    });
-                    const top = new THREE.Mesh(new BoatRBox(1.6 * S, 0.08 * S, 1.4 * S), R.canvas === null ? toppMat : new THREE.MeshPhongMaterial({ color: R.canvas })); // the roof takes the canvas colour when one is chosen
-                    top.position.set(0, topY, topCenterZ);
-                    group.add(top);
-                    group.userData.ttopRoof = top;
-                    // Electronics box on top of the T-top — houses radar/antenna mounts,
-                    // standard on a boat this size, absent on the small skiff.
-                    const boxMat = new THREE.MeshPhongMaterial({ color: 0xe5e5e5 });
-                    const electronicsBox = new THREE.Mesh(new BoatRBox(0.9 * S, 0.22 * S, 0.5 * S), boxMat);
-                    electronicsBox.position.set(0, topY + 0.15 * S, topCenterZ);
-                    group.add(electronicsBox);
-                    const antennaGeo = new THREE.CylinderGeometry(0.015 * S, 0.015 * S, 0.55 * S, 14);
-                    [-0.3, 0.3].forEach((dx) => {
-                        const antenna = new THREE.Mesh(antennaGeo, boxMat);
-                        antenna.position.set(dx * S, topY + 0.26 * S + 0.27 * S, topCenterZ);
-                        group.add(antenna);
-                    });
-                }
-                // Console door — lower on the front face, well below the wheel
-                // (Y-separated, verified clear by 0.055 units) rather than beside it,
-                // which would have overlapped the wheel's lower edge.
-                const doorMat = new THREE.MeshPhongMaterial({ color: 0x0d2438 });
-                const consoleDoor = new THREE.Mesh(new BoatRBox(cw * 0.5, ch * 0.22, 0.01 * S), doorMat);
-                consoleDoor.position.set(0, deckY + ch * 0.13, consoleFrontZ - 0.005 * S);
-                group.add(consoleDoor);
-                // Console-mounted wheel — much smaller than before, mounted directly
-                // on the console face via a short stub instead of floating on its
-                // own separate floor pedestal, matching real reference photos.
-                const wheelRadius = 0.22 * S;
-                const wheelStub = 0.2 * S;
-                const wheelY = deckY + 1.19; // chest height, computed from the angler's own torso proportions (local chest ~0.88 × scale 1.35)
-                const wheel = buildConsoleWheel(wheelRadius, wheelStub);
-                wheel.position.set(0, wheelY, consoleFrontZ);
-                group.add(wheel);
-                group.userData.helmWheel = wheel;
-                // Dash — raked panel on top of the console block, angled back toward
-                // the captain, dominated by a chartplotter with gauges and switches
-                // beside it, offset to clear the wheel mounted just below.
-                const dashGroup = new THREE.Group();
-                dashGroup.position.set(0, deckY + ch + 0.06 * S, consoleFrontZ - 0.01 * S);
-                dashGroup.rotation.x = -0.25;
-                group.add(dashGroup);
-                const dashWidth = cw * 1.15; // flares a bit wider than the pedestal, like a real dash overhang
-                const dashPanelMat = new THREE.MeshPhongMaterial({ color: 0x1a1d21 });
-                const dashPanel = new THREE.Mesh(new BoatRBox(dashWidth, 0.3 * S, 0.04 * S), dashPanelMat);
-                dashPanel.position.set(0, 0.15 * S, 0);
-                dashGroup.add(dashPanel);
-                const screenMat = new THREE.MeshPhongMaterial({ color: 0x0d2a3a, emissive: 0x0a2230, emissiveIntensity: 0.4 });
-                const chartplotter = new THREE.Mesh(new BoatRBox(dashWidth * 0.34, 0.2 * S, 0.015 * S), screenMat);
-                chartplotter.position.set(-dashWidth * 0.22, 0.17 * S, -0.023 * S);
-                dashGroup.add(chartplotter);
-                const bezelMat = new THREE.MeshPhongMaterial({ color: 0x050607 });
-                const chartplotterBezel = new THREE.Mesh(new BoatRBox(dashWidth * 0.38, 0.24 * S, 0.01 * S), bezelMat);
-                chartplotterBezel.position.set(-dashWidth * 0.22, 0.17 * S, -0.025 * S);
-                dashGroup.add(chartplotterBezel);
-                const gaugeMat = new THREE.MeshPhongMaterial({ color: 0x14171b });
-                [dashWidth * 0.1, dashWidth * 0.32].forEach((gx) => {
-                    const gauge = buildGaugeDisc(0.035 * S, gaugeMat);
-                    gauge.position.set(gx, 0.18 * S, -0.023 * S);
-                    dashGroup.add(gauge);
-                });
-                const switchMat = new THREE.MeshPhongMaterial({ color: 0xc4c4c4 });
-                [-0.05, 0, 0.05].forEach((dx) => {
-                    const sw = new THREE.Mesh(new THREE.CylinderGeometry(0.01 * S, 0.01 * S, 0.045 * S, 14), switchMat);
-                    sw.rotation.x = Math.PI / 2;
-                    sw.position.set(dashWidth * 0.24 + dx * S, 0.045 * S, -0.02 * S);
-                    dashGroup.add(sw);
-                });
-                // Throttle/shift control pod, mounted to the side of the console.
-                const podMat = new THREE.MeshPhongMaterial({ color: 0x1c1c1c });
-                const throttlePod = new THREE.Mesh(new BoatRBox(0.16 * S, 0.12 * S, 0.22 * S), podMat);
-                throttlePod.position.set(cw / 2 + 0.08 * S, deckY + ch * 0.65, consoleCenterZ);
-                group.add(throttlePod);
-                const leverMat = new THREE.MeshPhongMaterial({ color: 0x2a2a2a });
-                const lever = new THREE.Mesh(new THREE.CylinderGeometry(0.02 * S, 0.025 * S, 0.22 * S, 14), leverMat);
-                lever.position.set(cw / 2 + 0.08 * S, deckY + ch * 0.65 + 0.17 * S, consoleCenterZ);
-                lever.rotation.z = 0.15;
-                group.add(lever);
-                const leverKnob = new THREE.Mesh(new THREE.SphereGeometry(0.035 * S, 14, 10), leverMat);
-                leverKnob.position.set(cw / 2 + 0.08 * S + 0.033 * S, deckY + ch * 0.65 + 0.28 * S, consoleCenterZ);
-                group.add(leverKnob);
-                // Windshield — pushed further back from the console (bigger gap than
-                // before) and now actually mounted: two angled struts from the
-                // console top up to the glass's bottom corners, plus a bottom frame
-                // rail, instead of floating with nothing holding it up.
-                const windshieldMat = new THREE.MeshPhongMaterial({ color: 0x8fd0e0, transparent: true, opacity: 0.35 });
-                const windshieldY = ch + 0.2 * S;
-                const windshieldZ = consoleFrontZ + 0.25 * S;
-                const windshield = new THREE.Mesh(new BoatRBox(Math.max(0.9 * S, cw * 0.96), 0.4 * S, 0.03 * S), windshieldMat);
-                windshield.position.set(0, deckY + windshieldY, windshieldZ);
-                windshield.rotation.x = -0.35;
-                group.add(windshield);
+                // the helm (console, dash, displays, wheel, throttle, windscreen and top) comes from the look's design choices
+                const HM = boatHelm(group, def, R, shell, S, deckY, FIT, bkMats(R));
+                group.userData.helmWheel = HM.wheel;
+                group.userData.console = HM.console;
+                group.userData.anchors = Object.assign({}, HM.anchors, { console: HM.console, holderZ0: -0.5 * def.length / 2, holderZ1: 0.1 * def.length / 2, cock: HM.anchors.cock || null });
                 // Leaning post: padded bolster the captain leans against while
                 // standing at the wheel, not a seat you sit in — matches reference photos.
                 // (no leaning post any more: the captain sits in the helm chair added below)
@@ -13700,20 +14158,11 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     const platform = new THREE.Mesh(new BoatRBox(platformHalfWidth * 2, 0.08 * S, platformDepth), platformMat);
                     platform.position.set(0, platformY, sternZ - platformDepth / 2);
                     group.add(platform);
-                    const ladderMat = new THREE.MeshPhongMaterial({ color: 0xc4c4c4 });
-                    const ladderRailGeo = new THREE.CylinderGeometry(0.02 * S, 0.02 * S, 0.5 * S, 14);
-                    [-0.25, 0.25].forEach((dx) => {
-                        const rail = new THREE.Mesh(ladderRailGeo, ladderMat);
-                        rail.rotation.x = 0.5;
-                        rail.position.set(dx * S, platformY - 0.18 * S, sternZ - platformDepth - 0.15 * S);
-                        group.add(rail);
-                    });
-                    [0.1, 0.28].forEach((ry) => {
-                        const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.015 * S, 0.015 * S, 0.45 * S, 14), ladderMat);
-                        rung.rotation.z = Math.PI / 2;
-                        rung.position.set(0, platformY - 0.18 * S - ry * S, sternZ - platformDepth - 0.15 * S + ry * S * 0.8);
-                        group.add(rung);
-                    });
+                    if (R.addons.indexOf("ladder") >= 0) { // a fold-down boarding ladder hung from the platform's aft edge
+                        const ladMat = new THREE.MeshPhongMaterial({ color: 0xc4c4c4, shininess: 80 }), lx = platformHalfWidth * 0.55, lz0 = sternZ - platformDepth, drop = 1.0, lean = 0.3;
+                        [-1, 1].forEach((sd) => group.add(limbBetween(new THREE.Vector3(sd * lx, platformY, lz0 - 0.03), new THREE.Vector3(sd * lx, platformY - drop, lz0 - lean), 0.03, 0.03, ladMat)));
+                        [0.25, 0.5, 0.75, 1.0].forEach((f) => group.add(limbBetween(new THREE.Vector3(-lx, platformY - drop * f, lz0 - 0.03 - (lean - 0.03) * f), new THREE.Vector3(lx, platformY - drop * f, lz0 - 0.03 - (lean - 0.03) * f), 0.022, 0.022, ladMat)));
+                    }
                 }
                 // Twin outboards — every reference for a boat this size confirms
                 // twin (or triple) engine packages, and this boat had zero motors.
@@ -14230,26 +14679,21 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 });
             }
             {
-                const hw = group.userData.helmWheel; // the captain's chair: far enough behind the wheel that a seated driver can just reach the rim
+                const hw = group.userData.helmWheel; // the captain's seat (from the look): far enough behind the wheel that a seated driver can just reach the rim
                 if (hw) {
-                    const hub = hw.position.clone().add(hw.userData.hubOff), seatPos = new THREE.Vector3(hub.x, deckY, hub.z - 0.58);
-                    const frameMat = new THREE.MeshPhongMaterial({ color: 0x22262b }), padMat = new THREE.MeshPhongMaterial({ color: 0x2f3a46 });
-                    const chair = new THREE.Group();
-                    chair.position.copy(seatPos);
-                    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); chair.add(m); return m; };
-                    add(new THREE.CylinderGeometry(0.07, 0.1, 0.32, 14), frameMat, 0, 0.16, 0);
-                    add(new THREE.CylinderGeometry(0.25, 0.25, 0.09, 14), padMat, 0, 0.375, 0);
-                    add(new BoatRBox(0.46, 0.36, 0.07), padMat, 0, 0.64, -0.29);
-                    add(new BoatRBox(0.08, 0.2, 0.06), frameMat, 0, 0.45, -0.275); // the strut that ties the backrest to the seat
-                    [-1, 1].forEach((sx) => {
-                        add(new BoatRBox(0.06, 0.05, 0.3), frameMat, sx * 0.25, 0.55, -0.15); // armrest runs into the backrest
-                        add(new BoatRBox(0.045, 0.17, 0.045), frameMat, sx * 0.25, 0.47, -0.03); // its post sits on the seat edge
-                    });
-                    group.add(chair);
-                    group.userData.helmSeat = { pos: seatPos, top: deckY + 0.42, hub, rim: hw.userData.rim, wheel: hw };
+                    const hub = hw.position.clone().add(hw.userData.hubOff), halfW = family === "skiff" ? getSkiffCockpitParams(def).cockpitHalfWidth : Math.min(1.5, H0.pw(hub.z - 0.6, deckY) - 0.5);
+                    const st = bkSeat(group, bkMats(R), R, hub, deckY, halfW, group.userData.helmPosition.z);
+                    group.userData.helmSeat = { pos: st.pos, top: st.top, hub, rim: hw.userData.rim, wheel: hw };
+                    if (st.standZ !== undefined && group.userData.angler) {
+                        const az = Math.max(group.userData.angler.position.z, st.standZ);
+                        group.userData.angler.position.z = az;
+                        group.userData.helmPosition.z = az;
+                    } // a bench or leaning post: the captain stands just ahead of it
                 }
             }
             buildBoatKit(def, group, shell, { S, deckY, FIT, R }); // what makes this hull its own kind of boat
+            group.add(buildBoatDetail(def, R, shell, S, deckY)); // rub rail, cleats, chocks, side lights, deck fills
+            boatHardwareRecolor(group, R); // every rail and fitting in the chosen finish
             buildBoatEngines(group, def, R, shell, S); // the outboards, from the engine look
             const addons = buildBoatAddons(def, R, group.userData.anchors, shell);
             group.add(addons); // the fittings this look has switched on
@@ -16003,7 +16447,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ===== sea landmarks (end) =====
         if (BUILD.dev)
-            window.__charter = { stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart }; // testing handle (dev build only)
+            window.__charter = { stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart }; // testing handle (dev build only)
         // Pays out XP (with the streak and perk multipliers) and any level rewards.
         function awardXp(base) {
             const res = questAddXp(quest, base);
@@ -21344,21 +21788,45 @@ function BoatCard({ look, def, height }) {
                 React.createElement("stop", { offset: "0", stopColor: "#9fd0e8" }),
                 React.createElement("stop", { offset: "1", stopColor: "#2a6f9e" }))),
         React.createElement("rect", { x: "-4", y: "76", width: "328", height: "34", fill: "url(#" + id + "w)", opacity: "0.55" }),
-        fam === "skiff" && !has("bimini") && React.createElement("g", { stroke: "#9aa4aa", strokeWidth: "2" },
-            React.createElement("line", { x1: "44", y1: "58", x2: "44", y2: "30" }),
-            React.createElement("line", { x1: "76", y1: "58", x2: "76", y2: "30" }),
-            React.createElement("rect", { x: "40", y: "26", width: "40", height: "5", fill: "#cfd5d8" })),
-        has("bimini") && React.createElement("g", null,
-            React.createElement("line", { x1: "70", y1: "58", x2: "70", y2: "20", stroke: "#aab2b7", strokeWidth: "2" }),
-            React.createElement("line", { x1: "150", y1: "55", x2: "150", y2: "20", stroke: "#aab2b7", strokeWidth: "2" }),
-            React.createElement("path", { d: "M62 22 Q110 8 158 20 L158 25 Q110 14 62 27 Z", fill: canvasC })),
-        fam === "cc" && React.createElement("g", null,
-            React.createElement("rect", { x: "150", y: "34", width: "26", height: "26", rx: "2", fill: accC }),
-            React.createElement("path", { d: "M152 34 L168 22 L172 34 Z", fill: "#bfe3f0", opacity: "0.8" }),
-            FIT.ttop && React.createElement("g", null,
-                React.createElement("line", { x1: "146", y1: "58", x2: "146", y2: "14", stroke: "#e5e8ea", strokeWidth: "2.4" }),
-                React.createElement("line", { x1: "186", y1: "58", x2: "186", y2: "14", stroke: "#e5e8ea", strokeWidth: "2.4" }),
-                React.createElement("rect", { x: "140", y: "9", width: "52", height: "6", rx: "1.5", fill: roofC, stroke: "#0002" }))),
+        fam !== "sport" && (() => {
+            const sk = fam === "skiff", k = sk ? 0.78 : 1, cs = R.cs || "block", W = { block: 26, tall: 30, slim: 20 }[cs] * (sk ? 0.8 : 1), Ht = { block: 27, tall: 32, slim: 22 }[cs] * k, x0 = sk ? 122 : 150, topY = 58 - Ht, conC = css(R.consoleCol), hwC = css(R.hwItem.color), tp = R.tp;
+            const roofy = tp === "ttop" || tp === "canvas" || tp === "hard", legL = x0 - 7, legR = x0 + W + 7, ry = 12;
+            const ek = R.ek || "basic", nScr = ek === "single" ? 1 : ek === "dual" ? 2 : ek === "triple" ? 3 : 0;
+            const wheelC = R.wh === "chrome" ? "#d5dade" : R.wh === "wood" ? "#a5784a" : "#1c1c1c", seatC = css(R.seat === null ? 0x274a63 : R.seat);
+            const wy = 58 - Ht * 0.45, ws = R.ws;
+            return (React.createElement("g", null,
+                tp === "bimini" && React.createElement("g", null,
+                    React.createElement("line", { x1: "60", y1: "58", x2: "60", y2: "22", stroke: hwC, strokeWidth: "2" }),
+                    React.createElement("line", { x1: x0 + 6, y1: "58", x2: x0 + 6, y2: "22", stroke: hwC, strokeWidth: "2" }),
+                    React.createElement("path", { d: "M52 24 Q" + (x0 / 2 + 32) + " 8 " + (x0 + 14) + " 22 L" + (x0 + 14) + " 28 Q" + (x0 / 2 + 32) + " 14 52 30 Z", fill: canvasC, stroke: "#0002" })),
+                tp === "shade" && React.createElement("g", null,
+                    React.createElement("line", { x1: x0 + 2, y1: topY, x2: x0 - 2, y2: topY - 14, stroke: hwC, strokeWidth: "2" }),
+                    React.createElement("line", { x1: x0 + W, y1: topY, x2: x0 + W + 2, y2: topY - 14, stroke: hwC, strokeWidth: "2" }),
+                    React.createElement("rect", { x: x0 - 6, y: topY - 18, width: W + 14, height: "5", rx: "1.5", fill: canvasC, stroke: "#0002" })),
+                roofy && React.createElement("g", null,
+                    React.createElement("line", { x1: legL, y1: "58", x2: legL, y2: ry + 3, stroke: hwC, strokeWidth: "2.4" }),
+                    React.createElement("line", { x1: legR, y1: "58", x2: legR, y2: ry + 3, stroke: hwC, strokeWidth: "2.4" }),
+                    React.createElement("rect", { x: legL - 8, y: ry - (tp === "hard" ? 3 : 0), width: legR - legL + 18, height: tp === "hard" ? 9 : 6, rx: "1.8", fill: tp === "canvas" ? canvasC : roofC, stroke: "#0002" }),
+                    tp === "canvas" && React.createElement("path", { d: "M" + (legL - 8) + " " + (ry + 6) + " q4 4 8 0 q4 4 8 0 q4 4 8 0 q4 4 8 0 q4 4 8 0 q4 4 8 0", fill: "none", stroke: canvasC, strokeWidth: "2" }),
+                    tp === "hard" && React.createElement("rect", { x: legL - 4, y: ry + 6, width: legR - legL + 10, height: "2.5", fill: "#1c2a33" })),
+                React.createElement("path", { d: "M" + x0 + " 58 L" + x0 + " " + (58 - Ht * 0.55) + " L" + (x0 + 6) + " " + topY + " L" + (x0 + W) + " " + topY + " L" + (x0 + W) + " 58 Z", fill: conC, stroke: "#0003" }),
+                cs === "tall" && React.createElement("rect", { x: x0 + W - 12, y: topY + 10, width: "8", height: Ht - 14, fill: "#ffffff22", stroke: "#0003", strokeWidth: "0.6" }),
+                nScr > 0 ? Array.from({ length: nScr }, (_, i) => React.createElement("rect", { key: i, x: x0 + 1.5 + (nScr > 1 ? i * 3 : 1), y: topY + 2 + i * (Ht * 0.5 / nScr), width: 3.2, height: Ht * 0.5 / nScr - 1, rx: "0.6", fill: "#0d3a52", stroke: "#000", strokeWidth: "0.4", transform: "rotate(-12 " + (x0 + 3) + " " + (topY + 8) + ")" })) : React.createElement("circle", { cx: x0 + 4, cy: topY + 7, r: "2.4", fill: "#111", stroke: "#cfd3d6", strokeWidth: "0.8" }),
+                React.createElement("ellipse", { cx: x0 - 4, cy: wy, rx: "2.2", ry: "7", fill: "none", stroke: wheelC, strokeWidth: "1.8", transform: "rotate(-14 " + (x0 - 4) + " " + wy + ")" }),
+                ws && ws !== "none" && React.createElement("g", null,
+                    React.createElement("path", { d: ws === "low" ? "M" + (x0 + 8) + " " + topY + " l-3 -9 l3 0 l5 9 Z" : ws === "tall" ? "M" + (x0 + 8) + " " + topY + " l-5 -18 l3 0 l6 18 Z" : "M" + (x0 + 8) + " " + topY + " l-5 -20 l4 0 l9 20 Z", fill: "#bfe3f0", opacity: "0.7", stroke: hwC, strokeWidth: "0.8" })),
+                (R.sy === "bench" || R.sy === "leaning" || R.sy === "double") ? React.createElement("g", null,
+                    React.createElement("rect", { x: x0 - 30, y: "48", width: R.sy === "bench" ? 14 : 12, height: "10", rx: "1.5", fill: "#eceae0" }),
+                    React.createElement("rect", { x: x0 - 30, y: "45", width: R.sy === "bench" ? 14 : 12, height: "4", rx: "1.5", fill: seatC }),
+                    React.createElement("rect", { x: x0 - 31, y: R.sy === "leaning" ? 33 : 38, width: "3", height: R.sy === "leaning" ? 15 : 10, rx: "1", fill: seatC }),
+                    R.sy === "double" && React.createElement("rect", { x: x0 - 22, y: "42", width: "9", height: "5", rx: "1.5", fill: seatC }),
+                    R.sy === "leaning" && React.createElement("g", { stroke: "#23272b", strokeWidth: "1.6" },
+                        React.createElement("line", { x1: x0 - 28, y1: "33", x2: x0 - 29, y2: "27" }),
+                        React.createElement("line", { x1: x0 - 22, y1: "33", x2: x0 - 23, y2: "27" }))) : React.createElement("g", null,
+                    React.createElement("line", { x1: x0 - 22, y1: "58", x2: x0 - 22, y2: "51", stroke: "#2a2d31", strokeWidth: "2" }),
+                    React.createElement("rect", { x: x0 - 27, y: "47", width: "11", height: "4", rx: "1.5", fill: seatC }),
+                    React.createElement("rect", { x: x0 - 28, y: "38", width: "3", height: "10", rx: "1.2", fill: seatC }))));
+        })(),
         fam === "sport" && React.createElement("g", null,
             React.createElement("path", { d: "M96 58 L106 30 L232 30 L240 58 Z", fill: hullC, stroke: "#0003" }),
             [0, 1, 2, 3].map((k) => React.createElement("rect", { key: k, x: 116 + k * 28, y: "38", width: "18", height: "8", rx: "1.5", fill: "#6a8fa3" })),
@@ -21367,12 +21835,12 @@ function BoatCard({ look, def, height }) {
             React.createElement("line", { x1: "148", y1: "16", x2: "148", y2: "2", stroke: "#dcdcdc", strokeWidth: "2" }),
             React.createElement("line", { x1: "204", y1: "16", x2: "204", y2: "2", stroke: "#dcdcdc", strokeWidth: "2" }),
             React.createElement("rect", { x: "142", y: "-2", width: "68", height: "5", fill: "#e6e6e6", stroke: "#0002" })),
-        fam === "skiff" && React.createElement("g", null,
-            React.createElement("rect", { x: "150", y: "42", width: "18", height: "16", rx: "2", fill: accC })),
-        has("rocket") && (FIT.ttop || fam === "sport") && React.createElement("g", { stroke: "#23272b", strokeWidth: "2.4" }, [0, 1, 2, 3, 4].map((k) => React.createElement("line", { key: k, x1: fam === "sport" ? 146 + k * 3 : 144 + k * 2.5, y1: fam === "sport" ? -2 : 9, x2: fam === "sport" ? 140 + k * 3 : 138 + k * 2.5, y2: fam === "sport" ? -14 : -6 }))),
-        has("spots") && (FIT.ttop || fam === "sport") && React.createElement("rect", { x: fam === "sport" ? 202 : 184, y: fam === "sport" ? -4 : 8, width: "7", height: "5", fill: "#fff0b8", stroke: "#23272b" }),
-        has("outrig") && (FIT.ttop || fam === "sport") && React.createElement("g", { stroke: "#cfd5d8", strokeWidth: "1.6" },
+        has("rocket") && (R.tp === "ttop" || R.tp === "canvas" || R.tp === "hard" || fam === "sport") && React.createElement("g", { stroke: "#23272b", strokeWidth: "2.4" }, [0, 1, 2, 3, 4].map((k) => React.createElement("line", { key: k, x1: fam === "sport" ? 146 + k * 3 : 144 + k * 2.5, y1: fam === "sport" ? -2 : 9, x2: fam === "sport" ? 140 + k * 3 : 138 + k * 2.5, y2: fam === "sport" ? -14 : -6 }))),
+        has("spots") && (R.tp === "ttop" || R.tp === "canvas" || R.tp === "hard" || fam === "sport") && React.createElement("rect", { x: fam === "sport" ? 202 : 184, y: fam === "sport" ? -4 : 8, width: "7", height: "5", fill: "#fff0b8", stroke: "#23272b" }),
+        has("outrig") && (R.tp === "ttop" || R.tp === "canvas" || R.tp === "hard" || fam === "sport") && React.createElement("g", { stroke: "#cfd5d8", strokeWidth: "1.6" },
             React.createElement("line", { x1: fam === "sport" ? 176 : 166, y1: fam === "sport" ? 0 : 11, x2: fam === "sport" ? 96 : 92, y2: "-13" })),
+        has("radar") && React.createElement("g", null,
+            React.createElement("circle", { cx: fam === "sport" ? 180 : 166, cy: R.tp === "ttop" || R.tp === "canvas" || R.tp === "hard" ? 6 : 24, r: "5", fill: "#f2f3f0", stroke: "#0002" })),
         React.createElement("g", { clipPath: "url(#" + id + ")" },
             React.createElement("rect", { x: "0", y: "0", width: "320", height: "100", fill: st === "fade" ? "url(#" + id + "f)" : hullC }),
             st === "twotone" && React.createElement("path", { d: "M0 0 H320 V54 L0 64 Z", fill: accC, opacity: "0.95" }),
@@ -21382,6 +21850,7 @@ function BoatCard({ look, def, height }) {
             React.createElement("path", { d: "M20 82 L300 74 L300 120 L20 120 Z", fill: botC })),
         React.createElement("path", { d: hull, fill: "none", stroke: "#00000033", strokeWidth: "1" }),
         React.createElement("path", { d: "M28 58 Q150 64 284 42", fill: "none", stroke: capC, strokeWidth: "3", strokeLinecap: "round" }),
+        R.rr && R.rr !== "none" && React.createElement("path", { d: "M29 62 Q150 68 282 47", fill: "none", stroke: R.rr === "black" ? "#16181a" : R.rr === "steel" ? css(R.hwItem.color) : accC, strokeWidth: "2.2", strokeLinecap: "round" }),
         R.decal !== "none" && React.createElement("g", { transform: "translate(212 55)", fill: css(R.decalCol) },
             React.createElement("ellipse", { cx: "0", cy: "0", rx: "13", ry: "4.5" }),
             React.createElement("path", { d: "M-12 0 L-21 -5 L-21 5 Z" }),
@@ -21523,7 +21992,11 @@ function BoatYardPanel({ qs, send, canBuy, boatIndex }) {
         o.name,
         tag(kind, o.id)); })));
     const bottomRow = (React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 8 } }, BOAT_BOTTOMS.map((b) => React.createElement("button", { key: b.id, title: b.name, "aria-label": "Bottom paint " + b.name, "aria-pressed": look.bt === b.id, onClick: () => { setPick(null); send({ type: "boatset", hull, field: "bt", value: b.id }); }, style: { width: 30, height: 30, borderRadius: 15, cursor: "pointer", padding: 0, background: boatHexStr(b.color), border: look.bt === b.id ? "3px solid #ffb84d" : "2px solid rgba(255,255,255,0.35)", boxSizing: "border-box" } }))));
-    const tabs = [{ id: "paint", name: "Paint" }, { id: "deck", name: "Deck & seats" }, { id: "eng", name: "Engines" }, { id: "name", name: "Name" }, { id: "flag", name: "Flag & decal" }, { id: "fit", name: "Fittings" }];
+    const hasHelm = boatFamily(def) !== "sport"; // (the sportfisher's helm is part of her house and tower)
+    const tabs = [{ id: "paint", name: "Paint" }, { id: "deck", name: "Deck & seats" }, ...(hasHelm ? [{ id: "helm", name: "Helm & top" }] : []), { id: "detail", name: "Details" }, { id: "eng", name: "Engines" }, { id: "name", name: "Name" }, { id: "flag", name: "Flag & decal" }, { id: "fit", name: "Fittings" }];
+    const fitList = (list) => list.filter((o) => boatFitsOk(o, def));
+    const blurbOf = (list, field) => { const o = list.find((x) => x.id === look[field]); return o && o.blurb ? React.createElement("div", { style: { fontSize: 11, opacity: 0.6, marginTop: 6, lineHeight: 1.4 } }, o.blurb) : null; };
+    const roofed = look.tp === "ttop" || look.tp === "canvas" || look.tp === "hard" || boatFamily(def) === "sport";
     const einf = boatEngineInfo(def);
     const pickBar = (() => {
         if (!pick)
@@ -21590,8 +22063,35 @@ function BoatYardPanel({ qs, send, canBuy, boatIndex }) {
             chipRow("deck", BOAT_DECKS, "dk"),
             label("Seat cushions"),
             paintRow("sk", null, "Original upholstery"),
-            label(FIT.ttop || boatFamily(def) === "sport" ? "T-top roof" : "Canvas shade"),
+            label("Roof and canvas colour"),
             paintRow("cv", null, "Original canvas"))),
+        tab === "helm" && hasHelm && (React.createElement("div", null,
+            label("Top"),
+            chipRow("top", fitList(BOAT_TOPS), "tp"),
+            blurbOf(BOAT_TOPS, "tp"),
+            label("Windscreen"),
+            chipRow("wind", fitList(BOAT_WINDS), "ws"),
+            blurbOf(BOAT_WINDS, "ws"),
+            label("Console"),
+            chipRow("cons", fitList(BOAT_CONSOLES), "cs"),
+            blurbOf(BOAT_CONSOLES, "cs"),
+            label("Console colour"),
+            paintRow("cn", null, "Same as trim"),
+            label("Electronics"),
+            chipRow("elec", fitList(BOAT_ELECS), "ek"),
+            blurbOf(BOAT_ELECS, "ek"),
+            label("Steering wheel"),
+            chipRow("wheel", fitList(BOAT_WHEELS), "wh"),
+            blurbOf(BOAT_WHEELS, "wh"),
+            label("Helm seat"),
+            chipRow("seat", fitList(BOAT_SEATS), "sy"),
+            blurbOf(BOAT_SEATS, "sy"))),
+        tab === "detail" && (React.createElement("div", null,
+            label("Hardware finish (rails, cleats, ladders, frames)"),
+            chipRow("hware", BOAT_HWS, "hw"),
+            label("Rub rail"),
+            chipRow("rub", BOAT_RUBS, "rr"),
+            React.createElement("div", { style: { fontSize: 11, opacity: 0.55, marginTop: 10, lineHeight: 1.45 } }, "Every boat also wears cleats, bow chocks, red and green side lights and deck fills. The finish you pick here is used on all of them."))),
         tab === "eng" && (React.createElement("div", null, einf.kind === "inboard" ? (React.createElement("div", { style: { fontSize: 13, opacity: 0.8, lineHeight: 1.5, padding: "8px 2px" } },
             "The ",
             def.name,
@@ -21648,7 +22148,9 @@ function BoatYardPanel({ qs, send, canBuy, boatIndex }) {
                         React.createElement("div", { style: { fontSize: 13, fontWeight: 700 } },
                             a.name,
                             on ? " ✓" : ""),
-                        React.createElement("div", { style: { fontSize: 11, opacity: 0.6 } }, a.blurb)),
+                        React.createElement("div", { style: { fontSize: 11, opacity: 0.6 } },
+                            a.blurb,
+                            ["spots", "rocket", "outrig"].indexOf(a.id) >= 0 && !roofed ? " (Needs a T-top or hardtop to show.)" : "")),
                     React.createElement("div", { style: { flexShrink: 0 } },
                         s.owned && React.createElement("button", { style: small(on ? "#ffb4a0" : "#6fd6e8"), onClick: () => send({ type: "boataddon", hull, id: a.id }) }, on ? "Remove" : "Fit"),
                         !s.owned && s.locked && React.createElement("span", { style: { fontSize: 11, opacity: 0.8 } },
@@ -21662,7 +22164,7 @@ function BoatYardPanel({ qs, send, canBuy, boatIndex }) {
                             s.price,
                             " at the boat yard"))));
             }),
-            boatFit(def).ttop && React.createElement("div", { style: { fontSize: 11, opacity: 0.55 } }, "This boat has a T-top, so it does not take a bimini."))),
+            boatFamily(def) !== "sport" && React.createElement("div", { style: { fontSize: 11, opacity: 0.55 } }, "Tops, windscreens, consoles, electronics and seats are on the Helm & top tab."))),
         pickBar,
         React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 16, paddingTop: 10, borderTop: "1px solid rgba(255,255,255,0.1)" } },
             React.createElement("button", { style: small("#ffb4a0"), onClick: () => send({ type: "boatreset", hull }) }, "Back to factory look"),
