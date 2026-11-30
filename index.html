@@ -49,8 +49,8 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.44", // shown on the title screen and badges (bump it when a batch of changes ships)
-    build: "29 Nov 2026", // the build date: build.py stamps it, so every page says exactly which build it is
+    version: "0.45", // shown on the title screen and badges (bump it when a batch of changes ships)
+    build: "30 Nov 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
 };
@@ -11155,6 +11155,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         fpPitch: 0,
         walkToggleRequested: false,
         ashoreToggleRequested: false,
+        boardRequest: 0, // 1 = board the boat, 2 = board and cast off (the on-screen Board boat buttons)
         shopCloseRequested: false,
         clickInteractRequested: false,
         clickX: 0,
@@ -11199,6 +11200,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
     const [uiAshoreMode, setUiAshoreMode] = useState(false);
     const [uiCanGoAshore, setUiCanGoAshore] = useState(false);
     const [uiCastOk, setUiCastOk] = useState(false); // the line can go out from here (anchored, tied up, or standing on the dock)
+    const [uiNearBoat, setUiNearBoat] = useState(false); // ashore and within a few steps of the boat
+    const [uiBoardFade, setUiBoardFade] = useState(false); // the quick fade when "Back to boat" carries you across the dock
     const [uiSkiff, setUiSkiff] = useState(true); // the skiff has arrived (a new game starts without it)
     const [uiNearShop, setUiNearShop] = useState(false);
     const [uiNearSite, setUiNearSite] = useState(null); // name of the marina lot the player is close to, or null
@@ -16260,7 +16263,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 return;
             if (fs.docked) { // ---- cast off
                 if (ashoreMode) {
-                    marineShowToast(TOUCH_UI ? "Get back on the boat first (menu → To Boat)" : "Get back on the boat first (L)", "#ffb84d", 3);
+                    marineShowToast(TOUCH_UI ? "Tap Board boat first" : "Board the boat first (tap Board boat, or L)", "#ffb84d", 3);
                     return;
                 }
                 if (fs.mode !== "idle") {
@@ -17343,6 +17346,58 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ---------- Travel between regions: a short fade, then the boat is moved to the other region's arrival point ----------
         function regionCurrent() { return REGIONS.find((r) => r.id === regionIdAt(boatPos.x, boatPos.z)) || REGIONS[0]; }
+        // ---- Getting aboard: one tap. Near the boat you step straight on; from anywhere else on the dock a short fade carries you back to it.
+        function boardNow() {
+            fishingState.mode = "idle";
+            ashoreMode = false;
+            ashoreAngler.visible = false;
+            stateRef.current.orbitYaw -= boatHeading; // ashore the camera angle is a world angle; aboard it is relative to the boat: keep the same view
+            camSnap = Math.max(camSnap, 2);
+        }
+        function startBoard(castOff) {
+            const fs = fishingState;
+            if (!ashoreMode || boardAnim)
+                return;
+            if (!skiffGate) {
+                marineShowToast("Your skiff isn't here yet. Catch three fish off the dock first", "#ffb84d", 3);
+                return;
+            }
+            if (fs.mode === "bite" || fs.mode === "fighting") {
+                marineShowToast("Land your fish first", "#ffb84d", 3);
+                return;
+            }
+            if (dockAnim || travelAnim)
+                return;
+            const near = Math.hypot(ashorePos.x - boatDockedPos.x, ashorePos.z - boatDockedPos.z) < 10;
+            if (near) {
+                boardNow();
+                if (castOff && fs.docked)
+                    dockRequest();
+                else
+                    marineShowToast("⛵ Aboard", "#7fe6a8", 1.6);
+            }
+            else {
+                boardAnim = { t: 0, moved: false, castOff: !!castOff };
+                setUiBoardFade(true);
+            }
+        }
+        function boardStep(dt) {
+            const a = boardAnim;
+            if (!a)
+                return;
+            a.t += dt;
+            if (!a.moved && a.t >= 0.35) {
+                a.moved = true;
+                boardNow();
+                setUiBoardFade(false);
+                if (a.castOff && fishingState.docked)
+                    dockRequest();
+                else
+                    marineShowToast("⛵ Aboard", "#7fe6a8", 1.6);
+            }
+            if (a.t >= 0.9)
+                boardAnim = null;
+        }
         function startTravel(id) {
             const dest = REGIONS.find((r) => r.id === id);
             if (!dest || travelAnim)
@@ -19143,6 +19198,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         let fightUiT = 0, reelClickT = 0, dragSndT = 0, buzzT = 0;
         const _cbRay = new THREE.Ray(), _cbHit = new THREE.Vector3();
         let camDistCur = 22; // (the camera's current follow distance, easing towards the wanted one)
+        let boardAnim = null; // quick fade while a far-away "Back to boat" carries the player aboard
         let travelAnim = null, camSnap = 0; // travel fade in progress; frames left in which the camera snaps instead of gliding
         let prevMode = "idle";
         let prevAnchored = false;
@@ -19150,7 +19206,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         let prevPortUi = "none";
         let prevWalkMode = false;
         let prevAshoreMode = false;
-        let prevCanGoAshore = false, prevCastOk = false, prevSkiffUi = true;
+        let prevCanGoAshore = false, prevCastOk = false, prevSkiffUi = true, prevNearBoat = false;
         let prevNearShop = false;
         let prevNearGiver = null;
         let prevQuestDialog = null;
@@ -20164,7 +20220,13 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     else
                         shopOpen = true;
                 }
-                if ((justPressed("l") || stateRef.current.ashoreToggleRequested) && fs.mode !== "bite" && fs.mode !== "fighting") {
+                if (stateRef.current.boardRequest) {
+                    const bm = stateRef.current.boardRequest;
+                    stateRef.current.boardRequest = 0;
+                    startBoard(bm === 2);
+                }
+                boardStep(dt);
+                if ((justPressed("l") || stateRef.current.ashoreToggleRequested) && fs.mode !== "bite" && fs.mode !== "fighting" && !boardAnim) {
                     stateRef.current.ashoreToggleRequested = false;
                     if (fs.mode !== "idle")
                         fs.mode = "idle"; // reel the line in first
@@ -20189,14 +20251,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         }
                     }
                     else {
-                        const nearBoat = Math.hypot(ashorePos.x - boatDockedPos.x, ashorePos.z - boatDockedPos.z) < 8;
-                        if (!skiffGate)
-                            marineShowToast("Your skiff isn't here yet. Catch three fish off the dock first", "#ffb84d", 3);
-                        else if (nearBoat) {
-                            ashoreMode = false;
-                            ashoreAngler.visible = false;
-                            stateRef.current.orbitYaw -= boatHeading; // ashore the camera angle is a world angle; aboard it is relative to the boat: keep the same view
-                        }
+                        startBoard(false); // (L and the menu now work from anywhere on the dock, with a short fade if the boat is not right here)
                     }
                 }
                 if ((justPressed("c") || stateRef.current.fpToggleRequested) && walkMode) {
@@ -20863,6 +20918,11 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     if (skiffGate !== prevSkiffUi) {
                         prevSkiffUi = skiffGate;
                         setUiSkiff(skiffGate);
+                    }
+                    const nb = ashoreMode && skiffGate && Math.hypot(ashorePos.x - boatDockedPos.x, ashorePos.z - boatDockedPos.z) < 10;
+                    if (nb !== prevNearBoat) {
+                        prevNearBoat = nb;
+                        setUiNearBoat(nb);
                     }
                 }
                 if (stateRef.current.firstPerson !== prevFirstPerson) {
@@ -22290,12 +22350,13 @@ function DeepWaterPrototype({ onExit, newLook }) {
             uiDock === "docked" && React.createElement("div", { style: { fontSize: 11, color: "#eaf3f5", background: "rgba(14,31,40,0.85)", borderRadius: 5, padding: "3px 9px" } }, TOUCH_UI ? "Tied up" : React.createElement(React.Fragment, null,
                 "Tied up \u00B7 ",
                 React.createElement("b", null, "L"),
-                " step out onto the dock")),
+                " step onto the dock")),
             React.createElement("div", { style: { display: "flex", gap: 8 } },
                 (uiDock === "near" || uiDock === "fast" || uiDock === "docking") && (React.createElement("button", { disabled: uiDock !== "near", onClick: () => { stateRef.current.dockToggleRequested = true; }, style: { fontSize: 14, padding: "10px 20px", borderRadius: 8, cursor: uiDock === "near" ? "pointer" : "default", border: "1px solid " + (uiDock === "near" ? "#7fe6a8" : "rgba(255,255,255,0.3)"), background: uiDock === "near" ? "rgba(40,110,70,0.92)" : "rgba(14,31,40,0.9)", color: uiDock === "near" ? "#eafff2" : "rgba(234,243,245,0.6)", fontWeight: 700 } }, uiDock === "near" ? "⚓ Dock boat" : uiDock === "fast" ? "Slow down to dock" : "Docking…")),
                 (uiDock === "docked" || uiDock === "undocking") && (React.createElement(React.Fragment, null,
                     React.createElement("button", { disabled: uiDock !== "docked", onClick: () => { stateRef.current.dockServicesRequested = true; }, style: { fontSize: 13, padding: "9px 14px", borderRadius: 8, cursor: "pointer", border: "1px solid #ffb84d", background: "rgba(14,31,40,0.92)", color: "#ffb84d", fontWeight: 600, opacity: uiDock === "docked" ? 1 : 0.5 } }, "\uD83C\uDFEA Marina services"),
-                    React.createElement("button", { disabled: uiDock !== "docked", onClick: () => { stateRef.current.dockToggleRequested = true; }, style: { fontSize: 13, padding: "9px 14px", borderRadius: 8, cursor: "pointer", border: "1px solid #8fd9e6", background: "rgba(14,31,40,0.92)", color: "#8fd9e6", fontWeight: 600, opacity: uiDock === "docked" ? 1 : 0.5 } }, uiDock === "docked" ? "⛵ Undock" : "Casting off…")))))),
+                    React.createElement("button", { disabled: uiDock !== "docked", onClick: () => { stateRef.current.dockToggleRequested = true; }, style: { fontSize: 13, padding: "9px 14px", borderRadius: 8, cursor: "pointer", border: "1px solid #8fd9e6", background: "rgba(14,31,40,0.92)", color: "#8fd9e6", fontWeight: 600, opacity: uiDock === "docked" ? 1 : 0.5 } }, uiDock === "docked" ? "⛵ Undock" : "Casting off…"),
+                    uiDock === "docked" && (React.createElement("button", { onClick: () => { stateRef.current.ashoreToggleRequested = true; }, style: { fontSize: 13, padding: "9px 14px", borderRadius: 8, cursor: "pointer", border: "1px solid #a8e6a1", background: "rgba(14,31,40,0.92)", color: "#a8e6a1", fontWeight: 600 } }, "\uD83D\uDEB6 Step onto dock"))))))),
         uiMarineToast && !TOUCH_UI && (React.createElement("div", { style: { position: "absolute", top: "24%", left: "50%", transform: "translateX(-50%)", maxWidth: "min(420px, 80%)", textAlign: "center", ...panelStyle, padding: "8px 14px", border: `1px solid ${uiMarineToast.color}`, color: uiMarineToast.color, fontSize: 13, fontWeight: 600, zIndex: 70, pointerEvents: "none" } }, uiMarineToast.text)),
         uiMarineToast && TOUCH_UI && !uiHudOpen && (React.createElement("div", { onClick: () => setUiMarineToast(null), style: { position: "absolute", top: 58, left: 14, maxWidth: "calc(100% - 82px)", boxSizing: "border-box", ...panelStyle, padding: "6px 10px", border: `1px solid ${uiMarineToast.color}`, borderTop: `3px solid ${uiMarineToast.color}`, borderRadius: "0 0 6px 6px", color: uiMarineToast.color, fontSize: 11, lineHeight: 1.3, fontWeight: 600, zIndex: 62 } },
             React.createElement("div", { style: { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } }, uiMarineToast.text))),
@@ -22421,6 +22482,14 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     React.createElement("button", { onClick: () => setUiWardrobeOpen(false), style: { fontSize: 13, padding: "5px 12px", borderRadius: 5, cursor: "pointer", border: "1px solid rgba(255,255,255,0.25)", background: "rgba(255,255,255,0.06)", color: "#eaf3f5" } }, "Close")),
                 React.createElement("div", { style: { fontSize: 11, opacity: 0.65, marginBottom: 10 } }, "Change your look any time. New clothes are bought at the marina outfitter. Hats, glasses, gloves and boots are tackle gear, so they stay in Gear."),
                 React.createElement(WardrobePanel, { qs: uiQuest, canBuy: false, send: (a) => { stateRef.current.questAction = a; } })))),
+        uiAshoreMode && uiSkiff && !uiBoardFade && !uiStoryScene && !uiQuestDialog && uiMode !== "bite" && uiMode !== "fighting" && !uiWheelOpen && !uiShopOpen && !uiHomeOpen && !uiGearOpen && !uiWardrobeOpen && !uiBoatYardOpen && !uiProgressOpen && !uiStoryOpen && !uiMissionsOpen && !uiTravelOpen && !uiCoolerOpen && (React.createElement("div", { style: { position: "absolute", bottom: uiCastOk ? 250 : 205, left: "50%", transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, zIndex: 60 } },
+            React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" } },
+                React.createElement("button", { "data-testid": "board-boat", onClick: () => { stateRef.current.boardRequest = 1; }, style: { fontSize: 16, padding: "13px 26px", borderRadius: 10, cursor: "pointer", border: "1px solid #7fe6a8", background: "rgba(40,110,70,0.95)", color: "#eafff2", fontWeight: 800, boxShadow: "0 3px 14px rgba(0,0,0,0.45)", animation: uiNearBoat ? "hintGlow 1.6s ease-in-out infinite" : "none" } }, uiNearBoat ? "⛵ Board boat" : "⛵ Back to boat"),
+                uiDock === "docked" && (React.createElement("button", { "data-testid": "board-castoff", onClick: () => { stateRef.current.boardRequest = 2; }, style: { fontSize: 14, padding: "12px 16px", borderRadius: 10, cursor: "pointer", border: "1px solid #8fd9e6", background: "rgba(14,31,40,0.92)", color: "#8fd9e6", fontWeight: 700 } }, "Board & cast off"))),
+            !TOUCH_UI && React.createElement("div", { style: { fontSize: 10, color: "rgba(234,243,245,0.6)", background: "rgba(14,31,40,0.7)", borderRadius: 4, padding: "2px 7px" } },
+                "or press ",
+                React.createElement("b", null, "L")))),
+        React.createElement("div", { style: { position: "absolute", inset: 0, zIndex: 695, background: "#04101a", opacity: uiBoardFade ? 1 : 0, transition: "opacity 0.3s ease", pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "center", color: "#7fe6a8", fontSize: 18, fontWeight: 700 } }, "\u26F5 Back aboard\u2026"),
         uiProgressOpen && uiQuest && (React.createElement("div", { style: { position: "absolute", inset: 0, background: "rgba(5,12,16,0.985)", zIndex: 450, overflowY: "auto", padding: 16 } },
             React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 } },
                 React.createElement("div", { style: { fontSize: 18, fontWeight: 700, color: "#f0c674" } }, "\u2B50 Captain's Progress"),
