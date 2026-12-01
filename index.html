@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.45", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.46", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "30 Nov 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -7970,18 +7970,27 @@ function charBuildRod(pr, item, reelKind) {
     add(new THREE.CylinderGeometry(rt, rb, L - y0, 12), pr.rodMat, 0, (y0 + L) / 2, 0);
     add(charEll(rt * 1.5, 0.013, rt * 1.5, 8, 6), accent, 0, L + 0.004, 0);
     const radAt = (y) => rb + (rt - rb) * ((y - y0) / (L - y0));
-    // guides: a big stripper ring near the reel, then smaller ones towards the tip, each on its own foot on the underside
+    // guides: a big stripper ring near the reel, then smaller ones towards the tip (closer together the nearer the tip). Each ring is a loop standing off the blank on a short
+    // post, held by a foot that lies along the blank; the line runs through the middle of the ring (an anchor marks that point, and the fishing line is drawn through them).
     const n = [5, 6, 7, 7, 8][t - 1], dn = (reelKind && reelKind.indexOf("spin") !== 0) ? F.downL.clone().negate() : F.downL; // guides always sit on the same side of the rod as the reel: under for spinning, on top for conventional
+    pr.guideAnchors = [];
     for (let i = 0; i < n; i++) {
-        const f = 0.1 + 0.88 * Math.pow(i / (n - 1), 0.92), y = y0 + 0.02 + (L - y0 - 0.06) * f, r = 0.026 - 0.0165 * (i / (n - 1)), rr = radAt(y);
+        const f = 0.1 + 0.88 * Math.pow(i / (n - 1), 0.78), y = y0 + 0.02 + (L - y0 - 0.06) * f, r = 0.026 - 0.0165 * (i / (n - 1)), rr = radAt(y), off = rr + r + 0.007;
         const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.0042, 8, 20), metal);
         ring.rotation.x = Math.PI / 2;
-        ring.position.set(dn.x * (rr + r + 0.002), y, dn.z * (rr + r + 0.002));
+        ring.position.set(dn.x * off, y, dn.z * off);
         root.add(ring);
-        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, r + 0.004, 4), metal);
-        foot.position.set(dn.x * (rr + (r + 0.004) / 2), y, dn.z * (rr + (r + 0.004) / 2));
-        foot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dn.clone());
-        root.add(foot);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.0034, 0.0034, 0.011, 6), metal);
+        post.position.set(dn.x * (rr + 0.0045), y, dn.z * (rr + 0.0045));
+        post.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dn.clone());
+        root.add(post);
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.0034, 0.0034, 0.05, 6), metal);
+        foot.position.set(dn.x * (rr + 0.0012), y, dn.z * (rr + 0.0012));
+        root.add(foot); // lies along the blank
+        const anc = new THREE.Object3D();
+        anc.position.set(dn.x * off, y, dn.z * off);
+        root.add(anc);
+        pr.guideAnchors.push(anc);
         if (t >= 2) {
             const wr = new THREE.Mesh(new THREE.CylinderGeometry(rr + 0.0016, rr + 0.0016, 0.026, 10), accent);
             wr.position.set(0, y, 0);
@@ -8018,6 +8027,16 @@ function charBuildReel(pr, item) {
     crank.position.copy(pr.reelSeat); // the handle pivots here; the fight animation reads reelSeat
     const frame = M(col, { shininess: 70, specular: 0x777777 }), dark = M(0x1a1c1f, { shininess: 50, specular: 0x444444 }), gold = M(0xd9b84a, { shininess: 90, specular: 0x888855 }), spoolM = M(0xb9c2c9, { shininess: 90, specular: 0x999999 });
     pr.reelMat = frame;
+    {
+        const sa = new THREE.Object3D();
+        const upW0 = sideW.clone().negate();
+        if (isSpin)
+            sa.position.copy(upW0).multiplyScalar(0.052).add(F.dir.clone().multiplyScalar(0.03));
+        else
+            sa.position.copy(upW0).multiplyScalar(R * 0.72);
+        body.add(sa);
+        pr.spoolAnchor = sa;
+    } // (the fishing line leaves the spool here)
     const inner = new THREE.Group();
     body.add(inner);
     if (isSpin)
@@ -10397,6 +10416,168 @@ const SEA_FAST_PROBES = [[90, 0], [180, 0], [300, 0], [200, 0.35], [200, -0.35],
 const FIGHT_JUMP_TIME = 0.95;
 const FIGHT_TUNE = { grace: 0.45, slipFrom: 90, slipRate: 0.7, telegraph: 0.5, lowDrain: 0.45 }; // grace: seconds in the red before the line parts; lowDrain: how fast a fish tires when the load is light
 function fightStyle(sp) { return FIGHT_STYLES[sp.name] || FIGHT_DEFAULT; }
+// ======================= Fishing methods (v0.46) =======================
+// Fish are not all caught the same way. Four methods, and every species has a weight for each: 0 means it ignores that method.
+//   bottom: drop a bait and wait.  cast: throw a lure and work it back (speed and twitches matter).  jig: drop it deep and work it with taps.
+//   troll: lines behind a moving boat; the speed has to suit the fish.
+const FISH_METHODS = [
+    { id: "bottom", name: "Bottom", icon: "⚓", short: "Drop & wait", blurb: "Drop a bait to the bottom and wait for the bite. Bottom feeders and reef fish. From a dock or an anchored boat." },
+    { id: "cast", name: "Cast", icon: "🎯", short: "Cast & work", blurb: "Hold to power up, let go to throw, then work the lure back: hold the reel to retrieve, tap Twitch. Fast fish chase speed, ambushers hit a pause. From a dock or an anchored boat." },
+    { id: "jig", name: "Jig", icon: "⬇️", short: "Drop & tap", blurb: "Drop a jig deep and keep it alive with taps. Hard-fighting reef, wreck and deep fish. From a dock or an anchored boat." },
+    { id: "troll", name: "Troll", icon: "🌊", short: "Lines out", blurb: "Run lines behind the moving boat. Pelagics strike when the speed suits them. Only while underway." },
+];
+// weight per method; F / S after the cast weight = likes a fast / slow retrieve; after the troll weight = likes a fast / slow troll
+const METHOD_TABLE = {
+    "Mangrove Snapper": "B1 C.4 J.3", "Red Grouper": "B1 J.6", "Yellowtail Snapper": "B.8 C.5 J.4", "Mutton Snapper": "B1 C.3 J.5", "Gag Grouper": "B1 J.5 T.3",
+    "White Grunt": "B1", "Lane Snapper": "B1 J.3", "Gray Triggerfish": "B1", "Hogfish": "B1", "Great Barracuda": "B.2 C.9F T.9F J.4",
+    "Blacktip Shark": "B.6 C.8F T.4", "Spinner Shark": "B.4 C.9F T.4", "Nurse Shark": "B1",
+    "Amberjack": "B.3 C.6F T.4 J1.3", "Cobia": "B.6 C1S T.4 J.6", "Atlantic Spadefish": "B1",
+    "Redfish": "B.8 C1S", "Snook": "B.5 C1.2S", "Tarpon": "B.4 C.9S T.3", "Jack Crevalle": "C1.2F T.6 J.3", "Pinfish": "B1", "Pigfish": "B1", "Atlantic Croaker": "B1",
+    "Gafftopsail Catfish": "B1", "Ladyfish": "B.3 C1.2F", "Spotted Seatrout": "B.6 C1S", "Black Drum": "B1", "Bonefish": "B.3 C1S", "Permit": "B.4 C.8S",
+    "Bonnethead": "B1 C.3", "Atlantic Sharpnose": "B1 C.4", "Bull Shark": "B1 C.5", "Lemon Shark": "B1 C.4",
+    "Mahi-Mahi": "C.8 T1.3", "King Mackerel": "C.5F T1.3F J.4", "Bluefish": "C1F T.9F", "Spanish Mackerel": "C1F T1F", "Blue Runner": "C1F T.8 J.4", "Tripletail": "B.5 C.8S",
+    "Little Tunny": "C1F T1.2F J.4", "Blue Shark": "B.3 C.6 T.6",
+    "Flounder": "B1 C.5S", "Whiting": "B1", "Pompano": "B.8 C.8S",
+    "Sheepshead": "B1", "Rock Bass": "B1 C.4", "Black Sea Bass": "B1 J.6", "Tautog": "B1",
+    "Vermilion Snapper": "B1 J.5", "Red Snapper": "B1 J.6", "Scamp": "B1 J.6", "Black Grouper": "B1 J.5", "Almaco Jack": "B.2 C.4 T.4 J1", "Cubera Snapper": "B1 J.5",
+    "Wahoo": "C.5F T1.4F J.3", "Yellowfin Tuna": "C.7 T1F J.5", "Blackfin Tuna": "C.8F T1F J.5", "Sailfish": "C.4 T1", "Blue Marlin": "T1",
+    "Tiger Shark": "B1 T.4", "Great Hammerhead": "B1 T.3", "Shortfin Mako": "C.6F T.9F",
+};
+const METHOD_ZONE_DEFAULT = { reef: "B1 J.4", wreck: "B.5 J1 C.5", inshore: "B1 C.6", openWater: "T1 C.6", sand: "B1", rocks: "B1", deepSea: "B1 J.5" };
+const METHOD_KEYS = { B: "bottom", C: "cast", J: "jig", T: "troll" };
+const METHOD_PARSED = {};
+function speciesMethods(sp) {
+    const nm = sp && sp.name;
+    if (nm && METHOD_PARSED[nm])
+        return METHOD_PARSED[nm];
+    const str = (nm && METHOD_TABLE[nm]) || METHOD_ZONE_DEFAULT[sp && sp.zone] || "B1";
+    const out = { bottom: 0, cast: 0, jig: 0, troll: 0, castSpeed: [0.3, 0.7], trollKt: [3.5, 8.5] };
+    str.split(" ").forEach((tok) => {
+        const k = METHOD_KEYS[tok[0]];
+        if (!k)
+            return;
+        const m = /^([\d.]+)([FS]?)$/.exec(tok.slice(1));
+        if (!m)
+            return;
+        out[k] = parseFloat(m[1]);
+        if (k === "cast")
+            out.castSpeed = m[2] === "F" ? [0.62, 1] : m[2] === "S" ? [0.12, 0.45] : [0.3, 0.7];
+        if (k === "troll")
+            out.trollKt = m[2] === "F" ? [6, 11] : m[2] === "S" ? [2.5, 6] : [3.5, 8.5];
+    });
+    if (nm)
+        METHOD_PARSED[nm] = out;
+    return out;
+}
+function speciesMethodList(sp) { const m = speciesMethods(sp); return FISH_METHODS.filter((x) => m[x.id] > 0).sort((a, b) => m[b.id] - m[a.id]); }
+// how each lure behaves under each method (>1 = made for it), and where it runs in the water (depth, feet; topwater rides the top)
+const LURE_FIT = {
+    lure1: { bottom: 1, cast: 0.8, jig: 1, troll: 0.3, depth: -7, kind: "jig head" },
+    lure2: { bottom: 1, cast: 1, jig: 1, troll: 0.5, depth: -5, kind: "bucktail" },
+    lure3: { bottom: 1.3, cast: 0.8, jig: 0.8, troll: 0.4, depth: -9, kind: "diving plug" },
+    lure4: { bottom: 0.2, cast: 1.4, jig: 0.2, troll: 0.4, depth: -0.15, kind: "topwater plug" },
+    lure5: { bottom: 0.8, cast: 0.6, jig: 1.5, troll: 0.3, depth: -12, kind: "wreck jig" },
+    lure6: { bottom: 0.2, cast: 0.6, jig: 0.2, troll: 1.5, depth: -1.2, kind: "trolling skirt" },
+    lure7: { bottom: 0.8, cast: 1.1, jig: 1.1, troll: 1.1, depth: -3, kind: "spoon" },
+    lure8: { bottom: 1.2, cast: 1.2, jig: 1.2, troll: 1.2, depth: -6, kind: "abyss lure" },
+};
+function lureFit(lureId, method) { const f = LURE_FIT[lureId]; return f ? f[method] : 1; }
+function trollSpeedFit(kt, band) {
+    if (kt >= band[0] && kt <= band[1])
+        return 1;
+    const d = kt < band[0] ? band[0] - kt : kt - band[1];
+    return Math.max(0, 1 - d / 2);
+}
+function castSpeedFit(sp01, band) {
+    if (sp01 >= band[0] && sp01 <= band[1])
+        return 1;
+    const d = sp01 < band[0] ? band[0] - sp01 : sp01 - band[1];
+    return Math.max(0.1, 1 - d * 2.4);
+}
+// How much a fish wants this presentation right now (0 = ignores it). ctx: { speed: retrieve 0..1, act: twitch / jig action 0..1, kt: boat knots }
+function methodAffinity(sp, method, lureId, ctx) {
+    const m = speciesMethods(sp), w = m[method];
+    if (!(w > 0))
+        return 0;
+    let a = w * lureFit(lureId, method);
+    if (method === "cast") {
+        a *= castSpeedFit(ctx.speed, m.castSpeed);
+        a *= 0.75 + 0.5 * (ctx.act || 0);
+    }
+    else if (method === "troll")
+        a *= trollSpeedFit(ctx.kt, m.trollKt);
+    else if (method === "jig")
+        a *= 0.25 + 1.0 * (ctx.act || 0);
+    return a;
+}
+function methodCue(sp, method, ctx) {
+    const m = speciesMethods(sp);
+    if (method === "cast") {
+        const b = m.castSpeed;
+        return ctx.speed < b[0] - 0.05 ? "faster" : ctx.speed > b[1] + 0.05 ? "slower" : "ok";
+    }
+    if (method === "troll") {
+        const b = m.trollKt;
+        return ctx.kt < b[0] ? "faster" : ctx.kt > b[1] ? "slower" : "ok";
+    }
+    return "ok";
+}
+// ---------- Fight v2: steering and landing (pure rules, testable in node) ----------
+// The fish picks a side to bolt towards (shown half a second ahead); leaning the rod the other way tires it faster, leaning with it lets it take line,
+// and ignoring a bolt costs load and line. Landing: a fish over LAND_FREE_LB is not just reeled aboard: it comes to the boat and has to be netted, gaffed or hauled.
+const STEER_TUNE = { warn: 0.55, boltT: 1.3, drain: 0.7, load: 8, giveLine: 3.5, ignoreLoad: 10, ignoreLine: 2.2, deadzone: 0.3 };
+const LAND_FREE_LB = 6, LAND_TRIES = 3, LAND_TIME = 8;
+function landingLabel(w) { return w < 25 ? { verb: "NET IT", tool: "net" } : w < 120 ? { verb: "GAFF IT", tool: "gaff" } : { verb: "HAUL IT", tool: "haul" }; }
+function landingStart(fs, rnd) {
+    const sf = Math.max(0, Math.min(1, Math.log10(1 + fs.weight) / 2.8)); // 0 for a tiny fish, 1 for a marlin
+    fs.landing = true;
+    fs.landT = 0;
+    fs.landPos = 0;
+    fs.landDirn = 1;
+    fs.landW = Math.max(0.16, Math.min(0.46, 0.36 - 0.16 * sf + 0.12 * (1 - fs.fishStamina / 100)));
+    fs.landC = 0.25 + rnd() * 0.5;
+    fs.landSpeed = 1.15 + 0.7 * sf;
+    fs.landSf = sf;
+    if (fs.landMiss === undefined)
+        fs.landMiss = 0;
+}
+function landingStep(fs, tap, dt, rnd) {
+    fs.landT += dt;
+    fs.landPos += fs.landDirn * fs.landSpeed * dt;
+    if (fs.landPos >= 1) {
+        fs.landPos = 1;
+        fs.landDirn = -1;
+    }
+    else if (fs.landPos <= 0) {
+        fs.landPos = 0;
+        fs.landDirn = 1;
+    }
+    let hit = null;
+    if (tap)
+        hit = Math.abs(fs.landPos - fs.landC) <= fs.landW / 2;
+    else if (fs.landT >= LAND_TIME)
+        hit = false;
+    if (hit === null)
+        return null;
+    if (hit) {
+        fs.landing = false;
+        fs.landOk = true;
+        return "landed";
+    }
+    fs.landMiss = (fs.landMiss || 0) + 1;
+    fs.landing = false;
+    if (fs.landMiss >= LAND_TRIES)
+        return "lost";
+    // it thrashes, bolts back out from the boat, and the fight goes on a little
+    fs.lineOut = 14 + rnd() * 6;
+    fs.fishStamina = Math.max(fs.fishStamina, 30);
+    fs.tension = 40;
+    fs.running = true;
+    fs.runTimer = 0.9;
+    fs.lunged = true;
+    fs.runWarn = false;
+    return "miss";
+}
 function fightStart(fs, sp, quality, rnd) {
     const st = fightStyle(sp);
     fs.fightT = 0;
@@ -10419,6 +10600,16 @@ function fightStart(fs, sp, quality, rnd) {
     fs.slip = 0;
     fs.warn = false;
     fs.hookQuality = quality;
+    fs.fishDir = 0;
+    fs.nextDir = 0;
+    fs.turnWarn = false;
+    fs.dirTimer = 1.6 + rnd() * 1.2;
+    fs.bolt = 0;
+    fs.pressureIn = fs.pressureIn || 0;
+    fs.landing = false;
+    fs.landOk = false;
+    fs.landMiss = 0;
+    fs.align = 0;
 }
 // One step. reeling = reel button held. g = gear multipliers (strength, speed, drag, drain), tm = the boat's tension multiplier.
 // Returns the list of things that happened this step: "run", "runEnd", "jump", "land", "shake", "lunge", "wind", "snap", "lost", "landed".
@@ -10484,6 +10675,24 @@ function fightTick(fs, sp, reeling, dt, g, tm, rnd) {
         fs.fishStamina = 50;
         ev.push("wind");
     }
+    // steering: the fish chooses a side (warned a moment ahead); lean the other way to wear it down, or it gains line
+    const T = STEER_TUNE, lean = Math.max(-1, Math.min(1, fs.pressureIn || 0));
+    fs.dirTimer -= dt;
+    if (!fs.turnWarn && fs.dirTimer > 0 && fs.dirTimer < T.warn) {
+        fs.turnWarn = true;
+        fs.nextDir = fs.fishDir === 0 ? (rnd() < 0.5 ? -1 : 1) : -fs.fishDir;
+        ev.push("turnWarn");
+    }
+    if (fs.dirTimer <= 0) {
+        fs.fishDir = fs.nextDir || (rnd() < 0.5 ? -1 : 1);
+        fs.turnWarn = false;
+        fs.dirTimer = (2.4 + rnd() * 2.2) / (st.runInt > 1.2 ? 1.25 : 1);
+        fs.bolt = T.boltT;
+        ev.push("turn");
+    }
+    fs.bolt = Math.max(0, fs.bolt - dt);
+    const align = fs.jumping || !fs.fishDir ? 0 : -lean * fs.fishDir; // +1: leaning against the run, -1: leaning with it
+    fs.align = align;
     const basePull = sp.basePullMin + (fs.fishStamina / 100) * (sp.basePullMax - sp.basePullMin);
     let pullForce = basePull * (fs.running ? 2.1 * sp.runIntensityMult * st.runInt : 1);
     if (fs.jumping)
@@ -10493,6 +10702,10 @@ function fightTick(fs, sp, reeling, dt, g, tm, rnd) {
         target += 24 * tm; // reeling into a leap loads the rod hard
     if (fs.shakeT > 0)
         target += (reeling ? 14 : 6) * tm; // a head shake
+    if (align > 0)
+        target += T.load * align * tm; // leaning on the fish loads the rod
+    if (fs.bolt > 0 && !fs.jumping && Math.abs(lean) < T.deadzone)
+        target += T.ignoreLoad * tm; // a bolt nobody answers
     target /= g.strength;
     fs.tension += (target - fs.tension) * Math.min(1, dt * 3);
     fs.tension = Math.max(0, Math.min(100, fs.tension));
@@ -10511,9 +10724,15 @@ function fightTick(fs, sp, reeling, dt, g, tm, rnd) {
     else {
         fs.lineOut += pullForce * 0.12 * g.drag * dt * (fs.jumping ? 0.5 : 1);
     }
+    if (align < -T.deadzone) {
+        fs.lineOut += T.giveLine * (-align) * dt;
+        fs.fishStamina = Math.min(100, fs.fishStamina + 1.5 * (-align) * dt);
+    } // leaning with it: it takes line
+    if (fs.bolt > 0 && !fs.jumping && Math.abs(lean) < T.deadzone)
+        fs.lineOut += T.ignoreLine * dt;
     fs.lineOut = Math.max(minLineOut, Math.min(60, fs.lineOut));
     if (reeling && fs.tension < 88)
-        fs.fishStamina -= 6 * sp.staminaDrainMult * g.drain * dt * (fs.tension >= 25 ? 1 : FIGHT_TUNE.lowDrain + (1 - FIGHT_TUNE.lowDrain) * Math.max(0, (fs.tension - 8) / 17)); // light tackle still wears a fish down, just slower
+        fs.fishStamina -= 6 * sp.staminaDrainMult * g.drain * dt * (align > 0 ? 1 + T.drain * align : 1) * (fs.tension >= 25 ? 1 : FIGHT_TUNE.lowDrain + (1 - FIGHT_TUNE.lowDrain) * Math.max(0, (fs.tension - 8) / 17)); // light tackle still wears a fish down, just slower
     else if (!reeling) {
         fs.fishStamina = Math.min(100, fs.fishStamina + 3 * dt);
         if (fs.jumping)
@@ -11156,6 +11375,14 @@ function DeepWaterPrototype({ onExit, newLook }) {
         fpPitch: 0,
         walkToggleRequested: false,
         ashoreToggleRequested: false,
+        methodSel: (() => { try {
+            const v = localStorage.getItem("deepwater.method");
+            return FISH_METHODS.some((m) => m.id === v) ? v : "bottom";
+        }
+        catch (e) {
+            return "bottom";
+        } })(), // the fishing method picked on the Cast panel
+        castHold: false, castRelease: false, twitchRequested: false, jigTapRequested: false, reelInRequested: false,
         boardRequest: 0, // 1 = board the boat, 2 = board and cast off (the on-screen Board boat buttons)
         shopCloseRequested: false,
         clickInteractRequested: false,
@@ -11177,6 +11404,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
         castRequested: false,
         hooksetRequested: false,
         reelHeld: false,
+        leanIn: 0, // -1 / 0 / 1: the on-screen LEAN buttons (screen left / right)
+        landTap: false, // the NET / GAFF / HAUL button
         gearToggleRequested: false,
         anchorToggleRequested: false,
         dockToggleRequested: false,
@@ -11201,6 +11430,13 @@ function DeepWaterPrototype({ onExit, newLook }) {
     const [uiAshoreMode, setUiAshoreMode] = useState(false);
     const [uiCanGoAshore, setUiCanGoAshore] = useState(false);
     const [uiCastOk, setUiCastOk] = useState(false); // the line can go out from here (anchored, tied up, or standing on the dock)
+    const [uiMeth, setUiMeth] = useState({ m: "bottom", mode: "idle", ch: 0, sp: 0, act: 0, cue: "", kt: 0, tr: false }); // live numbers for the fishing method controls
+    const [uiMethodSel, setUiMethodSel] = useState(() => stateRef.current.methodSel); // bottom | cast | jig | troll
+    const pickMethod = (id) => { setUiMethodSel(id); stateRef.current.methodSel = id; try {
+        localStorage.setItem("deepwater.method", id);
+    }
+    catch (e) { /* storage can be off */ } };
+    useEffect(() => { const up = () => { stateRef.current.castHold = false; stateRef.current.reelHeld = false; stateRef.current.leanIn = 0; }; window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up); return () => { window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); }; }, []); // a finger lifted anywhere lets go of the cast and the reel
     const [uiNearBoat, setUiNearBoat] = useState(false); // ashore and within a few steps of the boat
     const [uiBoardFade, setUiBoardFade] = useState(false); // the quick fade when "Back to boat" carries you across the dock
     const [uiSkiff, setUiSkiff] = useState(true); // the skiff has arrived (a new game starts without it)
@@ -14641,10 +14877,20 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ---------- Fishing line visual ----------
         const lineGeo = new THREE.BufferGeometry();
-        lineGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
+        lineGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * 20), 3)); // room for spool + up to 8 guides + tip + lure
+        lineGeo.setDrawRange(0, 2);
         const lineMesh = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xffffff }));
+        lineMesh.frustumCulled = false; // its points move every frame; never let a stale bounding sphere hide it
         lineMesh.visible = false;
         scene.add(lineMesh);
+        const lureMarker = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 9), new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 70, specular: 0x666666 })); // the lure you can see on the surface while casting or trolling
+        lureMarker.scale.set(0.8, 0.7, 1.8);
+        lureMarker.visible = false;
+        scene.add(lureMarker);
+        const aimRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.2, 28), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+        aimRing.rotation.x = -Math.PI / 2;
+        aimRing.visible = false;
+        scene.add(aimRing);
         // ---------- Anchor ----------
         function buildAnchor() {
             const group = new THREE.Group();
@@ -17239,7 +17485,14 @@ function DeepWaterPrototype({ onExit, newLook }) {
             const spot = g.spot, pk = spot.packs[g.pack] || spot.packs[0], pos = g.mesh.position;
             // where this fish wants to be: on its own loop around the pack, which slowly turns
             g.orbA += g.orbDir * dt * 0.18;
-            const tx = pk.x + Math.cos(g.orbA) * g.orbR, tz = pk.z + Math.sin(g.orbA) * g.orbR;
+            let tx = pk.x + Math.cos(g.orbA) * g.orbR, tz = pk.z + Math.sin(g.orbA) * g.orbR;
+            if (g.chaseT > 0) {
+                g.chaseT -= dt;
+                if (g.chase) {
+                    tx = g.chase.x;
+                    tz = g.chase.z;
+                }
+            } // following a lure that suits it
             let dx = tx - pos.x, dz = tz - pos.z;
             const dist = Math.hypot(dx, dz);
             // keep a little room from other fish of the same grounds
@@ -17265,7 +17518,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             }
             if (g.dart > 0)
                 g.dart -= dt;
-            let sp = g.cruise * Math.max(0.55, Math.min(1.8, dist / 5)) * (g.dart > 0 ? 2.1 : 1);
+            let sp = g.cruise * Math.max(0.55, Math.min(1.8, dist / 5)) * (g.dart > 0 ? 2.1 : 1) * (g.chaseT > 0 ? 2.6 : 1);
             g.speedNow += (sp - g.speedNow) * Math.min(1, dt * 1.5);
             const zc = spotZone(spot);
             let nx = pos.x + Math.cos(g.heading) * g.speedNow * dt, nz = pos.z + Math.sin(g.heading) * g.speedNow * dt;
@@ -17288,7 +17541,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             if (g.yD === undefined || (g.shownY !== undefined && Math.abs(pos.y - g.shownY) > 0.01))
                 g.yD = pos.y; // (moved by a fight since the last frame: carry on from there)
             const floor = marineBottomAt(nx, nz) + 1.0;
-            const goal = Math.max(g.depthGoal, floor);
+            const goal = Math.max(g.chaseT > 0 && g.chase ? Math.min(-0.9, g.chase.y) : g.depthGoal, floor);
             let vy = Math.max(-0.35, Math.min(0.35, (goal - g.yD) * 0.5));
             let ny = g.yD + vy * dt;
             ny = Math.max(floor, Math.min(-0.8, ny));
@@ -17347,6 +17600,102 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ---------- Travel between regions: a short fade, then the boat is moved to the other region's arrival point ----------
         function regionCurrent() { return REGIONS.find((r) => r.id === regionIdAt(boatPos.x, boatPos.z)) || REGIONS[0]; }
+        // ---- Fishing methods: where the lure goes for each (v0.46) ----
+        const aimV = new THREE.Vector3();
+        function castAimDir() {
+            camera.getWorldDirection(aimV);
+            let dx = aimV.x, dz = aimV.z;
+            const l = Math.hypot(dx, dz);
+            if (l < 0.25)
+                return { dx: Math.sin(boatHeading), dz: Math.cos(boatHeading) };
+            return { dx: dx / l, dz: dz / l };
+        }
+        function castOrigin() { return ashoreMode ? { x: ashorePos.x, z: ashorePos.z } : { x: boatPos.x, z: boatPos.z }; }
+        function castRange(power) { const rod = gearItem(quest.gear.equipped.rod); return 14 + (44 + 7 * ((rod && rod.tier) || 1) - 14) * Math.max(0, Math.min(1, power)); }
+        function castLandingPoint(dir, power) {
+            const o = castOrigin();
+            let d = castRange(power);
+            for (; d >= 6; d -= 2) {
+                const x = o.x + dir.dx * d, z = o.z + dir.dz * d;
+                if (-marineBottomAt(x, z) < 2.2 || isTerrainAt(x, z) || pointOnRects(x, z, DOCK_RECTS) || solidDiscHit(x, z))
+                    continue;
+                return { x, z, d };
+            }
+            return null;
+        }
+        function solidDiscHit(x, z) { for (let i = 0; i < SOLID_DISCS.length; i++) {
+            const sd = SOLID_DISCS[i];
+            if (Math.hypot(x - sd.x, z - sd.z) < sd.r + 0.5)
+                return true;
+        } return false; }
+        function trollPlace() {
+            const fx = Math.sin(boatHeading), fz = Math.cos(boatHeading), back = 44;
+            fishingState.hookPos.set(boatPos.x - fx * back, -1.3, boatPos.z - fz * back);
+            fishingState.hookDropPoint.set(boatPos.x, 0, boatPos.z);
+        }
+        function methodReelIn(msg) {
+            const fs = fishingState;
+            if (fs.mode === "bite" || fs.mode === "fighting")
+                return;
+            if (fs.mode !== "idle") {
+                fs.mode = "idle";
+                if (msg)
+                    marineShowToast(msg, "#8fd9e6", 1.5);
+            }
+            fs.act = 0;
+            fs.retSpeed = 0;
+            fs.retHold = 0;
+            fs.cue = "";
+        }
+        function castTick(dt, keysNow, justPressed) {
+            const fs = fishingState, reeling = !!keysNow[" "] || stateRef.current.reelHeld;
+            fs.retHold = reeling ? Math.min(1, fs.retHold + dt / 2.2) : Math.max(0, fs.retHold - dt * 3.5);
+            const target = reeling ? 0.12 + 0.88 * fs.retHold : 0;
+            fs.retSpeed += (target - fs.retSpeed) * Math.min(1, dt * 6);
+            fs.act = Math.max(0, fs.act - dt * 1.1);
+            const o = castOrigin();
+            let mx = o.x - fs.hookPos.x, mz = o.z - fs.hookPos.z;
+            const md = Math.hypot(mx, mz) || 1;
+            mx /= md;
+            mz /= md;
+            let step = fs.retSpeed * 11 * dt;
+            if (stateRef.current.twitchRequested || justPressed("x")) {
+                stateRef.current.twitchRequested = false;
+                fs.act = 1;
+                step += 1.6;
+                fxPlay("click");
+                if (spawnSplash)
+                    spawnSplash(fs.hookPos.x, fs.hookPos.z, 0.35);
+            }
+            stateRef.current.twitchRequested = false;
+            fs.hookPos.x += mx * step;
+            fs.hookPos.z += mz * step;
+            const lf = LURE_FIT[quest.gear.equipped.lure] || LURE_FIT.lure1, d0 = lf.depth;
+            const goalY = d0 > -1 ? d0 : (fs.retSpeed > 0.3 ? d0 * (1.1 - fs.retSpeed * 0.5) : d0 * 1.6);
+            fs.lureY += Math.max(-4 * dt, Math.min(4 * dt, goalY - fs.lureY));
+            fs.hookPos.y = Math.min(-0.15, Math.max(marineBottomAt(fs.hookPos.x, fs.hookPos.z) + 1.2, fs.lureY));
+            if (md < 5.5 && fs.mode === "waiting")
+                methodReelIn(ashoreMode ? "Lure back at your feet" : "Lure back at the boat");
+        }
+        function jigTick(dt, keysNow, justPressed) {
+            const fs = fishingState, tap = stateRef.current.jigTapRequested || justPressed(" ");
+            stateRef.current.jigTapRequested = false;
+            fs.act = Math.max(0, fs.act - dt * 0.55);
+            fs.jigLift = Math.max(0, fs.jigLift - dt * 1.6);
+            if (tap) {
+                const gap = fs.methodClock - fs.lastTapT;
+                fs.lastTapT = fs.methodClock;
+                if (gap < 0.3)
+                    fs.act = Math.max(0, fs.act - 0.12);
+                else {
+                    fs.act = Math.min(1, fs.act + 0.45);
+                    fs.jigLift = 1;
+                    fxPlay("click");
+                }
+            }
+            const bot = marineBottomAt(fs.hookPos.x, fs.hookPos.z);
+            fs.hookPos.y = Math.min(-1, bot + 2 + fs.jigLift * 3.2);
+        }
         // ---- Getting aboard: one tap. Near the boat you step straight on; from anywhere else on the dock a short fade carries you back to it.
         function boardNow() {
             fishingState.mode = "idle";
@@ -17461,6 +17810,12 @@ function DeepWaterPrototype({ onExit, newLook }) {
             }
             else if (e === "runWarn")
                 fxPlay("warn");
+            else if (e === "turnWarn")
+                fxPlay("nibble");
+            else if (e === "turn") {
+                fxPlay("shake");
+                spawnSplash(px, pz, 0.7);
+            }
             else if (e === "jump") {
                 fxPlay("jump");
                 spawnSplash(px, pz, 1.1);
@@ -17989,7 +18344,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ===== sea landmarks (end) =====
         if (BUILD.dev)
-            window.__charter = { stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS }; // testing handle (dev build only)
+            window.__charter = { stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS }; // testing handle (dev build only)
         // Pays out XP (with the streak and perk multipliers) and any level rewards.
         function awardXp(base) {
             const res = questAddXp(quest, base);
@@ -19175,6 +19530,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             docked: false,
             mode: "idle", // idle | casting | dropping | waiting | bite | fighting | result
             castProgress: 0,
+            method: "bottom", castCharge: 0, castPower: 0.5, retSpeed: 0, retHold: 0, act: 0, jigLift: 0, lureY: -3, cue: "", cueT: 0, lastTapT: -9, aimPoint: { x: 0, z: 0 }, trollSince: 0,
             dropProgress: 0,
             hookPos: new THREE.Vector3(),
             hookDropPoint: new THREE.Vector3(),
@@ -19207,7 +19563,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         let prevPortUi = "none";
         let prevWalkMode = false;
         let prevAshoreMode = false;
-        let prevCanGoAshore = false, prevCastOk = false, prevSkiffUi = true, prevNearBoat = false;
+        let prevCanGoAshore = false, prevCastOk = false, prevSkiffUi = true, prevNearBoat = false, prevMethKey = "";
         let prevNearShop = false;
         let prevNearGiver = null;
         let prevQuestDialog = null;
@@ -20414,20 +20770,96 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     netThrowRequested = true;
                 }
                 const castOkNow = ashoreMode ? onDockFishing() : (fs.anchored || fs.docked);
-                if ((justPressed("f") || stateRef.current.castRequested) && fs.mode === "idle") {
-                    stateRef.current.castRequested = false;
-                    if (castOkNow) {
-                        fs.mode = "casting";
-                        fs.castProgress = 0;
-                        if (ashoreMode) {
-                            const cd = dockCastDir();
-                            fs.castDir = cd;
-                            ashoreCastHeading = Math.atan2(cd.dx, cd.dz);
-                        } // turn to the water first
+                const trollOkNow = !ashoreMode && !fs.anchored && !fs.docked && !dockAnim && !travelAnim && !walkMode && Math.abs(boatSpeed) >= 1.0;
+                fs.methodClock = (fs.methodClock || 0) + dt;
+                if (fs.mode === "idle") {
+                    const selM = stateRef.current.methodSel, wantCast = justPressed("f") || stateRef.current.castRequested;
+                    if (selM === "troll") {
+                        if (wantCast) {
+                            stateRef.current.castRequested = false;
+                            if (trollOkNow) {
+                                fs.method = "troll";
+                                fs.mode = "casting";
+                                fs.castProgress = 0;
+                            }
+                            else if (ashoreMode || fs.anchored || fs.docked)
+                                marineShowToast("Trolling needs the boat underway: cast off or weigh anchor first", "#ffb84d", 3);
+                            else
+                                marineShowToast("Pick up some speed: trolling works at about 4 to 8 knots", "#ffb84d", 3);
+                        }
                     }
-                    else if (ashoreMode)
-                        marineShowToast("Walk out onto the dock to fish", "#ffb84d", 2.5);
+                    else if (selM === "cast") {
+                        if (castOkNow && (stateRef.current.castHold || justPressed("f"))) {
+                            fs.method = "cast";
+                            fs.mode = "charging";
+                            fs.castCharge = 0;
+                            stateRef.current.castRelease = false;
+                        }
+                        else if (castOkNow && (stateRef.current.castRelease || stateRef.current.castRequested)) { // a quick tap throws a medium cast
+                            fs.method = "cast";
+                            fs.castPower = 0.5;
+                            fs.castDir = castAimDir();
+                            fs.mode = "casting";
+                            fs.castProgress = 0;
+                            if (ashoreMode)
+                                ashoreCastHeading = Math.atan2(fs.castDir.dx, fs.castDir.dz);
+                        }
+                        else if (wantCast && !castOkNow && ashoreMode)
+                            marineShowToast("Walk out onto the dock to fish", "#ffb84d", 2.5);
+                        stateRef.current.castRelease = false;
+                        stateRef.current.castRequested = false;
+                    }
+                    else if (wantCast) {
+                        stateRef.current.castRequested = false;
+                        if (castOkNow) {
+                            fs.method = selM === "jig" ? "jig" : "bottom";
+                            fs.mode = "casting";
+                            fs.castProgress = 0;
+                            if (ashoreMode) {
+                                const cd = dockCastDir();
+                                fs.castDir = cd;
+                                ashoreCastHeading = Math.atan2(cd.dx, cd.dz);
+                            } // turn to the water first
+                        }
+                        else if (ashoreMode)
+                            marineShowToast("Walk out onto the dock to fish", "#ffb84d", 2.5);
+                    }
                 }
+                if (fs.mode === "charging") { // hold to power up, let go to throw
+                    if (!castOkNow) {
+                        fs.mode = "idle";
+                        aimRing.visible = false;
+                    }
+                    else {
+                        fs.castCharge = Math.min(1, fs.castCharge + dt / 1.15);
+                        const dir = castAimDir(), lp = castLandingPoint(dir, fs.castCharge);
+                        if (lp) {
+                            aimRing.position.set(lp.x, 0.08, lp.z);
+                            aimRing.visible = true;
+                            const sc = 0.8 + 0.5 * fs.castCharge;
+                            aimRing.scale.set(sc, sc, sc);
+                        }
+                        else
+                            aimRing.visible = false;
+                        if (ashoreMode)
+                            ashoreCastHeading = Math.atan2(dir.dx, dir.dz);
+                        if (!keysNow["f"] && !stateRef.current.castHold) {
+                            fs.castPower = Math.max(0.12, fs.castCharge);
+                            fs.castDir = dir;
+                            aimRing.visible = false;
+                            fs.mode = "casting";
+                            fs.castProgress = 0;
+                        }
+                    }
+                }
+                else
+                    aimRing.visible = false;
+                if (stateRef.current.reelInRequested) {
+                    stateRef.current.reelInRequested = false;
+                    methodReelIn("Reeled in");
+                }
+                if (fs.mode === "waiting" && fs.method === "troll" && (fs.anchored || fs.docked || ashoreMode || walkMode))
+                    methodReelIn("Lines in");
                 if (fs.mode === "casting") {
                     fs.castProgress += dt / 0.7;
                     if (fs.castProgress >= 1) {
@@ -20442,36 +20874,64 @@ function DeepWaterPrototype({ onExit, newLook }) {
                             questPush();
                             marineShowToast(bi.icon + " " + bi.name + (left > 0 ? ": " + left + " more cast" + (left === 1 ? "" : "s") : ": last boosted cast!"), "#ffd36b", 2.2);
                         }
-                        // The line goes out from the boat, or from the dock a few steps out over the water beside the player.
-                        const cd = fs.castDir || { dx: 1, dz: 0 };
-                        let reach = DOCK_CAST_REACH; // (past the finger docks if one is in the way)
-                        if (ashoreMode)
-                            while (reach < 13 && pointOnRects(ashorePos.x + cd.dx * reach, ashorePos.z + cd.dz * reach, DOCK_RECTS))
-                                reach += 1.5;
-                        const ox = ashoreMode ? ashorePos.x + cd.dx * reach : boatPos.x, oz = ashoreMode ? ashorePos.z + cd.dz * reach : boatPos.z;
-                        fs.hookDropPoint.set(ox, 0, oz);
-                        if (ashoreMode)
-                            spawnSplash(ox, oz, 0.5);
-                        // Near a fishing spot the line drifts toward its structure (like it always did at the reef); elsewhere it hangs straight down.
-                        let hookSpot = null, hookSpotD = 40;
-                        FISH_SPOTS.forEach((sp) => { if (!sp.active)
-                            return; const d = Math.hypot(ox - sp.x, oz - sp.z); if (d < hookSpotD) {
-                            hookSpotD = d;
-                            hookSpot = sp;
-                        } });
-                        if (ashoreMode) {
-                            const dk = FISH_SPOTS.find((sp) => sp.id === "home-dock");
-                            if (dk && dk.active && Math.hypot(ox - dk.x, oz - dk.z) < 45)
-                                hookSpot = dk;
-                        } // on the dock the dock's own fish are the ones that bite
-                        if (hookSpot)
-                            fs.hookPos.set(hookSpot.x + (ox - hookSpot.x) * 0.2, hookSpot.hookY !== undefined ? hookSpot.hookY : bathyShaped(hookSpot) ? (spotZone(hookSpot).depthMin + spotZone(hookSpot).depthMax) / 2 : -12, hookSpot.z + (oz - hookSpot.z) * 0.2);
-                        else
-                            fs.hookPos.set(ox, Math.max(-40, Math.min(-3, marineBottomAt(ox, oz) + 2)), oz);
+                        fs.act = 0;
+                        fs.retSpeed = 0;
+                        fs.retHold = 0;
+                        fs.cue = "";
+                        fs.jigLift = 0;
+                        fs.lastTapT = -9;
+                        if (fs.method === "troll") {
+                            trollPlace();
+                            fs.trollSince = 0;
+                        }
+                        else if (fs.method === "cast") {
+                            const o = castOrigin(), lp = castLandingPoint(fs.castDir || castAimDir(), fs.castPower);
+                            if (!lp) {
+                                fs.mode = "idle";
+                                marineShowToast("Nothing but land and dock that way. Aim at open water", "#ffb84d", 2.5);
+                            }
+                            else {
+                                fs.hookDropPoint.set(o.x, 0, o.z);
+                                fs.hookPos.set(lp.x, -0.15, lp.z);
+                                fs.lureY = -0.15;
+                                if (ashoreMode)
+                                    spawnSplash(lp.x, lp.z, 0.5);
+                            }
+                        }
+                        else {
+                            // The line goes out from the boat, or from the dock a few steps out over the water beside the player.
+                            const cd = fs.castDir || { dx: 1, dz: 0 };
+                            let reach = DOCK_CAST_REACH; // (past the finger docks if one is in the way)
+                            if (ashoreMode)
+                                while (reach < 13 && pointOnRects(ashorePos.x + cd.dx * reach, ashorePos.z + cd.dz * reach, DOCK_RECTS))
+                                    reach += 1.5;
+                            const ox = ashoreMode ? ashorePos.x + cd.dx * reach : boatPos.x, oz = ashoreMode ? ashorePos.z + cd.dz * reach : boatPos.z;
+                            fs.hookDropPoint.set(ox, 0, oz);
+                            if (ashoreMode)
+                                spawnSplash(ox, oz, 0.5);
+                            // Near a fishing spot the line drifts toward its structure (like it always did at the reef); elsewhere it hangs straight down.
+                            let hookSpot = null, hookSpotD = 40;
+                            FISH_SPOTS.forEach((sp) => { if (!sp.active)
+                                return; const d = Math.hypot(ox - sp.x, oz - sp.z); if (d < hookSpotD) {
+                                hookSpotD = d;
+                                hookSpot = sp;
+                            } });
+                            if (ashoreMode) {
+                                const dk = FISH_SPOTS.find((sp) => sp.id === "home-dock");
+                                if (dk && dk.active && Math.hypot(ox - dk.x, oz - dk.z) < 45)
+                                    hookSpot = dk;
+                            } // on the dock the dock's own fish are the ones that bite
+                            if (hookSpot)
+                                fs.hookPos.set(hookSpot.x + (ox - hookSpot.x) * 0.2, hookSpot.hookY !== undefined ? hookSpot.hookY : bathyShaped(hookSpot) ? (spotZone(hookSpot).depthMin + spotZone(hookSpot).depthMax) / 2 : -12, hookSpot.z + (oz - hookSpot.z) * 0.2);
+                            else
+                                fs.hookPos.set(ox, Math.max(-40, Math.min(-3, marineBottomAt(ox, oz) + 2)), oz);
+                        }
                     }
                 }
                 if (fs.mode === "dropping") {
-                    fs.dropProgress += dt / 1.2;
+                    if (fs.method === "troll")
+                        trollPlace();
+                    fs.dropProgress += dt / (fs.method === "cast" ? 0.75 : 1.2);
                     if (fs.dropProgress >= 1) {
                         fs.dropProgress = 1;
                         fs.mode = "waiting";
@@ -20479,8 +20939,21 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 }
                 if (fs.mode === "waiting") {
                     // Only fish actually near the hook can bite (depth counts for less than distance across): empty water means no bites.
+                    // v0.46: and only fish that take this METHOD. A fish that ignores it never bites, and a fish that likes it but not the way it is being worked
+                    // (retrieve too slow, trolling too fast, a jig left hanging) bites far less.
+                    const mth = fs.method || "bottom", lureId = quest.gear.equipped.lure;
+                    if (mth === "cast")
+                        castTick(dt, keysNow, justPressed);
+                    else if (mth === "jig")
+                        jigTick(dt, keysNow, justPressed);
+                    else if (mth === "troll") {
+                        trollPlace();
+                        fs.trollSince += dt;
+                    }
                     const hookDist = (g) => Math.hypot(g.mesh.position.x - fs.hookPos.x, (g.mesh.position.y - fs.hookPos.y) * 0.4, g.mesh.position.z - fs.hookPos.z);
-                    let nearby = 0, nearest = null, nearestD = 12;
+                    const ctx = { speed: fs.retSpeed, act: fs.act, kt: Math.abs(boatSpeed) };
+                    const R = mth === "troll" ? 20 : mth === "cast" ? 14 : 12;
+                    let eff = 0, nearest = null, nearestD = R, cue = "", cueD = 24;
                     stateRef.current.hooksetRequested = false; // a tap with nothing on the line does not count towards the next bite
                     gamefish.forEach((g) => {
                         if (g.hooked)
@@ -20489,17 +20962,42 @@ function DeepWaterPrototype({ onExit, newLook }) {
                             g.biteCool -= dt;
                             return;
                         } // a fish that was spooked or lost ignores the hook for a while
+                        const a = methodAffinity(g.species, mth, lureId, ctx);
+                        if (a <= 0)
+                            return;
                         const d = hookDist(g);
-                        if (d < 12)
-                            nearby++;
-                        if (d < nearestD) {
-                            nearestD = d;
-                            nearest = g;
+                        if (mth === "cast" && d < 28 && speciesMethods(g.species).cast >= 0.35) {
+                            g.chase = { x: fs.hookPos.x, z: fs.hookPos.z, y: fs.hookPos.y };
+                            g.chaseT = 0.5;
+                            if (d < cueD) {
+                                cueD = d;
+                                cue = methodCue(g.species, mth, ctx);
+                                if (cue === "ok")
+                                    cue = "hot";
+                            }
+                        }
+                        if (mth === "troll" && d < 30 && d < cueD) {
+                            cueD = d;
+                            cue = methodCue(g.species, mth, ctx);
+                            if (cue === "ok")
+                                cue = "hot";
+                        }
+                        if (d < R) {
+                            eff += a;
+                            if (d < nearestD) {
+                                nearestD = d;
+                                nearest = g;
+                            }
                         }
                     });
+                    if (cue !== fs.cue) {
+                        fs.cue = cue;
+                        fs.cueT = 0;
+                    }
                     // The equipped lure speeds up bites, and a specialist lure bites faster still in the kind of water it is made for.
                     const lureMult = gearNow.bite * (nearest && nearest.spot && gearNow.affinity[nearest.spot.type] ? gearNow.affinity[nearest.spot.type] : 1);
-                    const biteChancePerSec = nearby > 0 ? (0.05 + nearby * 0.12) * lureMult : 0;
+                    const methodRate = { bottom: 1, cast: 1.5, jig: 1.3, troll: 1.4 }[mth] || 1;
+                    const biteChancePerSec = eff > 0 ? (0.05 + eff * 0.12) * lureMult * methodRate : 0;
                     if (Math.random() < biteChancePerSec * dt) {
                         if (nearest) {
                             nearest.hooked = true;
@@ -20508,11 +21006,27 @@ function DeepWaterPrototype({ onExit, newLook }) {
                             fs.hookedFish = nearest;
                             fs.mode = "bite";
                             fs.biteTimer = 0;
-                            fs.biteStage = "nibble";
-                            fs.nibblesLeft = 1 + Math.floor(Math.random() * 3);
-                            fs.nibbleTimer = 0.5 + Math.random() * 0.5;
-                            fs.nibbleKick = 0;
-                            fs.strikeT = 0;
+                            fs.cue = "";
+                            if (mth === "cast" || mth === "troll") {
+                                fs.biteStage = "strike";
+                                fs.nibblesLeft = 0;
+                                fs.nibbleTimer = 0;
+                                fs.nibbleKick = 0;
+                                fs.strikeT = 0;
+                                fxPlay("strike");
+                            } // fish hit a moving lure hard, no nibbles
+                            else {
+                                fs.biteStage = "nibble";
+                                fs.nibblesLeft = (mth === "jig" ? 0 : 1) + Math.floor(Math.random() * 3);
+                                fs.nibbleTimer = 0.5 + Math.random() * 0.5;
+                                fs.nibbleKick = 0;
+                                fs.strikeT = 0;
+                            }
+                            if (mth === "troll") {
+                                throttle = 0;
+                                stateRef.current.throttleStep = 0;
+                                marineShowToast("🎣 Fish on the line! Boat slowed", "#ffd36b", 2);
+                            }
                             if (walkMode) {
                                 walkMode = false;
                                 const helmPos = currentBoatGroup.userData.helmPosition;
@@ -20592,7 +21106,18 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 if (fs.mode === "fighting") {
                     const sp = fs.species, st = fightStyle(sp), hf = fs.hookedFish;
                     const reeling = !!keysNow[" "] || stateRef.current.reelHeld;
-                    const evs = fightTick(fs, sp, reeling, dt, gearNow, boatDef.tensionMult, Math.random);
+                    { // which way is "left" on screen for this fight: the fish's side vector against the camera's right
+                        const awayV = new THREE.Vector3().subVectors(hf ? hf.hookStart : fs.hookDropPoint, fs.hookDropPoint);
+                        awayV.y = 0;
+                        if (awayV.length() < 0.5)
+                            awayV.set(1, 0, 0);
+                        awayV.normalize();
+                        const sideV = new THREE.Vector3(-awayV.z, 0, awayV.x), camR = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+                        fs.screenSign = sideV.dot(camR) >= 0 ? 1 : -1;
+                        const key = ((keysNow["d"] || keysNow["arrowright"]) ? 1 : 0) - ((keysNow["a"] || keysNow["arrowleft"]) ? 1 : 0);
+                        fs.pressureIn = (key || stateRef.current.leanIn || 0) * fs.screenSign; // lean (screen terms) -> the fight's own side
+                    }
+                    const evs = fs.landing ? [] : fightTick(fs, sp, reeling, dt, gearNow, boatDef.tensionMult, Math.random);
                     let outcome = null;
                     evs.forEach((e) => { if (e === "snap" || e === "lost" || e === "landed")
                         outcome = e;
@@ -20601,7 +21126,31 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     if (BUILD.dev && stateRef.current.forceLand) {
                         stateRef.current.forceLand = false;
                         outcome = "landed";
+                        fs.landOk = true;
+                        fs.landing = false;
                     } // testing: land the fish now
+                    if (outcome === "landed" && !fs.landOk && fs.weight > LAND_FREE_LB) {
+                        outcome = null;
+                        landingStart(fs, Math.random);
+                        fxPlay("warn");
+                        marineShowToast("At the boat! " + landingLabel(fs.weight).verb.toLowerCase() + " when the marker is in the green", "#8fd9e8", 2.5);
+                    }
+                    if (fs.landing) {
+                        const tap = stateRef.current.landTap || justPressed(" ");
+                        stateRef.current.landTap = false;
+                        const lr = landingStep(fs, tap, dt, Math.random);
+                        if (lr === "landed")
+                            outcome = "landed";
+                        else if (lr === "lost") {
+                            outcome = "lost";
+                            fs.landFail = true;
+                        }
+                        else if (lr === "miss") {
+                            fxPlay("lunge");
+                            spawnSplash(hf ? hf.mesh.position.x : fs.hookDropPoint.x, hf ? hf.mesh.position.z : fs.hookDropPoint.z, 1.4);
+                            marineShowToast("Missed! It thrashes and bolts (" + (LAND_TRIES - fs.landMiss) + " " + (LAND_TRIES - fs.landMiss === 1 ? "try" : "tries") + " left)", "#ffb84d", 2.2);
+                        }
+                    }
                     // The reel ticks while it turns, the drag screams when it slips, and the rod buzzes in the hand when the load is high.
                     if (reeling) {
                         reelClickT -= dt;
@@ -20648,6 +21197,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         fs.runPush += ((fs.running ? 1 : 0) - fs.runPush) * Math.min(1, dt * 4);
                         fs.diveY += ((st.kind === "Diver" && fs.running ? -2.5 : 0) - fs.diveY) * Math.min(1, dt * 3);
                         base.addScaledVector(side, Math.sin(t * swayF) * swayA);
+                        fs.sideOff = (fs.sideOff || 0) + (((fs.landing ? 0 : fs.fishDir) * (fs.bolt > 0 ? 1.7 : 0.9)) - (fs.sideOff || 0)) * Math.min(1, dt * 3);
+                        base.addScaledVector(side, fs.sideOff); // it swims to the side it has chosen
                         base.addScaledVector(away, fs.runPush * 2.2);
                         if (fs.shakeT > 0)
                             base.addScaledVector(side, Math.sin(t * 45) * 0.25);
@@ -20675,7 +21226,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         fs.mode = "result";
                         fs.resultSuccess = false;
                         fs.resultTimer = 2.6;
-                        fs.resultText = outcome === "snap" ? `${sp.name} broke you off!` : `${sp.name} won the race to the structure!`;
+                        fs.resultText = outcome === "snap" ? `${sp.name} broke you off!` : fs.landFail ? `${sp.name} slipped away at the boat!` : `${sp.name} won the race to the structure!`;
+                        fs.landFail = false;
                         fxPlay(outcome === "snap" ? "snap" : "lost");
                         if (hf) {
                             hf.hooked = false;
@@ -20794,16 +21346,42 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     const lp = lineGeo.attributes.position;
                     const lineAn = ashoreMode ? ashoreAngler : (currentBoatGroup ? currentBoatGroup.userData.angler : null); // the line leaves the tip of the rod the player is holding
                     const tipA = lineAn && lineAn.userData.parts ? lineAn.userData.parts.rodTipAnchor : null;
+                    let lk = 0;
                     if (tipA) {
                         lineAn.updateMatrixWorld(true);
+                        const lpr = lineAn.userData.parts; // the line comes off the spool, runs through every guide, and leaves from the tip
+                        if (lpr.spoolAnchor) {
+                            lpr.spoolAnchor.getWorldPosition(lineTipPt);
+                            lp.setXYZ(lk++, lineTipPt.x, lineTipPt.y, lineTipPt.z);
+                        }
+                        if (lpr.guideAnchors)
+                            for (let gi = 0; gi < lpr.guideAnchors.length && lk < 18; gi++) {
+                                lpr.guideAnchors[gi].getWorldPosition(lineTipPt);
+                                lp.setXYZ(lk++, lineTipPt.x, lineTipPt.y, lineTipPt.z);
+                            }
                         tipA.getWorldPosition(lineTipPt);
-                        lp.setXYZ(0, lineTipPt.x, lineTipPt.y, lineTipPt.z);
+                        lp.setXYZ(lk++, lineTipPt.x, lineTipPt.y, lineTipPt.z);
                     }
                     else
-                        lp.setXYZ(0, fs.hookDropPoint.x, fs.hookDropPoint.y, fs.hookDropPoint.z);
-                    lp.setXYZ(1, lurePoint.x, lurePoint.y, lurePoint.z);
+                        lp.setXYZ(lk++, fs.hookDropPoint.x, fs.hookDropPoint.y, fs.hookDropPoint.z);
+                    lp.setXYZ(lk++, lurePoint.x, lurePoint.y, lurePoint.z);
+                    lineGeo.setDrawRange(0, lk);
                     lp.needsUpdate = true;
+                    // a visible lure while casting or trolling (bottom and jig lures are under the water)
+                    const showLure = (fs.method === "cast" || fs.method === "troll") && (fs.mode === "dropping" || fs.mode === "waiting" || fs.mode === "bite");
+                    lureMarker.visible = showLure;
+                    if (showLure) {
+                        const lureIt = gearItem(quest.gear.equipped.lure);
+                        lureMarker.material.color.setHex(lureIt ? lureIt.color : 0xffffff);
+                        let ly = lurePoint.y;
+                        if (fs.mode === "dropping" && fs.method === "cast")
+                            ly += Math.sin(Math.PI * fs.dropProgress) * 4.5; // the cast arcs through the air
+                        lureMarker.position.set(lurePoint.x, ly, lurePoint.z);
+                        lureMarker.rotation.y = Math.atan2(lineTipPt.x - lurePoint.x, lineTipPt.z - lurePoint.z);
+                    }
                 }
+                if (fs.mode === "idle")
+                    lureMarker.visible = false;
                 // Anchor: eases down to the bottom when anchored, retracts when weighed.
                 const anchorTarget = fs.anchored ? 1 : 0;
                 anchorProgress += (anchorTarget - anchorProgress) * Math.min(1, dt * 1.5);
@@ -20857,7 +21435,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 }
                 fightUiT -= dt;
                 if ((fs.mode === "bite" || fs.mode === "fighting") && fightUiT <= 0) {
-                    fightUiT = 0.09;
+                    fightUiT = fs.landing ? 0.03 : 0.09;
                     const stk = fs.mode === "bite" && fs.hookedFish ? Math.min(1, fs.strikeT / Math.max(0.1, fs.hookedFish.species.biteWindow * gearNow.window * HOOKSET_EASE)) : 0;
                     const fsp = fs.mode === "fighting" ? fs.species : null;
                     setUiFight({
@@ -20865,6 +21443,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         tension: Math.round(fs.tension), stamina: Math.round(fs.fishStamina), lineOut: Math.round(fs.lineOut * 10) / 10, running: fs.running, runWarn: fs.runWarn, jumping: fs.jumping,
                         shake: fs.shakeT > 0, slip: fs.slip > 0.02, warn: fs.warn, red: Math.min(1, fs.redTimer / FIGHT_TUNE.grace), quality: fs.hookQuality, fightT: fs.fightT,
                         kind: fsp ? fightStyle(fsp).kind : "", blurb: fsp ? fightStyle(fsp).blurb : "",
+                        dir: (fs.fishDir || 0) * (fs.screenSign || 1), nextDir: fs.turnWarn ? (fs.nextDir || 0) * (fs.screenSign || 1) : 0, bolt: fs.bolt > 0, align: fs.align || 0,
+                        landing: !!fs.landing, landPos: fs.landPos || 0, landC: fs.landC || 0.5, landW: fs.landW || 0.3, landTries: LAND_TRIES - (fs.landMiss || 0), landVerb: fsp ? landingLabel(fs.weight).verb : "NET IT", landLeft: Math.max(0, 1 - (fs.landT || 0) / LAND_TIME),
                     });
                 }
                 if (fs.anchored !== prevAnchored) {
@@ -20919,6 +21499,14 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     if (skiffGate !== prevSkiffUi) {
                         prevSkiffUi = skiffGate;
                         setUiSkiff(skiffGate);
+                    }
+                    {
+                        const snap = { m: fs.method, mode: fs.mode, ch: Math.round(fs.castCharge * 20) / 20, sp: Math.round(fs.retSpeed * 20) / 20, act: Math.round(fs.act * 20) / 20, cue: fs.cue, kt: Math.round(Math.abs(boatSpeed) * 2) / 2, tr: !!trollOkNow };
+                        const key = JSON.stringify(snap);
+                        if (key !== prevMethKey) {
+                            prevMethKey = key;
+                            setUiMeth(snap);
+                        }
                     }
                     const nb = ashoreMode && skiffGate && Math.hypot(ashorePos.x - boatDockedPos.x, ashorePos.z - boatDockedPos.z) < 10;
                     if (nb !== prevNearBoat) {
@@ -22347,6 +22935,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         gv.name,
                         gm.status === "ready" ? " · reward ready" : gm.status === "offered" ? " · job today" : gm.status === "active" ? " · job in progress" : "")));
             })())),
+        !uiAshoreMode && !uiWalkMode && uiSkiff && uiDock === "none" && !uiAnchored && !uiCastOk && uiMode === "idle" && !uiStoryScene && !uiQuestDialog && !uiWheelOpen && !uiShopOpen && !uiHomeOpen && !uiGearOpen && !uiWardrobeOpen && !uiBoatYardOpen && !uiProgressOpen && !uiStoryOpen && !uiMissionsOpen && !uiTravelOpen && !uiCoolerOpen && !uiBoardFade && (React.createElement("button", { "data-testid": "troll-pill", onClick: () => { pickMethod("troll"); stateRef.current.castRequested = true; }, style: { position: "absolute", right: 12, bottom: TOUCH_UI ? 168 : 120, zIndex: 58, fontSize: 12, padding: "9px 14px", borderRadius: 18, cursor: "pointer", border: "1px solid #6fd6e8", background: "rgba(14,31,40,0.9)", color: "#8fd9e6", fontWeight: 700, opacity: uiMeth.tr ? 1 : 0.6 } },
+            "\uD83C\uDF0A Troll lines",
+            uiMeth.tr ? "" : " (get moving)")),
         !uiAshoreMode && uiDock !== "none" && !uiWheelOpen && !uiShopOpen && !uiGearOpen && !uiWardrobeOpen && !uiBoatYardOpen && !uiProgressOpen && !uiStoryOpen && !uiMissionsOpen && (React.createElement("div", { style: { position: "absolute", bottom: 205, left: "50%", transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, zIndex: 60 } },
             uiDock === "docked" && React.createElement("div", { style: { fontSize: 11, color: "#eaf3f5", background: "rgba(14,31,40,0.85)", borderRadius: 5, padding: "3px 9px" } }, TOUCH_UI ? "Tied up" : React.createElement(React.Fragment, null,
                 "Tied up \u00B7 ",
@@ -22483,7 +23074,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     React.createElement("button", { onClick: () => setUiWardrobeOpen(false), style: { fontSize: 13, padding: "5px 12px", borderRadius: 5, cursor: "pointer", border: "1px solid rgba(255,255,255,0.25)", background: "rgba(255,255,255,0.06)", color: "#eaf3f5" } }, "Close")),
                 React.createElement("div", { style: { fontSize: 11, opacity: 0.65, marginBottom: 10 } }, "Change your look any time. New clothes are bought at the marina outfitter. Hats, glasses, gloves and boots are tackle gear, so they stay in Gear."),
                 React.createElement(WardrobePanel, { qs: uiQuest, canBuy: false, send: (a) => { stateRef.current.questAction = a; } })))),
-        uiAshoreMode && uiSkiff && !uiBoardFade && !uiStoryScene && !uiQuestDialog && uiMode !== "bite" && uiMode !== "fighting" && !uiWheelOpen && !uiShopOpen && !uiHomeOpen && !uiGearOpen && !uiWardrobeOpen && !uiBoatYardOpen && !uiProgressOpen && !uiStoryOpen && !uiMissionsOpen && !uiTravelOpen && !uiCoolerOpen && (React.createElement("div", { style: { position: "absolute", bottom: uiCastOk ? 250 : 205, left: "50%", transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, zIndex: 60 } },
+        uiAshoreMode && uiSkiff && !uiBoardFade && !uiStoryScene && !uiQuestDialog && uiMode !== "bite" && uiMode !== "fighting" && !uiWheelOpen && !uiShopOpen && !uiHomeOpen && !uiGearOpen && !uiWardrobeOpen && !uiBoatYardOpen && !uiProgressOpen && !uiStoryOpen && !uiMissionsOpen && !uiTravelOpen && !uiCoolerOpen && (React.createElement("div", { style: { position: "absolute", bottom: uiCastOk ? 318 : 205, left: "50%", transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, zIndex: 60 } },
             React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" } },
                 React.createElement("button", { "data-testid": "board-boat", onClick: () => { stateRef.current.boardRequest = 1; }, style: { fontSize: 16, padding: "13px 26px", borderRadius: 10, cursor: "pointer", border: "1px solid #7fe6a8", background: "rgba(40,110,70,0.95)", color: "#eafff2", fontWeight: 800, boxShadow: "0 3px 14px rgba(0,0,0,0.45)", animation: uiNearBoat ? "hintGlow 1.6s ease-in-out infinite" : "none" } }, uiNearBoat ? "⛵ Board boat" : "⛵ Back to boat"),
                 uiDock === "docked" && (React.createElement("button", { "data-testid": "board-castoff", onClick: () => { stateRef.current.boardRequest = 2; }, style: { fontSize: 14, padding: "12px 16px", borderRadius: 10, cursor: "pointer", border: "1px solid #8fd9e6", background: "rgba(14,31,40,0.92)", color: "#8fd9e6", fontWeight: 700 } }, "Board & cast off"))),
@@ -22772,23 +23363,76 @@ function DeepWaterPrototype({ onExit, newLook }) {
             uiShowHelp && !TOUCH_UI && React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 6 } }, "W/S click the throttle up and down \u00B7 drag left / right (or A/D) to steer \u00B7 G gear \u00B7 E (or 1-8) anchor \u00B7 K dock at the marina \u00B7 F drop line \u00B7 T tackle rack \u00B7 SPACE hook/reel \u00B7 V walk on deck")),
         uiRackOpen && uiCastOk && uiQuest && (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting") && !uiGearOpen && !uiShopOpen && !uiWheelOpen && (React.createElement("div", { style: { position: "absolute", bottom: TOUCH_UI ? 262 : 200, left: "50%", transform: "translateX(-50%)", zIndex: 75 } },
             React.createElement(RackTray, { qs: uiQuest, hullIndex: uiBoatIndex, compact: TOUCH_UI, onClose: () => setUiRackOpen(false), send: (a) => { stateRef.current.questAction = a; } }))),
-        uiCastOk ? (React.createElement("div", { style: { position: "absolute", bottom: 90, left: "50%", transform: "translateX(-50%)", ...panelStyle, minWidth: TOUCH_UI && (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting") ? 0 : 300, ...(TOUCH_UI && (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting") ? { maxWidth: 150, padding: "8px 10px" } : {}), textAlign: "center" } },
-            uiMode === "idle" && (React.createElement("div", null,
-                React.createElement("div", { style: { fontSize: 13, marginBottom: 8 } },
-                    uiAshoreMode ? "Fishing off the dock." : uiDock === "docked" ? "Tied up at the dock." : "Anchored.",
-                    " ",
-                    TOUCH_UI ? null : React.createElement(React.Fragment, null,
-                        React.createElement("span", { style: { color: "#ffb84d" } }, "Press F"),
-                        " to drop your line."),
-                    uiAshoreMode && React.createElement("span", { style: { display: "block", fontSize: 10, opacity: 0.55, marginTop: 3 } }, "Face the water you want. Walk away to reel in.")),
-                React.createElement("button", { onClick: () => { stateRef.current.castRequested = true; }, style: { fontSize: 13, padding: "6px 16px", borderRadius: 6, cursor: "pointer", border: "1px solid #ffb84d", background: "rgba(255,184,77,0.15)", color: "#ffb84d", fontWeight: 600, ...(hintOn("cast") ? HINT_GLOW : {}) } }, "\uD83C\uDFA3 Cast Line"))),
-            uiMode === "dropping" && React.createElement("div", { style: { fontSize: 13, opacity: 0.8 } }, "Dropping line..."),
-            uiMode === "waiting" && React.createElement("div", { style: { fontSize: 13, opacity: 0.8 } }, "Waiting for a bite..."),
+        (uiCastOk || (uiMeth.m === "troll" && uiMode !== "idle")) ? (React.createElement("div", { style: { position: "absolute", bottom: 90, left: "50%", transform: "translateX(-50%)", ...panelStyle, minWidth: TOUCH_UI && (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting" || uiMode === "charging") ? 0 : 300, ...(TOUCH_UI && (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting" || uiMode === "charging") ? { maxWidth: 300, padding: "8px 10px" } : {}), textAlign: "center" } },
+            (uiMode === "idle" || uiMode === "charging") && (() => {
+                const sel = uiMethodSel, meth = FISH_METHODS.find((x) => x.id === sel) || FISH_METHODS[0];
+                const where = uiAshoreMode ? "Fishing off the dock." : uiDock === "docked" ? "Tied up at the dock." : uiAnchored ? "Anchored." : "Underway.";
+                const trollBlocked = sel === "troll" && !uiMeth.tr;
+                const bigBtn = { fontSize: 14, padding: "9px 20px", borderRadius: 8, cursor: "pointer", border: "1px solid #ffb84d", background: "rgba(255,184,77,0.16)", color: "#ffb84d", fontWeight: 700, touchAction: "none", userSelect: "none", WebkitUserSelect: "none" };
+                return (React.createElement("div", null,
+                    React.createElement("div", { style: { fontSize: 12, marginBottom: 6, opacity: 0.85 } }, where),
+                    React.createElement("div", { style: { display: "flex", gap: 5, justifyContent: "center", marginBottom: 6 } }, FISH_METHODS.map((x) => (React.createElement("button", { key: x.id, "data-testid": "method-" + x.id, disabled: uiMode === "charging", onClick: () => pickMethod(x.id), style: { fontSize: 11, padding: "5px 8px", borderRadius: 14, cursor: "pointer", border: "1px solid " + (sel === x.id ? "#7fe6a8" : "rgba(255,255,255,0.25)"), background: sel === x.id ? "rgba(127,230,168,0.18)" : "rgba(255,255,255,0.05)", color: sel === x.id ? "#b9f5d0" : "rgba(234,243,245,0.8)", fontWeight: sel === x.id ? 700 : 500, whiteSpace: "nowrap" } },
+                        x.icon,
+                        " ",
+                        x.name)))),
+                    React.createElement("div", { style: { fontSize: 10, opacity: 0.62, lineHeight: 1.35, margin: "0 auto 7px", maxWidth: 260 } }, meth.blurb),
+                    sel === "cast" ? (React.createElement("div", null,
+                        uiMode === "charging" && React.createElement("div", { style: { height: 8, background: "rgba(255,255,255,0.12)", borderRadius: 4, overflow: "hidden", margin: "0 auto 6px", maxWidth: 220 } },
+                            React.createElement("div", { style: { height: "100%", width: Math.round(uiMeth.ch * 100) + "%", background: uiMeth.ch < 0.6 ? "#8fd97a" : uiMeth.ch < 0.9 ? "#ffb84d" : "#ff7a5c" } })),
+                        React.createElement("button", { "data-testid": "cast-hold", onPointerDown: (e) => { e.preventDefault(); if (e.currentTarget.setPointerCapture) {
+                                try {
+                                    e.currentTarget.setPointerCapture(e.pointerId);
+                                }
+                                catch (er) { /* fine */ }
+                            } stateRef.current.castHold = true; }, onPointerUp: () => { stateRef.current.castHold = false; stateRef.current.castRelease = true; }, onPointerCancel: () => { stateRef.current.castHold = false; }, style: { ...bigBtn, ...(hintOn("cast") ? HINT_GLOW : {}) } }, uiMode === "charging" ? "Release to cast!" : "🎯 Hold to cast"),
+                        !TOUCH_UI && uiMode !== "charging" && React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } }, "or hold F. Aim by turning the camera."),
+                        TOUCH_UI && uiMode !== "charging" && React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } }, "Aim by dragging the view."))) : (React.createElement("button", { "data-testid": "cast-line", disabled: trollBlocked, onClick: () => { stateRef.current.castRequested = true; }, style: { ...bigBtn, opacity: trollBlocked ? 0.45 : 1, cursor: trollBlocked ? "default" : "pointer", ...(hintOn("cast") ? HINT_GLOW : {}) } }, sel === "troll" ? (trollBlocked ? "Get underway to troll" : "🌊 Put lines out") : sel === "jig" ? "⬇️ Drop the jig" : "🎣 Drop line")),
+                    !TOUCH_UI && sel !== "cast" && React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } },
+                        "or press ",
+                        React.createElement("span", { style: { color: "#ffb84d" } }, "F"),
+                        uiAshoreMode ? " · face the water, walk away to reel in" : "")));
+            })(),
+            uiMode === "dropping" && React.createElement("div", { style: { fontSize: 13, opacity: 0.8 } }, uiMeth.m === "cast" ? "Casting..." : uiMeth.m === "troll" ? "Putting lines out..." : "Dropping line..."),
+            uiMode === "waiting" && (() => {
+                const m = uiMeth.m, cueTxt = uiMeth.cue === "hot" ? "🐟 Fish on it! Keep that pace" : uiMeth.cue === "faster" ? (m === "troll" ? "🐟 Fish looking: speed up" : "🐟 Fish following: faster!") : uiMeth.cue === "slower" ? (m === "troll" ? "🐟 Fish looking: slow down" : "🐟 Fish following: ease off") : "";
+                const cueCol = uiMeth.cue === "hot" ? "#8fd97a" : "#ffd36b";
+                const small = { fontSize: 11, padding: "5px 12px", borderRadius: 12, cursor: "pointer", border: "1px solid rgba(143,217,230,0.5)", background: "rgba(143,217,230,0.08)", color: "#8fd9e6", marginTop: 7 };
+                const holdBtn = { fontSize: 14, padding: "10px 18px", borderRadius: 8, cursor: "pointer", border: "1px solid #7fe6a8", background: "rgba(40,110,70,0.85)", color: "#eafff2", fontWeight: 700, touchAction: "none", userSelect: "none", WebkitUserSelect: "none" };
+                const bar = (v, col) => React.createElement("div", { style: { height: 7, background: "rgba(255,255,255,0.12)", borderRadius: 4, overflow: "hidden", margin: "0 auto 6px", maxWidth: 220 } },
+                    React.createElement("div", { style: { height: "100%", width: Math.round(v * 100) + "%", background: col } }));
+                return (React.createElement("div", null,
+                    m === "bottom" && React.createElement("div", { style: { fontSize: 13, opacity: 0.85 } }, "Waiting for a bite..."),
+                    m === "cast" && (React.createElement("div", null,
+                        React.createElement("div", { style: { fontSize: 11, opacity: 0.7, marginBottom: 3 } }, "Retrieve speed"),
+                        bar(uiMeth.sp, uiMeth.sp < 0.3 ? "#6fd6e8" : uiMeth.sp < 0.7 ? "#8fd97a" : "#ffb84d"),
+                        React.createElement("div", { style: { minHeight: 16, fontSize: 12, fontWeight: 700, color: cueCol, marginBottom: 5 } }, cueTxt || "Work the lure back in"),
+                        React.createElement("div", { style: { display: "flex", gap: 8, justifyContent: "center" } },
+                            React.createElement("button", { "data-testid": "retrieve", onPointerDown: (e) => { e.preventDefault(); if (e.currentTarget.setPointerCapture) {
+                                    try {
+                                        e.currentTarget.setPointerCapture(e.pointerId);
+                                    }
+                                    catch (er) { /* fine */ }
+                                } stateRef.current.reelHeld = true; }, onPointerUp: () => { stateRef.current.reelHeld = false; }, onPointerCancel: () => { stateRef.current.reelHeld = false; }, style: holdBtn }, "HOLD: retrieve"),
+                            React.createElement("button", { "data-testid": "twitch", onClick: () => { stateRef.current.twitchRequested = true; }, style: { ...holdBtn, border: "1px solid #ffb84d", background: "rgba(255,184,77,0.14)", color: "#ffb84d" } }, "Twitch")),
+                        React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } }, TOUCH_UI ? "Hold longer = faster. Let go to pause." : "Hold SPACE: longer = faster. X to twitch."))),
+                    m === "jig" && (React.createElement("div", null,
+                        React.createElement("div", { style: { fontSize: 11, opacity: 0.7, marginBottom: 3 } }, "Jig action"),
+                        bar(uiMeth.act, uiMeth.act < 0.3 ? "#6fd6e8" : uiMeth.act < 0.9 ? "#8fd97a" : "#ffb84d"),
+                        React.createElement("button", { "data-testid": "jig-tap", onPointerDown: (e) => { e.preventDefault(); stateRef.current.jigTapRequested = true; }, style: holdBtn }, "\u2B07\uFE0F TAP to jig"),
+                        React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } }, "About one tap a second keeps it alive. Tapping frantically does not."))),
+                    m === "troll" && (React.createElement("div", null,
+                        React.createElement("div", { style: { fontSize: 13, fontWeight: 700, marginBottom: 3 } },
+                            "\uD83C\uDF0A Trolling \u00B7 ",
+                            uiMeth.kt.toFixed(1),
+                            " kt"),
+                        React.createElement("div", { style: { minHeight: 16, fontSize: 12, fontWeight: 700, color: cueCol, marginBottom: 3 } }, cueTxt || (uiMeth.kt < 2 ? "Too slow: the lures are not working" : "Fish like different speeds: try 4 to 8 kt, faster for wahoo and tuna")))),
+                    React.createElement("button", { "data-testid": "reel-in", onClick: () => { stateRef.current.reelInRequested = true; }, style: small }, m === "troll" ? "Lines in" : "Reel in")));
+            })(),
             (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting") && uiQuest && (React.createElement("button", { "data-hint": "rack", onClick: () => setUiRackOpen((v) => !v), style: { marginTop: 7, fontSize: 11, padding: "4px 12px", borderRadius: 12, cursor: "pointer", border: `1px solid ${uiRackOpen ? "#7fe6a8" : "rgba(111,214,232,0.55)"}`, background: uiRackOpen ? "rgba(127,230,168,0.14)" : "rgba(111,214,232,0.08)", color: uiRackOpen ? "#7fe6a8" : "#8fd9e6", ...(hintOn("rack") && !uiRackOpen ? HINT_GLOW : {}) } },
                 "\uD83E\uDDF0 Rack",
                 TOUCH_UI ? "" : " (T)")),
             uiMode === "bite" && (uiFight && uiFight.stage === "strike" ? (React.createElement("div", null,
-                React.createElement("div", { style: { fontSize: 18, fontWeight: 700, color: "#ff5c5c", marginBottom: 6 } }, "STRIKE! Set the hook!"),
+                React.createElement("div", { style: { fontSize: 18, fontWeight: 700, color: "#ff5c5c", marginBottom: 6 } }, uiMeth.m === "troll" ? "FISH ON! Grab the rod!" : "STRIKE! Set the hook!"),
                 React.createElement("div", { style: { height: 8, background: "rgba(255,255,255,0.1)", borderRadius: 4, overflow: "hidden", marginBottom: 4 } },
                     React.createElement("div", { style: { height: "100%", width: `${Math.round((1 - uiFight.strike) * 100)}%`, background: uiFight.strike < 0.45 ? "#8fd97a" : uiFight.strike < 0.7 ? "#ffb84d" : "#ff5c5c" } })),
                 React.createElement("div", { style: { fontSize: 10, opacity: 0.55, marginBottom: 8 } }, "The sooner you answer, the cleaner the hookset"),
@@ -22812,6 +23456,14 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     chip = { text: "It's tensing up...", color: "#ffd36b" };
                 else if (f.shake)
                     chip = { text: "Head shake!", color: "#ffb84d" };
+                else if (f.nextDir)
+                    chip = { text: "It's about to bolt " + (f.nextDir > 0 ? "RIGHT ▶" : "◀ LEFT") + ": lean " + (f.nextDir > 0 ? "◀ left" : "right ▶"), color: "#ffd36b" };
+                else if (f.bolt && !f.align)
+                    chip = { text: "It's bolting " + (f.dir > 0 ? "RIGHT ▶" : "◀ LEFT") + "! Lean the other way", color: "#ffb84d" };
+                else if (f.align > 0.3)
+                    chip = { text: "Good: leaning on it, it's tiring", color: "#8fd97a" };
+                else if (f.align < -0.3)
+                    chip = { text: "Wrong way: it's taking line", color: "#ff8a5c" };
                 else if (f.tension >= 88)
                     chip = { text: "Too tight: ease off a touch", color: "#ffb84d" };
                 else if (f.fightT < 1.6 && f.quality === "clean")
@@ -22854,10 +23506,34 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     React.createElement("div", { style: { fontSize: 12, ...monoStyle, marginTop: 2 } },
                         f.lineOut.toFixed(1),
                         " ft to boat"),
-                    React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4, marginBottom: 8 } },
-                        f.blurb ? "This one " + f.blurb + ". " : "",
-                        TOUCH_UI ? "Hold the button to reel, let go to give line." : "Hold SPACE to reel, let go to give line."),
-                    React.createElement("button", { onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); stateRef.current.reelHeld = true; }, onPointerUp: () => { stateRef.current.reelHeld = false; }, onPointerCancel: () => { stateRef.current.reelHeld = false; }, style: { fontSize: 14, padding: "12px 28px", borderRadius: 6, cursor: "pointer", border: "1px solid #6fd6e8", background: "rgba(111,214,232,0.15)", color: "#6fd6e8", fontWeight: 700, touchAction: "none", userSelect: "none", ...(hintOn("reel") ? HINT_GLOW : {}) } }, "HOLD TO REEL")));
+                    f.landing ? (React.createElement("div", { style: { marginTop: 6 } },
+                        React.createElement("div", { style: { fontSize: 12, fontWeight: 700, color: "#8fd9e8", marginBottom: 6 } },
+                            "At the boat! ",
+                            f.landVerb,
+                            " when the marker is in the green (",
+                            f.landTries,
+                            " ",
+                            f.landTries === 1 ? "try" : "tries",
+                            " left)"),
+                        React.createElement("div", { "data-testid": "land-bar", style: { position: "relative", height: 26, borderRadius: 5, background: "rgba(255,255,255,0.12)", overflow: "hidden", marginBottom: 6 } },
+                            React.createElement("div", { style: { position: "absolute", top: 0, bottom: 0, left: `${(f.landC - f.landW / 2) * 100}%`, width: `${f.landW * 100}%`, background: "rgba(63,155,92,0.85)" } }),
+                            React.createElement("div", { style: { position: "absolute", top: 0, bottom: 0, left: `calc(${f.landPos * 100}% - 2px)`, width: 4, background: "#fff", boxShadow: "0 0 6px #fff" } })),
+                        React.createElement("div", { style: { height: 3, background: "rgba(255,255,255,0.1)", borderRadius: 2, overflow: "hidden", marginBottom: 8 } },
+                            React.createElement("div", { style: { height: "100%", width: `${f.landLeft * 100}%`, background: "#ffb84d" } })),
+                        React.createElement("button", { "data-testid": "land-btn", onPointerDown: (e) => { e.preventDefault(); stateRef.current.landTap = true; }, style: { fontSize: 16, padding: "13px 34px", borderRadius: 8, cursor: "pointer", border: "1px solid #7fe6a8", background: "rgba(40,110,70,0.95)", color: "#eafff2", fontWeight: 800, touchAction: "none", userSelect: "none", boxShadow: "0 3px 14px rgba(0,0,0,0.45)" } }, f.landVerb),
+                        !TOUCH_UI && React.createElement("div", { style: { fontSize: 10, opacity: 0.55, marginTop: 4 } }, "or press SPACE"))) : (React.createElement(React.Fragment, null,
+                        React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: 6, margin: "2px 0 6px", fontSize: 11 } },
+                            React.createElement("span", { style: { opacity: 0.6 } }, "FISH GOES"),
+                            React.createElement("span", { "data-testid": "fish-dir", style: { minWidth: 92, textAlign: "center", fontWeight: 800, color: f.nextDir ? "#ffd36b" : f.bolt ? "#ffb84d" : "rgba(234,243,245,0.7)" } },
+                                (f.nextDir || f.dir) === 0 ? "· · ·" : (f.nextDir || f.dir) < 0 ? "◀ ◀ LEFT" : "RIGHT ▶ ▶",
+                                f.nextDir ? " ?" : "")),
+                        React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginBottom: 6 } },
+                            f.blurb ? "This one " + f.blurb + ". " : "",
+                            TOUCH_UI ? "Hold REEL to reel. Hold a LEAN button the other way from the fish to tire it." : "Hold SPACE to reel. Hold A / D (or the arrows) to lean the other way from the fish."),
+                        React.createElement("div", { style: { display: "flex", gap: 8, justifyContent: "center", alignItems: "stretch" } },
+                            React.createElement("button", { "data-testid": "lean-left", onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); stateRef.current.leanIn = -1; }, onPointerUp: () => { stateRef.current.leanIn = 0; }, onPointerCancel: () => { stateRef.current.leanIn = 0; }, style: { fontSize: 13, padding: "12px 14px", borderRadius: 6, cursor: "pointer", border: "1px solid #ffd36b", background: "rgba(255,211,107,0.12)", color: "#ffd36b", fontWeight: 700, touchAction: "none", userSelect: "none" } }, "\u25C0 LEAN"),
+                            React.createElement("button", { "data-testid": "reel-btn", onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); stateRef.current.reelHeld = true; }, onPointerUp: () => { stateRef.current.reelHeld = false; }, onPointerCancel: () => { stateRef.current.reelHeld = false; }, style: { fontSize: 14, padding: "12px 20px", borderRadius: 6, cursor: "pointer", border: "1px solid #6fd6e8", background: "rgba(111,214,232,0.15)", color: "#6fd6e8", fontWeight: 700, touchAction: "none", userSelect: "none", ...(hintOn("reel") ? HINT_GLOW : {}) } }, "HOLD TO REEL"),
+                            React.createElement("button", { "data-testid": "lean-right", onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); stateRef.current.leanIn = 1; }, onPointerUp: () => { stateRef.current.leanIn = 0; }, onPointerCancel: () => { stateRef.current.leanIn = 0; }, style: { fontSize: 13, padding: "12px 14px", borderRadius: 6, cursor: "pointer", border: "1px solid #ffd36b", background: "rgba(255,211,107,0.12)", color: "#ffd36b", fontWeight: 700, touchAction: "none", userSelect: "none" } }, "LEAN \u25B6"))))));
             })(),
             uiMode === "result" && (uiResultSuccess && uiCatch ? (React.createElement("div", { style: { display: "flex", gap: 12, alignItems: "center", textAlign: "left" } },
                 React.createElement("div", { style: { width: 118, flexShrink: 0 } },
@@ -22926,6 +23602,12 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         React.createElement("div", { style: { display: "flex", justifyContent: "center", margin: "2px 0 10px" } },
                             React.createElement(FishPortrait, { name: sp.name, width: 260 })),
                         React.createElement("div", { style: { opacity: 0.85, marginBottom: 8 } }, sp.description),
+                        React.createElement("div", { style: { display: "flex", gap: 5, flexWrap: "wrap", alignItems: "center", marginBottom: 8 } },
+                            React.createElement("span", { style: { fontSize: 10, opacity: 0.55 } }, "Caught by:"),
+                            speciesMethodList(sp).map((x) => React.createElement("span", { key: x.id, style: { fontSize: 10, padding: "2px 8px", borderRadius: 10, border: "1px solid rgba(127,230,168,0.5)", color: "#b9f5d0", background: "rgba(127,230,168,0.1)" } },
+                                x.icon,
+                                " ",
+                                x.name))),
                         hasHabitat ? (React.createElement("div", { style: { marginBottom: 8 } },
                             React.createElement("div", { style: { ...labelStyle, fontSize: 9 } }, "Habitat"),
                             React.createElement("div", { style: { opacity: 0.85 } }, sp.habitat))) : (React.createElement("div", { style: { fontSize: 10, opacity: 0.4, marginBottom: 8 } },
