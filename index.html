@@ -10526,56 +10526,48 @@ function methodCue(sp, method, ctx) {
 // The fish picks a side to bolt towards (shown half a second ahead); leaning the rod the other way tires it faster, leaning with it lets it take line,
 // and ignoring a bolt costs load and line. Landing: a fish over LAND_FREE_LB is not just reeled aboard: it comes to the boat and has to be netted, gaffed or hauled.
 const STEER_TUNE = { warn: 0.55, boltT: 1.3, drain: 0.7, load: 8, giveLine: 3.5, ignoreLoad: 10, ignoreLine: 2.2, deadzone: 0.3 };
-const LAND_FREE_LB = 6, LAND_TRIES = 3, LAND_TIME = 8;
+const LAND_FREE_LB = 6, LAND_TRIES = 3, LAND_TIME = 10;
 function landingLabel(w) { return w < 25 ? { verb: "NET IT", tool: "net" } : w < 120 ? { verb: "GAFF IT", tool: "gaff" } : { verb: "HAUL IT", tool: "haul" }; }
 function landingStart(fs, rnd) {
     const sf = Math.max(0, Math.min(1, Math.log10(1 + fs.weight) / 2.8)); // 0 for a tiny fish, 1 for a marlin
     fs.landing = true;
     fs.landT = 0;
-    fs.landPos = 0;
-    fs.landDirn = 1;
-    fs.landW = Math.max(0.16, Math.min(0.46, 0.36 - 0.16 * sf + 0.12 * (1 - fs.fishStamina / 100)));
-    fs.landC = 0.25 + rnd() * 0.5;
-    fs.landSpeed = 1.15 + 0.7 * sf;
+    fs.landProg = 0;
+    fs.landIn = false;
     fs.landSf = sf;
+    fs.landR = Math.max(0.17, Math.min(0.4, 0.31 - 0.12 * sf + 0.1 * (1 - fs.fishStamina / 100))); // net radius, in arena heights
+    fs.landPh = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28];
+    fs.lfx = 0.5;
+    fs.lfy = 0.5;
     if (fs.landMiss === undefined)
         fs.landMiss = 0;
 }
-function landingStep(fs, tap, dt, rnd) {
+function landingStep(fs, net, dt, rnd) {
     fs.landT += dt;
-    fs.landPos += fs.landDirn * fs.landSpeed * dt;
-    if (fs.landPos >= 1) {
-        fs.landPos = 1;
-        fs.landDirn = -1;
-    }
-    else if (fs.landPos <= 0) {
-        fs.landPos = 0;
-        fs.landDirn = 1;
-    }
-    let hit = null;
-    if (tap)
-        hit = Math.abs(fs.landPos - fs.landC) <= fs.landW / 2;
-    else if (fs.landT >= LAND_TIME)
-        hit = false;
-    if (hit === null)
-        return null;
-    if (hit) {
+    const t = fs.landT, sp = 0.85 + 0.9 * fs.landSf + 0.35 * (fs.fishStamina / 100), P = fs.landPh;
+    fs.lfx = 0.5 + 0.36 * Math.sin(t * sp * 1.15 + P[0]) + 0.06 * Math.sin(t * sp * 2.9 + P[2]);
+    fs.lfy = 0.5 + 0.31 * Math.sin(t * sp * 0.85 + P[1]) + 0.07 * Math.sin(t * sp * 2.3 + P[0]);
+    const n = net || { x: 0.5, y: 0.5 }, dist = Math.hypot((n.x - fs.lfx) * 2, n.y - fs.lfy);
+    fs.landIn = dist <= fs.landR;
+    fs.landProg = Math.max(0, Math.min(1, fs.landProg + (fs.landIn ? dt / 1.5 : -dt * 0.45)));
+    if (fs.landProg >= 1) {
         fs.landing = false;
         fs.landOk = true;
         return "landed";
     }
+    if (fs.landT < LAND_TIME)
+        return null;
     fs.landMiss = (fs.landMiss || 0) + 1;
     fs.landing = false;
     if (fs.landMiss >= LAND_TRIES)
         return "lost";
-    // it thrashes, bolts back out from the boat, and the fight goes on a little
     fs.lineOut = 14 + rnd() * 6;
     fs.fishStamina = Math.max(fs.fishStamina, 30);
     fs.tension = 40;
     fs.running = true;
     fs.runTimer = 0.9;
     fs.lunged = true;
-    fs.runWarn = false;
+    fs.runWarn = false; // it slips the net and bolts back out
     return "miss";
 }
 function fightStart(fs, sp, quality, rnd) {
@@ -10697,7 +10689,8 @@ function fightTick(fs, sp, reeling, dt, g, tm, rnd) {
     let pullForce = basePull * (fs.running ? 2.1 * sp.runIntensityMult * st.runInt : 1);
     if (fs.jumping)
         pullForce *= 0.5; // airborne: the weight comes off the line
-    let target = reeling ? (35 + pullForce * 0.9) * tm : 8 * tm;
+    const rr = reeling ? Math.max(0.25, Math.min(1, fs.reelRate === undefined ? 1 : fs.reelRate)) : 0; // 1 = full turn (key, button, or a fast circle on the dial); slower circles reel less and load less
+    let target = 8 * tm + rr * ((35 + pullForce * 0.9) * tm - 8 * tm);
     if (fs.jumping && reeling)
         target += 24 * tm; // reeling into a leap loads the rod hard
     if (fs.shakeT > 0)
@@ -10713,9 +10706,9 @@ function fightTick(fs, sp, reeling, dt, g, tm, rnd) {
     fs.slip = 0;
     if (reeling) {
         if (fs.tension < 85)
-            fs.lineOut -= 10 * g.speed * (1 - fs.tension / 150) * dt;
+            fs.lineOut -= 10 * g.speed * (1 - fs.tension / 150) * dt * rr;
         else
-            fs.lineOut -= 1.5 * dt;
+            fs.lineOut -= 1.5 * dt * rr;
         if (fs.tension > FIGHT_TUNE.slipFrom) {
             fs.slip = (fs.tension - FIGHT_TUNE.slipFrom) / (100 - FIGHT_TUNE.slipFrom);
             fs.lineOut += (fs.tension - FIGHT_TUNE.slipFrom) * FIGHT_TUNE.slipRate * dt;
@@ -10732,7 +10725,7 @@ function fightTick(fs, sp, reeling, dt, g, tm, rnd) {
         fs.lineOut += T.ignoreLine * dt;
     fs.lineOut = Math.max(minLineOut, Math.min(60, fs.lineOut));
     if (reeling && fs.tension < 88)
-        fs.fishStamina -= 6 * sp.staminaDrainMult * g.drain * dt * (align > 0 ? 1 + T.drain * align : 1) * (fs.tension >= 25 ? 1 : FIGHT_TUNE.lowDrain + (1 - FIGHT_TUNE.lowDrain) * Math.max(0, (fs.tension - 8) / 17)); // light tackle still wears a fish down, just slower
+        fs.fishStamina -= 6 * sp.staminaDrainMult * g.drain * dt * (align > 0 ? 1 + T.drain * align : 1) * (0.4 + 0.6 * rr) * (fs.tension >= 25 ? 1 : FIGHT_TUNE.lowDrain + (1 - FIGHT_TUNE.lowDrain) * Math.max(0, (fs.tension - 8) / 17)); // light tackle still wears a fish down, just slower
     else if (!reeling) {
         fs.fishStamina = Math.min(100, fs.fishStamina + 3 * dt);
         if (fs.jumping)
@@ -11405,7 +11398,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
         hooksetRequested: false,
         reelHeld: false,
         leanIn: 0, // -1 / 0 / 1: the on-screen LEAN buttons (screen left / right)
-        landTap: false, // the NET / GAFF / HAUL button
+        netPos: { x: 0.5, y: 0.5 }, // where the net is in the landing arena (0..1)
+        dialRate: 0, dialT: 0, // the reel dial: how fast the thumb is circling (0..1) and when it last moved
         gearToggleRequested: false,
         anchorToggleRequested: false,
         dockToggleRequested: false,
@@ -17633,6 +17627,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
             fishingState.hookPos.set(boatPos.x - fx * back, -1.3, boatPos.z - fz * back);
             fishingState.hookDropPoint.set(boatPos.x, 0, boatPos.z);
         }
+        function dialRateNow() { const r = stateRef.current; return performance.now() - r.dialT < 260 ? r.dialRate : 0; } // circling stops = reeling stops
+        function reelNow(keysNow) { const kb = !!keysNow[" "] || stateRef.current.reelHeld, dr = dialRateNow(); return { rate: kb ? 1 : dr, on: kb || dr > 0.12, kb }; }
         function methodReelIn(msg) {
             const fs = fishingState;
             if (fs.mode === "bite" || fs.mode === "fighting")
@@ -17648,9 +17644,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
             fs.cue = "";
         }
         function castTick(dt, keysNow, justPressed) {
-            const fs = fishingState, reeling = !!keysNow[" "] || stateRef.current.reelHeld;
+            const fs = fishingState, rn = reelNow(keysNow), reeling = rn.on;
             fs.retHold = reeling ? Math.min(1, fs.retHold + dt / 2.2) : Math.max(0, fs.retHold - dt * 3.5);
-            const target = reeling ? 0.12 + 0.88 * fs.retHold : 0;
+            const target = !reeling ? 0 : rn.kb ? 0.12 + 0.88 * fs.retHold : 0.1 + 0.9 * rn.rate; // a key or button ramps up; the dial IS the speed
             fs.retSpeed += (target - fs.retSpeed) * Math.min(1, dt * 6);
             fs.act = Math.max(0, fs.act - dt * 1.1);
             const o = castOrigin();
@@ -19837,7 +19833,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 fs.hooksetTimer += dt;
                 const strikeIntensity = Math.max(0, 1 - fs.hooksetTimer / 0.3); // decays over the first 0.3s
                 const strike = -0.6 * strikeIntensity; // sharp yank right at the moment of hookset
-                const reeling = !!keysNow[" "] || stateRef.current.reelHeld;
+                const reeling = reelNow(keysNow).on;
                 const pumpSpeed = reeling ? 3.2 : 0.6;
                 const pumpAmp = reeling ? 0.22 : 0.05;
                 const pump = Math.max(0, Math.sin(t * pumpSpeed)) * pumpAmp;
@@ -21105,7 +21101,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 }
                 if (fs.mode === "fighting") {
                     const sp = fs.species, st = fightStyle(sp), hf = fs.hookedFish;
-                    const reeling = !!keysNow[" "] || stateRef.current.reelHeld;
+                    const rnFight = reelNow(keysNow), reeling = rnFight.on;
+                    fs.reelRate = rnFight.rate;
                     { // which way is "left" on screen for this fight: the fish's side vector against the camera's right
                         const awayV = new THREE.Vector3().subVectors(hf ? hf.hookStart : fs.hookDropPoint, fs.hookDropPoint);
                         awayV.y = 0;
@@ -21133,12 +21130,11 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         outcome = null;
                         landingStart(fs, Math.random);
                         fxPlay("warn");
-                        marineShowToast("At the boat! " + landingLabel(fs.weight).verb.toLowerCase() + " when the marker is in the green", "#8fd9e8", 2.5);
+                        stateRef.current.netPos = { x: 0.5, y: 0.5 };
+                        marineShowToast("At the boat! Keep the net over the fish", "#8fd9e8", 2.5);
                     }
                     if (fs.landing) {
-                        const tap = stateRef.current.landTap || justPressed(" ");
-                        stateRef.current.landTap = false;
-                        const lr = landingStep(fs, tap, dt, Math.random);
+                        const lr = landingStep(fs, stateRef.current.netPos, dt, Math.random);
                         if (lr === "landed")
                             outcome = "landed";
                         else if (lr === "lost") {
@@ -21435,7 +21431,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 }
                 fightUiT -= dt;
                 if ((fs.mode === "bite" || fs.mode === "fighting") && fightUiT <= 0) {
-                    fightUiT = fs.landing ? 0.03 : 0.09;
+                    fightUiT = fs.landing ? 0.033 : 0.09;
                     const stk = fs.mode === "bite" && fs.hookedFish ? Math.min(1, fs.strikeT / Math.max(0.1, fs.hookedFish.species.biteWindow * gearNow.window * HOOKSET_EASE)) : 0;
                     const fsp = fs.mode === "fighting" ? fs.species : null;
                     setUiFight({
@@ -21444,7 +21440,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         shake: fs.shakeT > 0, slip: fs.slip > 0.02, warn: fs.warn, red: Math.min(1, fs.redTimer / FIGHT_TUNE.grace), quality: fs.hookQuality, fightT: fs.fightT,
                         kind: fsp ? fightStyle(fsp).kind : "", blurb: fsp ? fightStyle(fsp).blurb : "",
                         dir: (fs.fishDir || 0) * (fs.screenSign || 1), nextDir: fs.turnWarn ? (fs.nextDir || 0) * (fs.screenSign || 1) : 0, bolt: fs.bolt > 0, align: fs.align || 0,
-                        landing: !!fs.landing, landPos: fs.landPos || 0, landC: fs.landC || 0.5, landW: fs.landW || 0.3, landTries: LAND_TRIES - (fs.landMiss || 0), landVerb: fsp ? landingLabel(fs.weight).verb : "NET IT", landLeft: Math.max(0, 1 - (fs.landT || 0) / LAND_TIME),
+                        landing: !!fs.landing, lfx: fs.lfx || 0.5, lfy: fs.lfy || 0.5, landR: fs.landR || 0.3, landProg: fs.landProg || 0, landIn: !!fs.landIn, landTries: LAND_TRIES - (fs.landMiss || 0), landVerb: fsp ? landingLabel(fs.weight).tool : "net", landLeft: Math.max(0, 1 - (fs.landT || 0) / LAND_TIME),
                     });
                 }
                 if (fs.anchored !== prevAnchored) {
@@ -22711,7 +22707,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
         uiShowDebug && (React.createElement("div", { style: { position: "absolute", bottom: 0, left: 0, right: 0, padding: "4px 10px", background: "rgba(0,0,0,0.75)", fontSize: 9, fontFamily: "monospace", color: "#8fd97a", zIndex: 999, wordBreak: "break-all" } },
             "DEBUG: ",
             uiSceneDebug || "waiting for first frame...")),
-        (uiWalkMode || uiAshoreMode) && (React.createElement("div", { ref: joyBaseRef, onPointerDown: handleJoyPointerDown, onPointerMove: handleJoyPointerMove, onPointerUp: handleJoyPointerUp, onPointerCancel: handleJoyPointerUp, style: {
+        (uiWalkMode || uiAshoreMode) && uiMode !== "bite" && uiMode !== "fighting" && ( // (no walking with a fish on, and the fight dial sits where the stick is)
+        React.createElement("div", { ref: joyBaseRef, onPointerDown: handleJoyPointerDown, onPointerMove: handleJoyPointerMove, onPointerUp: handleJoyPointerUp, onPointerCancel: handleJoyPointerUp, style: {
                 position: "absolute", bottom: "max(26px, calc(env(safe-area-inset-bottom, 0px) + 14px))", left: "max(26px, calc(env(safe-area-inset-left, 0px) + 14px))", width: 130, height: 130, borderRadius: "50%",
                 background: "radial-gradient(circle, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.12) 100%)", border: "1.5px solid rgba(255,255,255,0.3)", boxShadow: "0 2px 14px rgba(0,0,0,0.35)",
                 touchAction: "none", zIndex: 50,
@@ -23407,19 +23404,17 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         bar(uiMeth.sp, uiMeth.sp < 0.3 ? "#6fd6e8" : uiMeth.sp < 0.7 ? "#8fd97a" : "#ffb84d"),
                         React.createElement("div", { style: { minHeight: 16, fontSize: 12, fontWeight: 700, color: cueCol, marginBottom: 5 } }, cueTxt || "Work the lure back in"),
                         React.createElement("div", { style: { display: "flex", gap: 8, justifyContent: "center" } },
-                            React.createElement("button", { "data-testid": "retrieve", onPointerDown: (e) => { e.preventDefault(); if (e.currentTarget.setPointerCapture) {
-                                    try {
-                                        e.currentTarget.setPointerCapture(e.pointerId);
-                                    }
-                                    catch (er) { /* fine */ }
-                                } stateRef.current.reelHeld = true; }, onPointerUp: () => { stateRef.current.reelHeld = false; }, onPointerCancel: () => { stateRef.current.reelHeld = false; }, style: holdBtn }, "HOLD: retrieve"),
+                            React.createElement(ReelDial, { sref: stateRef, size: 92, color: "#8fd97a", label: React.createElement(React.Fragment, null,
+                                    "CIRCLE",
+                                    React.createElement("br", null),
+                                    "TO RETRIEVE"), testid: "retrieve" }),
                             React.createElement("button", { "data-testid": "twitch", onClick: () => { stateRef.current.twitchRequested = true; }, style: { ...holdBtn, border: "1px solid #ffb84d", background: "rgba(255,184,77,0.14)", color: "#ffb84d" } }, "Twitch")),
-                        React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } }, TOUCH_UI ? "Hold longer = faster. Let go to pause." : "Hold SPACE: longer = faster. X to twitch."))),
+                        React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } }, TOUCH_UI ? "Circle faster = quicker retrieve. Stop to pause. Tap Twitch to dart it." : "Circle the dial (or hold SPACE). X to twitch."))),
                     m === "jig" && (React.createElement("div", null,
                         React.createElement("div", { style: { fontSize: 11, opacity: 0.7, marginBottom: 3 } }, "Jig action"),
                         bar(uiMeth.act, uiMeth.act < 0.3 ? "#6fd6e8" : uiMeth.act < 0.9 ? "#8fd97a" : "#ffb84d"),
-                        React.createElement("button", { "data-testid": "jig-tap", onPointerDown: (e) => { e.preventDefault(); stateRef.current.jigTapRequested = true; }, style: holdBtn }, "\u2B07\uFE0F TAP to jig"),
-                        React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } }, "About one tap a second keeps it alive. Tapping frantically does not."))),
+                        React.createElement(StrokePad, { testid: "jig-tap", label: "JIG: flick up, let it fall", onStroke: () => { stateRef.current.jigTapRequested = true; } }),
+                        React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } }, "About one stroke a second keeps it alive. Frantic flicking does not."))),
                     m === "troll" && (React.createElement("div", null,
                         React.createElement("div", { style: { fontSize: 13, fontWeight: 700, marginBottom: 3 } },
                             "\uD83C\uDF0A Trolling \u00B7 ",
@@ -23436,7 +23431,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 React.createElement("div", { style: { height: 8, background: "rgba(255,255,255,0.1)", borderRadius: 4, overflow: "hidden", marginBottom: 4 } },
                     React.createElement("div", { style: { height: "100%", width: `${Math.round((1 - uiFight.strike) * 100)}%`, background: uiFight.strike < 0.45 ? "#8fd97a" : uiFight.strike < 0.7 ? "#ffb84d" : "#ff5c5c" } })),
                 React.createElement("div", { style: { fontSize: 10, opacity: 0.55, marginBottom: 8 } }, "The sooner you answer, the cleaner the hookset"),
-                React.createElement("button", { onClick: () => { stateRef.current.hooksetRequested = true; }, style: { fontSize: 14, padding: "8px 20px", borderRadius: 6, cursor: "pointer", border: "1px solid #ff5c5c", background: "rgba(255,92,92,0.2)", color: "#ff5c5c", fontWeight: 700, ...(hintOn("strike") ? { animation: "hintGlow 0.9s ease-in-out infinite" } : {}) } }, "SET HOOK!"))) : (React.createElement("div", null,
+                React.createElement("div", { style: hintOn("strike") ? { animation: "hintGlow 0.9s ease-in-out infinite", borderRadius: 12 } : undefined },
+                    React.createElement(StrokePad, { testid: "hook-pad", color: "#ff5c5c", label: "FLICK UP TO SET THE HOOK", hint: TOUCH_UI ? "" : "or press SPACE", onStroke: () => { stateRef.current.hooksetRequested = true; } })))) : (React.createElement("div", null,
                 React.createElement("div", { style: { fontSize: 15, fontWeight: 700, color: "#ffb84d", marginBottom: 4 } }, uiFight && uiFight.tug ? "Tug!" : "Something is nibbling..."),
                 React.createElement("div", { style: { fontSize: 11, opacity: 0.65, marginBottom: 8 } }, "Wait for the hard strike. Striking now spooks it."),
                 React.createElement("button", { onClick: () => { stateRef.current.hooksetRequested = true; }, style: { fontSize: 12, padding: "6px 16px", borderRadius: 6, cursor: "pointer", border: "1px solid rgba(255,184,77,0.4)", background: "rgba(255,184,77,0.06)", color: "rgba(255,184,77,0.7)", fontWeight: 600 } }, "Set hook")))),
@@ -23507,33 +23503,28 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         f.lineOut.toFixed(1),
                         " ft to boat"),
                     f.landing ? (React.createElement("div", { style: { marginTop: 6 } },
-                        React.createElement("div", { style: { fontSize: 12, fontWeight: 700, color: "#8fd9e8", marginBottom: 6 } },
-                            "At the boat! ",
+                        React.createElement("div", { style: { fontSize: 12, fontWeight: 700, color: "#8fd9e8", marginBottom: 5 } },
+                            "At the boat! Drag the ",
                             f.landVerb,
-                            " when the marker is in the green (",
+                            " over the fish and hold it there (",
                             f.landTries,
                             " ",
                             f.landTries === 1 ? "try" : "tries",
                             " left)"),
-                        React.createElement("div", { "data-testid": "land-bar", style: { position: "relative", height: 26, borderRadius: 5, background: "rgba(255,255,255,0.12)", overflow: "hidden", marginBottom: 6 } },
-                            React.createElement("div", { style: { position: "absolute", top: 0, bottom: 0, left: `${(f.landC - f.landW / 2) * 100}%`, width: `${f.landW * 100}%`, background: "rgba(63,155,92,0.85)" } }),
-                            React.createElement("div", { style: { position: "absolute", top: 0, bottom: 0, left: `calc(${f.landPos * 100}% - 2px)`, width: 4, background: "#fff", boxShadow: "0 0 6px #fff" } })),
-                        React.createElement("div", { style: { height: 3, background: "rgba(255,255,255,0.1)", borderRadius: 2, overflow: "hidden", marginBottom: 8 } },
-                            React.createElement("div", { style: { height: "100%", width: `${f.landLeft * 100}%`, background: "#ffb84d" } })),
-                        React.createElement("button", { "data-testid": "land-btn", onPointerDown: (e) => { e.preventDefault(); stateRef.current.landTap = true; }, style: { fontSize: 16, padding: "13px 34px", borderRadius: 8, cursor: "pointer", border: "1px solid #7fe6a8", background: "rgba(40,110,70,0.95)", color: "#eafff2", fontWeight: 800, touchAction: "none", userSelect: "none", boxShadow: "0 3px 14px rgba(0,0,0,0.45)" } }, f.landVerb),
-                        !TOUCH_UI && React.createElement("div", { style: { fontSize: 10, opacity: 0.55, marginTop: 4 } }, "or press SPACE"))) : (React.createElement(React.Fragment, null,
-                        React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: 6, margin: "2px 0 6px", fontSize: 11 } },
+                        React.createElement(NetArena, { sref: stateRef, f: f }),
+                        React.createElement("div", { style: { height: 3, background: "rgba(255,255,255,0.1)", borderRadius: 2, overflow: "hidden", marginTop: 5 } },
+                            React.createElement("div", { style: { height: "100%", width: `${f.landLeft * 100}%`, background: "#ffb84d" } })))) : (React.createElement(React.Fragment, null,
+                        React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: 6, margin: "2px 0 4px", fontSize: 11 } },
                             React.createElement("span", { style: { opacity: 0.6 } }, "FISH GOES"),
                             React.createElement("span", { "data-testid": "fish-dir", style: { minWidth: 92, textAlign: "center", fontWeight: 800, color: f.nextDir ? "#ffd36b" : f.bolt ? "#ffb84d" : "rgba(234,243,245,0.7)" } },
                                 (f.nextDir || f.dir) === 0 ? "· · ·" : (f.nextDir || f.dir) < 0 ? "◀ ◀ LEFT" : "RIGHT ▶ ▶",
                                 f.nextDir ? " ?" : "")),
-                        React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginBottom: 6 } },
-                            f.blurb ? "This one " + f.blurb + ". " : "",
-                            TOUCH_UI ? "Hold REEL to reel. Hold a LEAN button the other way from the fish to tire it." : "Hold SPACE to reel. Hold A / D (or the arrows) to lean the other way from the fish."),
-                        React.createElement("div", { style: { display: "flex", gap: 8, justifyContent: "center", alignItems: "stretch" } },
-                            React.createElement("button", { "data-testid": "lean-left", onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); stateRef.current.leanIn = -1; }, onPointerUp: () => { stateRef.current.leanIn = 0; }, onPointerCancel: () => { stateRef.current.leanIn = 0; }, style: { fontSize: 13, padding: "12px 14px", borderRadius: 6, cursor: "pointer", border: "1px solid #ffd36b", background: "rgba(255,211,107,0.12)", color: "#ffd36b", fontWeight: 700, touchAction: "none", userSelect: "none" } }, "\u25C0 LEAN"),
-                            React.createElement("button", { "data-testid": "reel-btn", onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); stateRef.current.reelHeld = true; }, onPointerUp: () => { stateRef.current.reelHeld = false; }, onPointerCancel: () => { stateRef.current.reelHeld = false; }, style: { fontSize: 14, padding: "12px 20px", borderRadius: 6, cursor: "pointer", border: "1px solid #6fd6e8", background: "rgba(111,214,232,0.15)", color: "#6fd6e8", fontWeight: 700, touchAction: "none", userSelect: "none", ...(hintOn("reel") ? HINT_GLOW : {}) } }, "HOLD TO REEL"),
-                            React.createElement("button", { "data-testid": "lean-right", onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); stateRef.current.leanIn = 1; }, onPointerUp: () => { stateRef.current.leanIn = 0; }, onPointerCancel: () => { stateRef.current.leanIn = 0; }, style: { fontSize: 13, padding: "12px 14px", borderRadius: 6, cursor: "pointer", border: "1px solid #ffd36b", background: "rgba(255,211,107,0.12)", color: "#ffd36b", fontWeight: 700, touchAction: "none", userSelect: "none" } }, "LEAN \u25B6"))))));
+                        React.createElement("div", { style: { display: "flex", gap: 14, alignItems: "center", justifyContent: "center" } },
+                            React.createElement(ReelDial, { sref: stateRef, size: 104, color: "#6fd6e8" }),
+                            React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6, alignItems: "center" } },
+                                React.createElement("div", { style: { fontSize: 10, opacity: 0.65, fontWeight: 700 } }, "LEAN AGAINST THE FISH"),
+                                React.createElement(LeanSlider, { sref: stateRef, width: 150 }),
+                                React.createElement("div", { style: { fontSize: 10, opacity: 0.5, maxWidth: 170, lineHeight: 1.3 } }, TOUCH_UI ? "Circle the dial to reel. Faster = quicker, stop to let it run. Drag the slider away from where the fish is going." : "Circle the dial (or hold SPACE) to reel. Drag the slider (or A / D) away from the fish.")))))));
             })(),
             uiMode === "result" && (uiResultSuccess && uiCatch ? (React.createElement("div", { style: { display: "flex", gap: 12, alignItems: "center", textAlign: "left" } },
                 React.createElement("div", { style: { width: 118, flexShrink: 0 } },
@@ -23983,6 +23974,126 @@ function flatNecklace(kind, cx, topY, w, color, color2) {
         pts.push(React.createElement("circle", { key: i, cx: x, cy: y, r: kind === "pearls" ? 3.2 : 3.4, fill: c, stroke: "#00000022", strokeWidth: "0.6" }));
     }
     return React.createElement("g", null, pts);
+}
+// ---------- Gesture controls (no button tapping): a reel dial you circle, a lean slider you drag, a stroke pad for jigging, a net arena you drag ----------
+function ReelDial({ sref, size, color, label, testid }) {
+    const knob = React.useRef(null), st = React.useRef({ id: null, ang: 0, t: 0, w: 0, rot: 0 });
+    const angOf = (e) => { const r = e.currentTarget.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)); };
+    const down = (e) => { e.preventDefault(); try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    catch (er) { /* fine */ } const s = st.current; s.id = e.pointerId; s.ang = angOf(e); s.t = e.timeStamp; s.w = 0; };
+    const move = (e) => {
+        const s = st.current;
+        if (s.id !== e.pointerId)
+            return;
+        e.preventDefault();
+        const a = angOf(e), now = e.timeStamp;
+        let d = a - s.ang;
+        if (d > Math.PI)
+            d -= 2 * Math.PI;
+        if (d < -Math.PI)
+            d += 2 * Math.PI;
+        const dt = Math.max(0.008, (now - s.t) / 1000);
+        s.ang = a;
+        s.t = now;
+        s.rot += d;
+        s.w = s.w * 0.55 + Math.abs(d) / (2 * Math.PI) / dt * 0.45; // revolutions per second, smoothed
+        sref.current.dialRate = Math.max(0, Math.min(1, s.w / 1.2));
+        sref.current.dialT = performance.now(); // 1.2 turns a second is a full-speed reel
+        if (knob.current)
+            knob.current.style.transform = "rotate(" + s.rot + "rad)";
+    };
+    const up = (e) => { const s = st.current; if (s.id === e.pointerId) {
+        s.id = null;
+        sref.current.dialRate = 0;
+    } };
+    return (React.createElement("div", { "data-testid": testid || "reel-dial", onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, style: { width: size, height: size, borderRadius: "50%", border: "2px solid " + color, background: "radial-gradient(circle, rgba(111,214,232,0.14), rgba(111,214,232,0.03))", position: "relative", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", flexShrink: 0, cursor: "grab" } },
+        React.createElement("div", { ref: knob, style: { position: "absolute", inset: 0 } },
+            React.createElement("div", { style: { position: "absolute", left: "50%", top: 5, width: 22, height: 22, marginLeft: -11, borderRadius: "50%", background: color, boxShadow: "0 0 8px " + color } })),
+        React.createElement("div", { style: { position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: 11, fontWeight: 800, lineHeight: 1.2, color, pointerEvents: "none" } }, label || React.createElement(React.Fragment, null,
+            "CIRCLE",
+            React.createElement("br", null),
+            "TO REEL"))));
+}
+function LeanSlider({ sref, width, testid }) {
+    const knob = React.useRef(null), st = React.useRef({ id: null });
+    const setV = (e) => { const r = e.currentTarget.getBoundingClientRect(); const v = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2.2)); sref.current.leanIn = Math.abs(v) < 0.08 ? 0 : v; if (knob.current)
+        knob.current.style.left = (50 + v * 45) + "%"; };
+    const down = (e) => { e.preventDefault(); try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    catch (er) { /* fine */ } st.current.id = e.pointerId; setV(e); };
+    const move = (e) => { if (st.current.id === e.pointerId) {
+        e.preventDefault();
+        setV(e);
+    } };
+    const up = (e) => { if (st.current.id === e.pointerId) {
+        st.current.id = null;
+        sref.current.leanIn = 0;
+        if (knob.current)
+            knob.current.style.left = "50%";
+    } };
+    return (React.createElement("div", { "data-testid": testid || "lean-slider", onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, style: { position: "relative", width: width || 170, height: 40, borderRadius: 20, border: "1px solid #ffd36b", background: "linear-gradient(90deg, rgba(255,211,107,0.18), rgba(255,211,107,0.04) 50%, rgba(255,211,107,0.18))", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", cursor: "ew-resize" } },
+        React.createElement("div", { style: { position: "absolute", left: "50%", top: 8, bottom: 8, width: 1, background: "rgba(255,211,107,0.4)" } }),
+        React.createElement("div", { ref: knob, style: { position: "absolute", left: "50%", top: 4, width: 32, height: 32, marginLeft: -16, borderRadius: "50%", background: "#ffd36b", boxShadow: "0 0 8px #ffd36b", color: "#3a2f10", fontWeight: 900, fontSize: 12, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" } }, "\u25C0\u25B6")));
+}
+function StrokePad({ onStroke, label, hint, testid, color }) {
+    const st = React.useRef({ id: null, y0: 0, minY: 0, armed: true });
+    const down = (e) => { e.preventDefault(); try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    catch (er) { /* fine */ } const s = st.current; s.id = e.pointerId; s.y0 = e.clientY; s.minY = e.clientY; s.armed = true; };
+    const move = (e) => {
+        const s = st.current;
+        if (s.id !== e.pointerId)
+            return;
+        e.preventDefault();
+        if (s.armed) {
+            if (s.y0 - e.clientY > 34) {
+                s.armed = false;
+                s.minY = e.clientY;
+                onStroke();
+            }
+        }
+        else {
+            if (e.clientY < s.minY)
+                s.minY = e.clientY;
+            if (e.clientY - s.minY > 26) {
+                s.armed = true;
+                s.y0 = e.clientY;
+            }
+        }
+    };
+    const up = (e) => { if (st.current.id === e.pointerId)
+        st.current.id = null; };
+    const c = color || "#ffb84d";
+    return (React.createElement("div", { "data-testid": testid || "stroke-pad", onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, style: { height: 92, borderRadius: 12, border: "2px dashed " + c, background: "linear-gradient(0deg, rgba(255,184,77,0.04), rgba(255,184,77,0.16))", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, touchAction: "none", userSelect: "none", WebkitUserSelect: "none", color: c, fontWeight: 800, cursor: "ns-resize" } },
+        React.createElement("div", { style: { fontSize: 22, lineHeight: 1 } }, "\u2B06"),
+        React.createElement("div", { style: { fontSize: 13 } }, label),
+        hint && React.createElement("div", { style: { fontSize: 10, opacity: 0.65, fontWeight: 600 } }, hint)));
+}
+function NetArena({ sref, f }) {
+    const net = React.useRef(null);
+    const set = (e) => { const r = e.currentTarget.getBoundingClientRect(); const x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)); sref.current.netPos = { x, y }; if (net.current) {
+        net.current.style.left = (x * 100) + "%";
+        net.current.style.top = (y * 100) + "%";
+    } };
+    const down = (e) => { e.preventDefault(); try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    catch (er) { /* fine */ } set(e); };
+    const move = (e) => { if (e.buttons || e.pointerType === "touch") {
+        e.preventDefault();
+        set(e);
+    } };
+    const rPct = f.landR * 100; // the net's radius as a percentage of the arena HEIGHT
+    const np = sref.current.netPos || { x: 0.5, y: 0.5 };
+    return (React.createElement("div", { "data-testid": "net-arena", onPointerDown: down, onPointerMove: move, style: { position: "relative", height: 150, borderRadius: 10, overflow: "hidden", background: "radial-gradient(ellipse at 50% 40%, #2f8aa0, #124a63)", border: "1px solid rgba(255,255,255,0.25)", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", cursor: "crosshair" } },
+        React.createElement("div", { style: { position: "absolute", left: (f.lfx * 100) + "%", top: (f.lfy * 100) + "%", transform: "translate(-50%,-50%)", fontSize: 28, filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.5))", pointerEvents: "none" } }, "\uD83D\uDC1F"),
+        React.createElement("div", { ref: net, style: { position: "absolute", left: (np.x * 100) + "%", top: (np.y * 100) + "%", aspectRatio: "1 / 1", height: (rPct * 2) + "%", transform: "translate(-50%,-50%)", borderRadius: "50%", border: "3px solid " + (f.landIn ? "#8fd97a" : "#ffffff"), background: f.landIn ? "rgba(143,217,122,0.28)" : "rgba(255,255,255,0.1)", boxShadow: f.landIn ? "0 0 14px #8fd97a" : "none", pointerEvents: "none" } }),
+        React.createElement("div", { style: { position: "absolute", left: 6, right: 6, bottom: 5, height: 6, borderRadius: 3, background: "rgba(0,0,0,0.35)", pointerEvents: "none" } },
+            React.createElement("div", { style: { height: "100%", width: (f.landProg * 100) + "%", borderRadius: 3, background: "#8fd97a" } }))));
 }
 function CharacterPreview({ look, gear, height }) {
     const [pid] = useState(() => "cp" + ++portraitUid);
