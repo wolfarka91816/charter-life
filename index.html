@@ -49,8 +49,8 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.50", // shown on the title screen and badges (bump it when a batch of changes ships)
-    build: "1 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
+    version: "0.51", // shown on the title screen and badges (bump it when a batch of changes ships)
+    build: "2 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
 };
@@ -12141,6 +12141,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
             { name: "Main Street", w: 3.4, lamps: 17, pts: [[210, 0], [175, 0], [140, 0], [110, 0], [84, 0], [62, 0], [44, 0], [30, 0], [20, 0.5], [18.5, 6], [17.5, 11], [15.5, 15.5], [12, 18.9], [8.8, 20.2]] }, // runs down the east lowland and straight onto the stone causeway to the pier
             { name: "3rd Street", w: 3.0, pts: [[20, 0.5], [13, 1.5], [8, 4], [4.5, 8.5], [2.4, 13.1], [1.2, 14.0], [-0.3, 14.7], [-1.9, 15.9], [-3.4, 17.4]] }, // the old way over the hill to the marina plaza, the houses and the store (one road: it used to be two strips of different widths meeting at a sharp corner)
             { name: "Beach Lane", w: 2.6, lamps: 22, pts: [[16, 1.0], [15.4, -6], [14, -14], [10, -22], [2, -30], [-8, -36], [-20, -40]] }, // north from Harbor Road across the new north shore
+            { name: "Marina Drive", w: 3.4, lamps: 3, pts: [[58, 0], [58, 8], [58, 16]] }, // off Main Street, down into the marina lot
+            { name: "Front Street", w: 3.0, lamps: 7, pts: [[46, 21], [40, 21], [30, 21], [21, 20.9], [15, 20.2], [12, 18.9]] }, // the shore road: from the lot back to the pier causeway, so the road makes a loop instead of ending at the dock
             { name: "2nd Street", w: 3.0, lamps: 40, pts: [[90, 26], [90, -20], [90, -62], [90, -108]] }, // the town grid: streets run north and south off Main Street, avenues run east and west (blocks 60 by 44 ft)
             { name: "1st Street", w: 3.0, lamps: 40, pts: [[150, 26], [150, -20], [150, -62], [150, -108]] },
             { name: "6th Avenue", w: 3.0, lamps: 40, pts: [[86, -44], [150, -44], [208, -44]] },
@@ -12172,6 +12174,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
         [[12.5, Math.PI], [-12.5, 0], [-31.5, Math.PI], [-56.5, 0], [-75.5, Math.PI], [-100.5, 0]].forEach(([lz, lr]) => [101, 120, 139, 161, 180, 199].forEach((lx) => {
             if (lx > 150 && (lz === -12.5 || lz === -31.5))
                 return; // (the park)
+            if (lz === -100.5 && lx === 180)
+                return; // (the silo house)
             HOUSE_SPOTS.push({ x: lx, z: lz, rot: lr });
         }));
         const ROAD_PALMS = [[56, -5.2], [60, 5.5], [72, -5.5], [80, 5.2], [92, -5.4], [100, 5.6], [-3.5, 13.5], [8.5, 15.5]]; // palms planted along the road
@@ -12252,6 +12256,10 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 return false; // Horseshoe Beach: the overlook deck and the Shrimp Boat
             if (x > 152 - r && x < 206 + r && z > -42 - r && z < -2 + r)
                 return false; // Library Park
+            if (x > 44 - r && x < 72 + r && z > 13 - r && z < 39 + r)
+                return false; // the marina lot
+            if (x > 172 - r && x < 188 + r && z > -108 - r && z < -92 + r)
+                return false; // the silo house
             for (let i = 0; i < FIXED_PROPS.length; i++)
                 if (Math.hypot(x - FIXED_PROPS[i][0], z - FIXED_PROPS[i][1]) < FIXED_PROPS[i][2] + r + 0.3)
                     return false;
@@ -14666,6 +14674,146 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 buildRibbon(rd.pts, 0.16, 0.17, roadLineMat, 0.8, [3, 3]);
         });
         TOWN.paths.forEach((pa) => buildRibbon(pa.pts, 1.1, 0.10, pathMat, 0.6)); // the paths from each porch to the road
+        // ---------- The silo house and golf carts (v0.51) ----------
+        {
+            const KX = keyCenter.x, KZ = keyCenter.z, M = (c, e) => homeMat(c, e);
+            const place = (g, x, z, rot) => { const gh = townGroundH(x, z); if (gh === null)
+                return null; g.position.set(KX + x, gh, KZ + z); if (rot)
+                g.rotation.y = rot; scene.add(g); return gh; };
+            const addBox = (g, w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new BoatRBox(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
+            // the silo house: three round corrugated grain silos on a raised deck, a stair up the front
+            {
+                const g = new THREE.Group(), tin = M(0xa9afb4), tinDark = M(0x8d949a), wood = M(0x8a6a44), post = M(0xe9e2cf), win = M(0x23323d), roofM = M(0x7d4a38), RAISE = 3.2;
+                addBox(g, 11, 0.3, 10.5, wood, 0, RAISE, 0);
+                for (let ix = -1; ix <= 1; ix += 2)
+                    for (let iz = -1; iz <= 1; iz += 2) {
+                        const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, RAISE, 8), post);
+                        pil.position.set(ix * 5, RAISE / 2, iz * 4.8);
+                        g.add(pil);
+                    }
+                [-3.9, 0, 3.9].forEach((pz) => { const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, RAISE, 8), post); pil.position.set(0, RAISE / 2, pz); g.add(pil); });
+                [[-2.6, 0.2, 2.4, 7.0], [2.6, 0.2, 2.4, 7.0], [0, -2.6, 2.4, 8.6]].forEach(([sx, sz, r, h], i) => {
+                    const sil = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 28, 1, false), i === 2 ? tinDark : tin);
+                    sil.position.set(sx, RAISE + 0.15 + h / 2, sz);
+                    g.add(sil);
+                    for (let k = 1; k < 9; k++) {
+                        const rib = new THREE.Mesh(new THREE.TorusGeometry(r + 0.02, 0.05, 6, 28), tinDark);
+                        rib.rotation.x = Math.PI / 2;
+                        rib.position.set(sx, RAISE + 0.15 + (h * k) / 9, sz);
+                        g.add(rib);
+                    }
+                    const cap = new THREE.Mesh(new THREE.ConeGeometry(r + 0.25, 1.5, 28), roofM);
+                    cap.position.set(sx, RAISE + 0.15 + h + 0.75, sz);
+                    g.add(cap);
+                    for (let k = 0; k < 2; k++)
+                        addBox(g, 0.9, 1.1, 0.12, win, sx + (k ? 0.9 : -0.9), RAISE + 0.15 + h * (0.42 + 0.22 * k), sz + r * 0.9 * (sx === 0 ? -1 : 1) * 0.6 + (sx === 0 ? 0 : 0.0));
+                });
+                addBox(g, 3.4, 3.2, 1.6, tin, 0, RAISE + 0.15 + 1.6, 3.2);
+                addBox(g, 3.6, 0.2, 1.8, roofM, 0, RAISE + 0.15 + 3.3, 3.2);
+                addBox(g, 0.9, 1.9, 0.12, M(0x2f4f7a), 0.3, RAISE + 0.15 + 0.95, 4.05);
+                addBox(g, 1.1, 0.9, 0.12, win, -1.0, RAISE + 0.15 + 1.9, 4.05);
+                for (let k = 0; k < 14; k++)
+                    addBox(g, 1.5, 0.12, 0.7, wood, -4.2 + (k % 1) * 0, RAISE - (k + 0.5) * (RAISE / 14), 5.6 + k * 0.36); // the stair
+                place(g, 180, -100.5, 0);
+                [[-2.6, 0.2], [2.6, 0.2], [0, -2.6]].forEach(([sx, sz]) => WALK_CIRCLES.push([KX + 180 + sx, KZ - 100.5 + sz, 2.5]));
+                [[-5, -4.8], [5, -4.8], [-5, 4.8], [5, 4.8]].forEach(([px, pz]) => WALK_CIRCLES.push([KX + 180 + px, KZ - 100.5 + pz, 0.3]));
+            }
+            // golf carts: the way everyone gets around town
+            const cart = (x, z, rot, col) => {
+                const g = new THREE.Group(), body = M(col), seat = M(0xe6e1d2), tyre = M(0x1d1e20);
+                addBox(g, 2.3, 0.45, 1.1, body, 0, 0.62, 0);
+                addBox(g, 0.7, 0.5, 1.1, body, 1.2, 0.8, 0);
+                addBox(g, 0.7, 0.34, 1.0, seat, -0.2, 0.98, 0);
+                addBox(g, 0.18, 0.7, 1.0, seat, -0.6, 1.2, 0);
+                [[0.9, 0.55], [0.9, -0.55], [-0.95, 0.55], [-0.95, -0.55]].forEach(([px, pz]) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.15, 6), M(0xdcdcdc)); p.position.set(px, 1.65, pz); g.add(p); });
+                addBox(g, 2.1, 0.07, 1.25, M(0xf2f0e8), -0.05, 2.22, 0);
+                [[0.85, 0.58], [0.85, -0.58], [-0.9, 0.58], [-0.9, -0.58]].forEach(([wx, wz]) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.2, 12), tyre); w.rotation.x = Math.PI / 2; w.position.set(wx, 0.28, wz); g.add(w); });
+                if (place(g, x, z, rot) !== null)
+                    WALK_CIRCLES.push([KX + x, KZ + z, 1.0]);
+            };
+            [[110.5, 12.5, 0.3, 0x2a7f8a], [129.5, 12.5, -0.4, 0xc23a3a], [170.5, 12.5, 1.9, 0xeeeeea], [110.5, -56.5, 2.9, 0x4a7a3a], [170.5, -56.5, 0.2, 0xc7a23a], [129.5, -75.5, 1.2, 0x2f4f7a], [75, 9, 0.1, 0xeeeeea], [53.2, 14, -1.57, 0x2a7f8a]].forEach(([x, z, r, c]) => cart(x, z, r, c));
+        }
+        // ---------- Marina parking lot, parked trucks and trailers, the town-limit cattle guard (v0.51) ----------
+        {
+            const KX = keyCenter.x, KZ = keyCenter.z, M = (c, e) => homeMat(c, e);
+            const place = (g, x, z, rot) => { const gh = townGroundH(x, z); if (gh === null)
+                return null; g.position.set(KX + x, gh, KZ + z); if (rot)
+                g.rotation.y = rot; scene.add(g); return gh; };
+            const addBox = (g, w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new BoatRBox(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
+            const tyre = M(0x1d1e20), glass = M(0x2c3a46), chrome = M(0xb9bcc0), white = M(0xeeeeea);
+            // the lot: a wide paved strip, painted stalls and an aisle
+            buildRibbon([[46, 26], [70, 26]], 22, 0.06, roadAsphaltMat, 1.5);
+            for (let k = 0; k <= 10; k++) {
+                const x = 46 + 0.8 + 2.4 * k;
+                if (x > 55.4 && x < 60.6)
+                    continue;
+                buildRibbon([[x, 15.8], [x, 21.6]], 0.16, 0.1, roadLineMat, 1.5);
+            }
+            for (let k = 0; k <= 10; k++) {
+                const x = 46 + 0.8 + 2.4 * k;
+                buildRibbon([[x, 30.4], [x, 36.2]], 0.16, 0.1, roadLineMat, 1.5);
+            }
+            // vehicles: nose-in to a stall. kind 0 pickup, 1 SUV, 2 boat trailer with a boat
+            const vehicle = (kind, x, z, rot, col) => {
+                const g = new THREE.Group(), body = M(col), roof = M(kind === 1 ? col : 0xdedcd4);
+                if (kind === 2) {
+                    addBox(g, 5.0, 0.16, 0.9, M(0x7c7f84), 0, 0.55, 0);
+                    addBox(g, 1.6, 0.12, 0.12, M(0x7c7f84), 3.2, 0.55, 0);
+                    [-0.78, 0.78].forEach((wz) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.26, 12), tyre); w.rotation.x = Math.PI / 2; w.position.set(-0.5, 0.4, wz); g.add(w); });
+                    addBox(g, 4.6, 0.7, 1.7, white, 0, 1.05, 0);
+                    addBox(g, 4.6, 0.12, 1.74, M(col), 0, 0.9, 0);
+                    addBox(g, 0.9, 0.7, 0.8, M(0x5a6068), 0.3, 1.65, 0);
+                    addBox(g, 1.4, 0.12, 0.6, M(0x4a8bb0), 1.6, 1.46, 0);
+                }
+                else {
+                    addBox(g, kind === 1 ? 4.2 : 4.5, 0.85, 1.9, body, 0, 0.8, 0);
+                    if (kind === 1) {
+                        addBox(g, 3.1, 0.7, 1.8, body, -0.3, 1.55, 0);
+                        addBox(g, 3.12, 0.4, 1.84, glass, -0.3, 1.55, 0);
+                    }
+                    else {
+                        addBox(g, 1.7, 0.7, 1.78, body, 0.55, 1.5, 0);
+                        addBox(g, 1.72, 0.36, 1.82, glass, 0.55, 1.52, 0);
+                        addBox(g, 2.2, 0.35, 1.8, roof, -1.1, 1.35, 0);
+                    }
+                    [1.4, -1.4].forEach((wx) => [0.98, -0.98].forEach((wz) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.3, 12), tyre); w.rotation.x = Math.PI / 2; w.position.set(wx, 0.44, wz); g.add(w); }));
+                    addBox(g, 0.12, 0.24, 1.4, chrome, 2.2, 0.55, 0);
+                }
+                if (place(g, x, z, rot) !== null) {
+                    const c = Math.cos(rot), sn = -Math.sin(rot);
+                    [-1.4, 0.2, 1.8].forEach((o) => WALK_CIRCLES.push([KX + x + c * o, KZ + z + sn * o, 1.1]));
+                }
+            };
+            const topRow = [[47.8, 0xb9302c, 0], [50.2, 0x2f4f7a, 1], [52.6, 0xe9e6dc, 0], [63.4, 0x3f6a4a, 1], [68.2, 0xc7a23a, 0]];
+            topRow.forEach(([x, col, kind]) => vehicle(kind, x, 18.7, Math.PI / 2, col)); // nose north
+            [[47.8, 0x20262c, 0, 0], [52.6, 0xdedcd4, 2, 1], [57.4, 0x6a1f1f, 2, 1], [62.2, 0x2f4f7a, 0, 0], [66.9, 0xe9e6dc, 2, 1]].forEach(([x, col, kind]) => vehicle(kind, x, 33.1, -Math.PI / 2, col)); // nose south
+            // sign at the lot entrance
+            {
+                const g = new THREE.Group();
+                [-1.4, 1.4].forEach((px) => addBox(g, 0.2, 1.9, 0.2, M(0x8a6a44), px, 0.95, 0));
+                const tex = makeBoardTex(256, 96, (c, w, h) => { c.fillStyle = "#1c4f7a"; c.fillRect(0, 0, w, h); c.strokeStyle = "#f4f1e8"; c.lineWidth = 5; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = "#f4f1e8"; c.font = "bold 28px sans-serif"; c.textAlign = "center"; c.fillText("MARINA PARKING", w / 2, 44); c.font = "20px sans-serif"; c.fillText("Trailers welcome", w / 2, 74); });
+                const sg = signPlane(3.2, 1.2, tex, 0x1c4f7a);
+                sg.position.y = 1.6;
+                signBoth(g, sg);
+                place(g, 54.4, 11.5, 0);
+                [-1.4, 1.4].forEach((px) => WALK_CIRCLES.push([KX + 54.4 + px, KZ + 11.5, 0.2]));
+            }
+            // the town limit: a cattle guard across Main Street and a welcome sign facing the road in
+            {
+                const barMat = roadMat(0x24262a, 8);
+                for (let k = 0; k < 7; k++)
+                    buildRibbon([[199 + k * 0.55, -1.6], [199 + k * 0.55, 1.6]], 0.3, 0.12, barMat, 1.0);
+                const g = new THREE.Group();
+                [-1.5, 1.5].forEach((pz) => addBox(g, 0.2, 2.0, 0.2, M(0x8a6a44), 0, 1.0, pz));
+                const tex = makeBoardTex(256, 128, (c, w, h) => { c.fillStyle = "#2f6f4a"; c.fillRect(0, 0, w, h); c.strokeStyle = "#f4f1e8"; c.lineWidth = 5; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = "#f4f1e8"; c.font = "bold 28px sans-serif"; c.textAlign = "center"; c.fillText("HORSESHOE BEACH", w / 2, 50); c.font = "22px sans-serif"; c.fillText("Please drive slowly", w / 2, 92); });
+                const sg = signPlane(3.4, 1.7, tex, 0x2f6f4a);
+                sg.position.y = 2.1;
+                sg.rotation.y = Math.PI / 2;
+                signBoth(g, sg);
+                place(g, 204, -5.6, 0);
+                [-1.5, 1.5].forEach((pz) => WALK_CIRCLES.push([KX + 204, KZ - 5.6 + pz, 0.2]));
+            }
+        }
         // ---------- Library Park and the street signs (v0.50) ----------
         {
             const KX = keyCenter.x, KZ = keyCenter.z, M = (c, e) => homeMat(c, e);
@@ -14711,7 +14859,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 const tex = makeBoardTex(256, 96, (c, w, h) => { c.fillStyle = "#2f6f4a"; c.fillRect(0, 0, w, h); c.strokeStyle = "#f4f1e8"; c.lineWidth = 5; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = "#f4f1e8"; c.font = "bold 30px sans-serif"; c.textAlign = "center"; c.fillText("LIBRARY PARK", w / 2, 44); c.font = "20px sans-serif"; c.fillText("Horseshoe Beach", w / 2, 74); });
                 const sg = signPlane(3.0, 1.1, tex, 0x2f6f4a);
                 sg.position.y = 1.5;
-                g.add(sg);
+                signBoth(g, sg);
                 place(g, 172, -4.6, 0);
             }
             // green street-name signs on a post at the corner of each junction
@@ -14722,7 +14870,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 const tex = makeBoardTex(256, 128, (c, w, h) => { c.fillStyle = "#1f6b3f"; c.fillRect(0, 0, w, h); c.strokeStyle = "#f4f1e8"; c.lineWidth = 4; c.strokeRect(4, 4, w - 8, h - 8); c.fillStyle = "#f4f1e8"; c.font = "bold 38px sans-serif"; c.textAlign = "center"; c.fillText(a, w / 2, 52); c.fillText(b, w / 2, 100); });
                 const sg = signPlane(1.5, 0.75, tex, 0x1f6b3f);
                 sg.position.y = 2.6;
-                g.add(sg);
+                signBoth(g, sg);
                 if (place(g, jx + 3.3, jz - 3.3, 0.6) !== null)
                     WALK_CIRCLES.push([KX + jx + 3.3, KZ + jz - 3.3, 0.2]);
             });
@@ -14758,6 +14906,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         function signPlane(pw, ph, tex, fallback) {
             return new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshPhongMaterial(tex ? { map: tex, side: THREE.DoubleSide, transparent: true } : { color: fallback || 0x2f6f78, side: THREE.DoubleSide }));
         }
+        function signBoth(g, sg) { const nx = Math.sin(sg.rotation.y), nz = Math.cos(sg.rotation.y), sb = sg.clone(); sg.position.x += nx * 0.02; sg.position.z += nz * 0.02; sb.rotation.y += Math.PI; sb.position.x = sg.position.x - nx * 0.04; sb.position.z = sg.position.z - nz * 0.04; g.add(sg); g.add(sb); } // a board that reads the right way round from both sides
         // ---- the quay: paved waterfront with a stone seawall
         {
             const pave = (R) => {
