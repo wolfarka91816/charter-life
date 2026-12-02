@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.52", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.53", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "2 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -12167,15 +12167,15 @@ function DeepWaterPrototype({ onExit, newLook }) {
         const NPC_AT = { gus: [-5.2, 20.2], dana: [-6.6, 7.2], pete: [-19, -2], road: [29.75, 3.0], marlow: [1.0, 33] }; // where the townsfolk stand
         const HOUSE_SPOTS = [
             { x: -12, z: 4.5 }, { x: -4.5, z: -12 }, { x: 12, z: 10.5 }, // on the island: they turn to face the nearest road
-            { x: 24, z: -6.8, rot: 0 }, { x: 31.5, z: -6.8, rot: 0 }, { x: 39, z: -6.8, rot: 0 }, { x: 26.5, z: 6.8, rot: Math.PI }, { x: 34, z: 6.8, rot: Math.PI }, { x: 41, z: 6.8, rot: Math.PI },
-            { x: 31, z: -15.5, rot: 0.2 }, { x: 40, z: -15, rot: -0.15 }, { x: 31, z: 14, rot: Math.PI - 0.2 }, { x: 40, z: 15, rot: Math.PI + 0.15 }, // two rows facing Harbor Road, and a back row
-            { x: 21, z: -14 }, { x: 6.5, z: -17 }, { x: 18, z: -26 }, { x: -3.5, z: -26 }, { x: 8, z: -34 }, { x: -13, z: -32 }, { x: -20, z: -46 }, // along Beach Lane on the new north shore: they turn to face it
+            { x: 25, z: -7.2, rot: 0.05 }, { x: 37.5, z: -7.6, rot: -0.04 }, { x: 28, z: 7.4, rot: Math.PI - 0.05 }, { x: 40, z: 7.6, rot: Math.PI + 0.04 }, // one airy row either side of Harbor Road (v0.53: two a side, no back rows)
+            { x: 21, z: -14 }, { x: 18, z: -26 }, { x: 8, z: -34 }, { x: -13, z: -32 }, { x: -20, z: -46 }, // along Beach Lane on the new north shore: they turn to face it (v0.53: thinned out)
         ];
         // The town grid (v0.50): stilt-house lots in straight rows facing Main Street and 6th Avenue, six to a row; Library Park takes the east block.
-        [[12.5, Math.PI], [-12.5, 0], [-31.5, Math.PI], [-56.5, 0], [-75.5, Math.PI], [-100.5, 0]].forEach(([lz, lr]) => [101, 120, 139, 161, 180, 199].forEach((lx) => {
+        // v0.53: four lots a row instead of six, rows staggered against each other (A / B), so there is yard and sky between the houses
+        [[12.5, Math.PI, 0], [-12.5, 0, 1], [-31.5, Math.PI, 0], [-56.5, 0, 1], [-75.5, Math.PI, 0], [-100.5, 0, 1]].forEach(([lz, lr, alt]) => (alt ? [111, 136, 172, 197] : [103, 128, 164, 189]).forEach((lx) => {
             if (lx > 150 && (lz === -12.5 || lz === -31.5))
                 return; // (the park)
-            if (lz === -100.5 && lx === 180)
+            if (lz === -100.5 && Math.abs(lx - 180) < 14)
                 return; // (the silo house)
             HOUSE_SPOTS.push({ x: lx, z: lz, rot: lr });
         }));
@@ -14827,7 +14827,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 if (place(g, x, z, rot) !== null)
                     WALK_CIRCLES.push([KX + x, KZ + z, 1.0]);
             };
-            [[110.5, 12.5, 0.3, 0x2a7f8a], [129.5, 12.5, -0.4, 0xc23a3a], [170.5, 12.5, 1.9, 0xeeeeea], [110.5, -56.5, 2.9, 0x4a7a3a], [170.5, -56.5, 0.2, 0xc7a23a], [129.5, -75.5, 1.2, 0x2f4f7a], [75, 9, 0.1, 0xeeeeea], [53.2, 14, -1.57, 0x2a7f8a]].forEach(([x, z, r, c]) => cart(x, z, r, c));
+            [[119, 8.5, 0.3, 0x2a7f8a], [176.5, 12.5, 1.9, 0xeeeeea], [115.5, -31.5, -0.4, 0xc23a3a], [123.5, -56.5, 2.9, 0x4a7a3a], [184.5, -56.5, 0.2, 0xc7a23a], [115.5, -75.5, 1.2, 0x2f4f7a], [75, 9, 0.1, 0xeeeeea], [53.2, 14, -1.57, 0x2a7f8a]].forEach(([x, z, r, c]) => cart(x, z, r, c));
         }
         // ---------- Marina parking lot, parked trucks and trailers, the town-limit cattle guard (v0.51) ----------
         {
