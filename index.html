@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.51", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.52", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "2 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -12143,8 +12143,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
             { name: "Beach Lane", w: 2.6, lamps: 22, pts: [[16, 1.0], [15.4, -6], [14, -14], [10, -22], [2, -30], [-8, -36], [-20, -40]] }, // north from Harbor Road across the new north shore
             { name: "Marina Drive", w: 3.4, lamps: 3, pts: [[58, 0], [58, 8], [58, 16]] }, // off Main Street, down into the marina lot
             { name: "Front Street", w: 3.0, lamps: 7, pts: [[46, 21], [40, 21], [30, 21], [21, 20.9], [15, 20.2], [12, 18.9]] }, // the shore road: from the lot back to the pier causeway, so the road makes a loop instead of ending at the dock
-            { name: "2nd Street", w: 3.0, lamps: 40, pts: [[90, 26], [90, -20], [90, -62], [90, -108]] }, // the town grid: streets run north and south off Main Street, avenues run east and west (blocks 60 by 44 ft)
-            { name: "1st Street", w: 3.0, lamps: 40, pts: [[150, 26], [150, -20], [150, -62], [150, -108]] },
+            { name: "Bay Street", w: 3.2, lamps: 14, pts: [[72, 32], [80, 38], [90, 43], [100, 42], [110, 40], [120, 37], [130, 34], [140, 32], [150, 33], [160, 35], [180, 37], [205, 37]] }, // the shore road: the public ramp, the boat lifts and the boathouses
+            { name: "2nd Street", w: 3.0, lamps: 40, pts: [[90, 42], [90, 26], [90, -20], [90, -62], [90, -108]] }, // the town grid: streets run north and south off Main Street, avenues run east and west (blocks 60 by 44 ft)
+            { name: "1st Street", w: 3.0, lamps: 40, pts: [[150, 33], [150, 26], [150, -20], [150, -62], [150, -108]] },
             { name: "6th Avenue", w: 3.0, lamps: 40, pts: [[86, -44], [150, -44], [208, -44]] },
             { name: "5th Avenue", w: 3.0, lamps: 40, pts: [[86, -88], [150, -88], [208, -88]] },
         ];
@@ -12258,6 +12259,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 return false; // Library Park
             if (x > 44 - r && x < 72 + r && z > 13 - r && z < 39 + r)
                 return false; // the marina lot
+            if (x > 68 - r && x < 210 + r && z > 36 - r && z < 62 + r)
+                return false; // the public ramp, Bay Street and the boat lifts
             if (x > 172 - r && x < 188 + r && z > -108 - r && z < -92 + r)
                 return false; // the silo house
             for (let i = 0; i < FIXED_PROPS.length; i++)
@@ -14674,6 +14677,99 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 buildRibbon(rd.pts, 0.16, 0.17, roadLineMat, 0.8, [3, 3]);
         });
         TOWN.paths.forEach((pa) => buildRibbon(pa.pts, 1.1, 0.10, pathMat, 0.6)); // the paths from each porch to the road
+        // ---------- Public boat ramp, boat lifts and boathouses along Bay Street (v0.52) ----------
+        {
+            const KX = keyCenter.x, KZ = keyCenter.z, M = (c, e) => homeMat(c, e);
+            const place = (g, x, z, rot) => { const gh = townGroundH(x, z); g.position.set(KX + x, gh === null ? 0 : gh, KZ + z); if (rot)
+                g.rotation.y = rot; scene.add(g); return gh; };
+            const addBox = (g, w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new BoatRBox(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
+            const shoreZ = (x) => { for (let z = 34; z < 64; z += 0.5) {
+                if (townGroundH(x, z) === null)
+                    return z;
+            } return 50; }; // where the beach meets the water
+            const wood = M(0x8a6a44), woodDark = M(0x5f4a33), piling = M(0x6d5a43), tin = M(0xa9afb4), tinRed = M(0x7d4a38), concrete = M(0xb4b2aa), cable = M(0x30343a);
+            const pierBoards = (g, z0, z1, w, y) => { addBox(g, w, 0.16, z1 - z0, wood, 0, y, (z0 + z1) / 2); for (let z = z0 + 1; z < z1; z += 3)
+                [-w / 2 + 0.15, w / 2 - 0.15].forEach((px) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, y + 1.7, 8), piling); p.position.set(px, (y - 1.7) / 2, z); g.add(p); }); };
+            // the public boat ramp, on a concrete slab that runs from the lot's edge down under the water
+            {
+                const cx = 74, hw = 3, z0 = 38, z1 = 60, pos = [], idx = [], rows = [];
+                const gAt = (z) => townGroundH(cx, z);
+                const h0 = (gAt(z0) === null ? 1.2 : gAt(z0)) + 0.06;
+                for (let z = z0; z <= z1; z += 1) {
+                    const g = gAt(z);
+                    let y = h0 - (z - z0) * 0.115;
+                    if (g !== null)
+                        y = Math.max(y, g + 0.05);
+                    y = Math.max(y, -0.55);
+                    rows.push([z, y]);
+                }
+                rows.forEach(([z, y]) => [-hw, 0, hw].forEach((dx) => pos.push(KX + cx + dx, y, KZ + z)));
+                for (let i = 0; i < rows.length - 1; i++)
+                    for (let c = 0; c < 2; c++) {
+                        const a = i * 3 + c, b = a + 1, c2 = a + 3, d = c2 + 1;
+                        idx.push(a, c2, b, b, c2, d);
+                    }
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pos), 3));
+                geo.setIndex(idx);
+                geo.computeVertexNormals();
+                const slab = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: 0xb4b2aa, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 }));
+                slab.frustumCulled = false;
+                scene.add(slab);
+                for (let k = -1; k <= 1; k += 2)
+                    buildRibbon([[cx + k * 1.0, z0 + 1], [cx + k * 1.0, 49]], 0.12, 0.12, roadLineMat, 1.5); // two painted lanes down the ramp
+                [-hw - 0.25, hw + 0.25].forEach((dx) => { const g = new THREE.Group(); addBox(g, 0.45, 0.3, 11, concrete, 0, 0.05, 5.5); place(g, cx + dx, z0, 0); const p = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.7, 10), M(0x2f3236)); p.position.set(KX + cx + dx, townGroundH(cx + dx, z0) + 0.4, KZ + z0 + 0.5); scene.add(p); WALK_CIRCLES.push([KX + cx + dx, KZ + z0 + 0.5, 0.25]); });
+                // a courtesy dock beside the ramp, with a skiff tied up
+                const sz = shoreZ(81.5), g = new THREE.Group();
+                pierBoards(g, -2, 13, 2.4, 0.9);
+                place(g, 81.5, sz, 0);
+                const sk = new THREE.Group();
+                addBox(sk, 1.5, 0.45, 4.2, M(0xeeeeea), 0, 0.2, 0);
+                addBox(sk, 1.54, 0.12, 4.24, M(0x2f4f7a), 0, 0.42, 0);
+                addBox(sk, 0.7, 0.55, 0.6, M(0x5a6068), 0, 0.7, 0.4);
+                place(sk, 84.1, sz + 7, 0.05);
+                sk.position.y = 0.05;
+                SOLID_DISCS.push({ x: KX + 81.5, z: KZ + sz + 7, r: 3.2 });
+                const sg = new THREE.Group();
+                [-1.5, 1.5].forEach((px) => addBox(sg, 0.2, 2.0, 0.2, wood, px, 1.0, 0));
+                const tex = makeBoardTex(256, 112, (c, w, h) => { c.fillStyle = "#1c4f7a"; c.fillRect(0, 0, w, h); c.strokeStyle = "#f4f1e8"; c.lineWidth = 5; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = "#f4f1e8"; c.font = "bold 30px sans-serif"; c.textAlign = "center"; c.fillText("PUBLIC BOAT RAMP", w / 2, 46); c.font = "20px sans-serif"; c.fillText("Please watch for manatees", w / 2, 82); });
+                const sp = signPlane(3.4, 1.4, tex, 0x1c4f7a);
+                sp.position.y = 1.7;
+                signBoth(sg, sp);
+                place(sg, 68.4, 40.5, 0);
+                [-1.5, 1.5].forEach((px) => WALK_CIRCLES.push([KX + 68.4 + px, KZ + 40.5, 0.2]));
+            }
+            // boat lifts (roofed frames holding a boat clear of the water) and boathouses, each on a short pier off the beach
+            [[92, "L", 0xeeeeea, 0x2f4f7a], [106, "L", 0xdedcd4, 0x7d1f1f], [120, "B", 0x6f8a7e], [134, "L", 0xeeeeea, 0x3f6a4a], [148, "L", 0xe9e6dc, 0x2a7f8a], [162, "B", 0x9a8466], [176, "L", 0xdedcd4, 0xc7a23a]].forEach(([x, kind, c1, c2]) => {
+                const sz = shoreZ(x), g = new THREE.Group();
+                pierBoards(g, -2, 10, 2.2, 1.0);
+                if (kind === "L") {
+                    [[-2.4, 8.4], [2.4, 8.4], [-2.4, 12.6], [2.4, 12.6]].forEach(([px, pz]) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 6.2, 8), piling); p.position.set(px, 1.4, pz); g.add(p); });
+                    addBox(g, 6.2, 0.16, 5.0, tin, 0, 4.5, 10.5);
+                    addBox(g, 6.3, 0.1, 5.1, tinRed, 0, 4.62, 10.5);
+                    [9.2, 11.8].forEach((bz) => addBox(g, 5.6, 0.14, 0.22, woodDark, 0, 1.9, bz));
+                    addBox(g, 1.9, 0.7, 4.8, M(c1), 0, 2.45, 10.5);
+                    addBox(g, 1.94, 0.14, 4.84, M(c2), 0, 2.72, 10.5);
+                    addBox(g, 0.8, 0.7, 0.7, M(0x5a6068), 0, 3.1, 10.0);
+                    [[-0.9, 9.1], [0.9, 9.1], [-0.9, 11.9], [0.9, 11.9]].forEach(([px, pz]) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.1, 5), cable); w.position.set(px, 3.5, pz); g.add(w); });
+                    addBox(g, 0.7, 0.4, 0.5, M(0x3a4048), 0, 4.9, 10.5);
+                    SOLID_DISCS.push({ x: KX + x, z: KZ + sz + 10.5, r: 3.6 });
+                }
+                else {
+                    pierBoards(g, 10, 17, 3.2, 1.0);
+                    addBox(g, 4.4, 3.4, 7.2, M(c1), 0, 2.8, 13.5);
+                    addBox(g, 3.2, 2.6, 0.12, M(0x1f2328), 0, 2.3, 17.15);
+                    addBox(g, 1.1, 1.0, 0.12, M(0x23323d), 2.05, 3.2, 17.15);
+                    const roof = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, 8.0, 3), tinRed);
+                    roof.rotation.x = -Math.PI / 2;
+                    roof.position.set(0, 5.9, 13.5);
+                    g.add(roof);
+                    SOLID_DISCS.push({ x: KX + x, z: KZ + sz + 13.5, r: 4.2 });
+                }
+                place(g, x, sz, 0);
+                buildRibbon([[x, sz - 9], [x, sz - 2]], 1.2, 0.1, pathMat, 0.6); // a footpath from Bay Street down to the pier
+            });
+        }
         // ---------- The silo house and golf carts (v0.51) ----------
         {
             const KX = keyCenter.x, KZ = keyCenter.z, M = (c, e) => homeMat(c, e);
