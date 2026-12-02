@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.47", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.48", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "1 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -4928,7 +4928,7 @@ const STORY_CAST = {
     tobe: { name: "Tobe Hale", role: "Reel Deal Charters", age: 0, brow: "med", glasses: { style: "shades", color: 0x2a3a4a }, look: { skin: "s2", hair: "short", hairColor: "blond", beard: "stubble", build: "avg", top: { id: "top.jersey", color: 0x1d3557, trim: 0xf2c230 }, bottom: { id: "bot.dock", color: 0xd2bf93 } } },
     wren: { name: "Wren Okafor", role: "Trading post, Shoals Landing", age: 1, brow: "thin", acc: "headwrap", accColor: 0xe0762a, look: { body: "f", skin: "s7", hair: "bun", hairColor: "black", beard: "none", build: "slim", top: { id: "top.fishing", color: 0x7cc9b0 }, bottom: { id: "bot.board", color: 0x1f8a8a } } },
     imani: { name: "Dr. Imani Brooks", role: "Marine biologist", age: 0, brow: "thin", glasses: { style: "specs", color: 0x1f2a33 }, look: { body: "f", skin: "s5", hair: "afro", hairColor: "dark", beard: "none", build: "avg", top: { id: "top.hoodie", color: 0x1f8a8a }, bottom: { id: "bot.jeans", color: 0x3d5f86 } } },
-    ruth: { name: "Captain Ruth Calloway", role: "Legend of Halyard Point", age: 2, brow: "med", hat: { style: "captain", color: 0x1d3557 }, look: { body: "f", skin: "s2", hair: "braid", hairColor: "grey", beard: "none", build: "avg", top: { id: "top.calloway", color: 0x7a5a30, trim: 0x1c1f22 }, bottom: { id: "bot.dock", color: 0x38414a } } },
+    ruth: { name: "Captain Ruth Calloway", role: "Legend of Horseshoe Beach", age: 2, brow: "med", hat: { style: "captain", color: 0x1d3557 }, look: { body: "f", skin: "s2", hair: "braid", hairColor: "grey", beard: "none", build: "avg", top: { id: "top.calloway", color: 0x7a5a30, trim: 0x1c1f22 }, bottom: { id: "bot.dock", color: 0x38414a } } },
     mags: { name: "Mags Thibodeaux", role: "Fish camp, Cypress Landing", age: 1, brow: "med", hat: { style: "cap", color: 0xb05a2a }, look: { body: "f", skin: "s4", hair: "ponytail", hairColor: "auburn", beard: "none", build: "stocky", top: { id: "top.flannel", color: 0xa84a3a, trim: 0x2f2f2f }, bottom: { id: "bot.bibs", color: 0x6f6a3a } } },
     hector: { name: "Hector Villanueva", role: "Tarpon guide, Bay Point", age: 1, brow: "thick", glasses: { style: "shades", color: 0x23303a }, look: { skin: "s4", hair: "short", hairColor: "black", beard: "stubble", build: "slim", top: { id: "top.fishing", color: 0x4aa8c8 }, bottom: { id: "bot.shorts", color: 0xc8b98a } } },
     kai: { name: "Kailani Ahn", role: "Poling guide, Palm Cay", age: 0, brow: "thin", hat: { style: "sunhat", color: 0xe3c97a }, look: { body: "f", skin: "s3", hair: "braid", hairColor: "dark", beard: "none", build: "slim", top: { id: "top.tank", color: 0xf2f0e6 }, bottom: { id: "bot.board", color: 0x2f8aa8 } } },
@@ -4945,7 +4945,7 @@ const STORY_STEPS = [
     // ---------------- Chapter 1: Fresh Off the Dock ----------------
     { id: "1.1", ch: 1, title: "Keys to the Tideline", who: "marlow", how: "talk", need: { level: 1 },
         intro: [
-            ["narr", "Halyard Point Marina, first light. A gull watches you from a piling like it has already decided you are trouble."],
+            ["narr", "Horseshoe Beach Marina, first light. A gull watches you from a piling like it has already decided you are trouble."],
             ["marlow", "You the new captain? Huh. Thought you'd be taller.", "neutral"],
             ["you", "The lease says I'm the captain. That's good enough for me.", "happy"],
             ["marlow", "Paperwork's paperwork. The skiff you've leased is the Tideline. She's been up on blocks in the yard six years waiting on somebody who'd actually take her out.", "neutral"],
@@ -5180,7 +5180,7 @@ const STORY_STEPS = [
                     { text: "Tag her and let her go", flag: "silverReleased", reply: [["ruth", "That's my captain. She'll still be here when your grandkids come looking. Thank you.", "proud"], ["narr", "Old Silver rolls, flicks her tail, and slides back into the blue."]] },
                     { text: "Keep a photo and let her go", flag: "silverPhoto", reply: [["ruth", "A good picture lasts as long as the story. And she keeps swimming.", "happy"], ["narr", "Old Silver rolls, flicks her tail, and slides back into the blue."]] },
                 ] },
-            ["marlow", "Halyard Point Marina has a new legend. Welcome home, Captain.", "proud"],
+            ["marlow", "Horseshoe Beach Marina has a new legend. Welcome home, Captain.", "proud"],
             ["narr", "The story of Ruth Calloway and Old Silver is complete. Thank you for playing Chapter 5. There's still a whole ocean to fish."],
         ], reward: { xp: 4000, money: 6000, wardrobe: "top.silver", flag: "ch5" } },
     // ---------------- Chapter 6: Ruth's Other Pages ----------------
@@ -5216,7 +5216,7 @@ const STORY_STEPS = [
         outro: [
             ["ruth", "I watched you on the chart all the way out. A sail, tail-walking at the edge of the shelf. I could not have asked for more.", "proud"],
             ["narr", "The last page in the logbook is blank until now. Three words are written across it, in fresh ink: 'Fish on. Always.'", "neutral", "p6c"],
-            ["marlow", "Halyard Point has two legends now, Captain.", "proud"],
+            ["marlow", "Horseshoe Beach has two legends now, Captain.", "proud"],
         ], reward: { xp: 5000, money: 6000, flag: "ch6" } },
 ];
 const STORY_DEMO_END = [
@@ -12092,9 +12092,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
             return d !== null && d > base ? d : base;
         }
         const ROADS = [
-            { name: "Harbor Road", w: 3.4, lamps: 17, pts: [[175, 3], [140, 2], [110, 1], [84, 0.5], [62, 0], [44, 0], [30, 0], [20, 0.5], [18.5, 6], [17.5, 11], [15.5, 15.5], [12, 18.9], [8.8, 20.2]] }, // runs down the east lowland and straight onto the stone causeway to the pier
-            { name: "Hill Lane", w: 3.0, pts: [[20, 0.5], [13, 1.5], [8, 4], [4.5, 8.5], [2.4, 13.1], [1.2, 14.0], [-0.3, 14.7], [-1.9, 15.9], [-3.4, 17.4]] }, // the old way over the hill to the marina plaza, the houses and the store (one road: it used to be two strips of different widths meeting at a sharp corner)
-            { name: "Beach Lane", w: 2.6, lamps: 22, pts: [[16, 1.0], [15.4, -6], [14, -14], [10, -22], [2, -30], [-8, -36], [-20, -40]] }, // north from Harbor Road across the new north shore
+            { name: "Main Street", w: 3.4, lamps: 17, pts: [[175, 3], [140, 2], [110, 1], [84, 0.5], [62, 0], [44, 0], [30, 0], [20, 0.5], [18.5, 6], [17.5, 11], [15.5, 15.5], [12, 18.9], [8.8, 20.2]] }, // runs down the east lowland and straight onto the stone causeway to the pier
+            { name: "3rd Street", w: 3.0, pts: [[20, 0.5], [13, 1.5], [8, 4], [4.5, 8.5], [2.4, 13.1], [1.2, 14.0], [-0.3, 14.7], [-1.9, 15.9], [-3.4, 17.4]] }, // the old way over the hill to the marina plaza, the houses and the store (one road: it used to be two strips of different widths meeting at a sharp corner)
+            { name: "2nd Street", w: 2.6, lamps: 22, pts: [[16, 1.0], [15.4, -6], [14, -14], [10, -22], [2, -30], [-8, -36], [-20, -40]] }, // north from Harbor Road across the new north shore
         ];
         function roadDist(offsetX, offsetZ) {
             let best = 1e9;
@@ -12125,7 +12125,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             if (!rd.lamps)
                 return;
             roadSamples(rd, rd.lamps).forEach((p, i) => {
-                if (p.x > 120 || (rd.name === "Harbor Road" && p.x < 6))
+                if (p.x > 120 || (rd.name === "Main Street" && p.x < 6))
                     return;
                 const side = i % 2 ? 1 : -1, lx = p.x + (-p.tz) * side * (rd.w / 2 + 1.3), lz = p.z + p.tx * side * (rd.w / 2 + 1.3), rn = roadNearest(lx, lz);
                 if (rn.d > rn.w / 2 + 0.9)
@@ -12180,6 +12180,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 return false; // the quay (and the store on it)
             if (Math.abs(x) < 9 + r && z > 17)
                 return false; // the dock and its fingers
+            if (x > 7 - r && x < 36 + r && z > 22 - r && z < 39 + r)
+                return false; // Horseshoe Beach: the overlook deck and the Shrimp Boat
             for (let i = 0; i < FIXED_PROPS.length; i++)
                 if (Math.hypot(x - FIXED_PROPS[i][0], z - FIXED_PROPS[i][1]) < FIXED_PROPS[i][2] + r + 0.3)
                     return false;
@@ -14068,6 +14070,11 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     const wx = cx + (rg() * 2 - 1) * rx, wz = cz + (rg() * 2 - 1) * rz, h = hf(wx, wz);
                     if (h === null || h === undefined || (ok && !ok(wx, wz)))
                         continue;
+                    {
+                        const hx = wx - keyCenter.x, hz = wz - keyCenter.z;
+                        if (hx > 6 && hx < 36 && hz > 21 && hz < 40)
+                            continue;
+                    } // Horseshoe Beach: keep the deck and the restaurant clear
                     const pick = rg();
                     if (g < nG && h > 0.6 && h < 2.1 && pick < 0.5) {
                         envForest.add("grass", Math.floor(rg() * 4), false, wx, h - 0.03, wz, 0.8 + rg() * 0.7, rg() * 6.28, 0.85 + rg() * 0.15);
@@ -14273,8 +14280,23 @@ function DeepWaterPrototype({ onExit, newLook }) {
         // zone boundaries so a position judged "land" by one function always
         // has a real height from the other. Used for the land-walking
         // character to follow the terrain rather than float or sink.
+        // Horseshoe Beach Marina's overlook: a big high deck east of the pier (the pier and its finger docks are the lower docks for boats), reached by a ramp from the east finger.
+        const HB = { deckY: 2.3, deck: { x0: 9.4, x1: 24.6, z0: 23.5, z1: 36.5 }, ramp: { x0: 1.3, x1: 9.5, z0: 27.15, z1: 28.85, y0: 0.6 }, rest: { cx: 29.2, cz: 31.4, hx: 4.6, hz: 5.7 } };
+        function hbHeightAt(kx, kz) {
+            const R = HB.ramp, D = HB.deck;
+            if (kx >= R.x0 && kx <= R.x1 && kz >= R.z0 && kz <= R.z1)
+                return R.y0 + (HB.deckY - R.y0) * Math.max(0, Math.min(1, (kx - 1.4) / (D.x0 - 1.4)));
+            if (kx >= D.x0 && kx <= D.x1 && kz >= D.z0 && kz <= D.z1)
+                return HB.deckY;
+            return null;
+        }
         function groundHeightAt(worldX, worldZ) {
             const kx = worldX - keyCenter.x, kz = worldZ - keyCenter.z;
+            {
+                const hh = hbHeightAt(worldX - keyCenter.x, worldZ - keyCenter.z);
+                if (hh !== null)
+                    return hh;
+            } // the Horseshoe Beach overlook deck and its ramp
             if (pointOnRects(worldX, worldZ, DOCK_RECTS))
                 return dockDeckY; // the dock deck itself (walkway, gazebo and finger docks), not the water around it
             const qh = quayHeightAt(kx, kz);
@@ -14614,7 +14636,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             return g;
         }
         {
-            const sp = buildSignpost([{ text: "PIER ↓", color: "#2f6f78", rot: 0, y: 2.75 }, { text: "MARINA STORE ↓", color: "#8a4a2e", rot: 0, y: 2.1 }]);
+            const sp = buildSignpost([{ text: "THE SHRIMP BOAT ↓", color: "#1d3557", rot: 0, y: 3.4 }, { text: "PIER ↓", color: "#2f6f78", rot: 0, y: 2.75 }, { text: "MARINA STORE ↓", color: "#8a4a2e", rot: 0, y: 2.1 }]);
             const sx = 22.6, sz = 3.6, gh = groundHeightAt(keyCenter.x + sx, keyCenter.z + sz);
             sp.position.set(keyCenter.x + sx, gh === null ? 2 : gh, keyCenter.z + sz);
             sp.rotation.y = Math.PI / 2 - 0.3;
@@ -14655,8 +14677,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 c.fillStyle = "#f6efdb";
                 c.textAlign = "center";
                 c.textBaseline = "middle";
-                c.font = "bold 78px system-ui, sans-serif";
-                c.fillText("HALYARD POINT", w / 2, h * 0.38);
+                c.font = "bold 64px system-ui, sans-serif";
+                c.fillText("HORSESHOE BEACH", w / 2, h * 0.38);
                 c.font = "600 52px system-ui, sans-serif";
                 c.fillText("MARINA", w / 2, h * 0.74);
             });
@@ -14852,6 +14874,171 @@ function DeepWaterPrototype({ onExit, newLook }) {
             pump.rotation.y = -0.2;
             g.add(pump);
             return g;
+        }
+        // ---------- Horseshoe Beach Marina: the overlook deck, the Shrimp Boat restaurant, the boat hoist ----------
+        {
+            const KX = keyCenter.x, KZ = keyCenter.z, DY = HB.deckY;
+            DOCK_RECTS.push({ x0: KX + HB.deck.x0, x1: KX + HB.deck.x1, z0: KZ + HB.deck.z0, z1: KZ + HB.deck.z1 }); // boats cannot sail through it
+            const M = (c, o) => new THREE.MeshPhongMaterial(Object.assign({ color: c }, o || {}));
+            const wood = dockRailPostMat, iron = dockIronMat, white = M(0xf1ede2), trimW = M(0xf6f1e4), glow = M(0xfff0b0, { emissive: 0xffd870, emissiveIntensity: 0.95 });
+            const wallM = M(0x5f8aa0), roofM = M(0xb04a2a), redM = M(0xc2402e), tealM = M(0x2f8a90), navyM = M(0x1d3557), ropeM = M(0xd8c9a0), glassM = M(0x9fd0e0, { shininess: 90 });
+            const add = (mesh, x, y, z, ry) => { mesh.position.set(KX + x, y, KZ + z); if (ry)
+                mesh.rotation.y = ry; scene.add(mesh); return mesh; };
+            const box = (w, h, d, mat, x, y, z, ry) => add(new THREE.Mesh(new BoatRBox(w, h, d), mat), x, y, z, ry);
+            const plank = (w, h, d, x, y, z, ry) => add(new THREE.Mesh(woodBox(w, h, d, "dock"), dockMat), x, y, z, ry);
+            const post = (x, z, top, r) => { const bot = Math.min(keyShoreHeightAt(KX + x, KZ + z), top - 1.2); const m = new THREE.Mesh(new THREE.CylinderGeometry(r || 0.17, (r || 0.17) * 1.2, top - bot, 10), wood); m.position.set(KX + x, (top + bot) / 2, KZ + z); scene.add(m); return m; };
+            const D = HB.deck, R = HB.ramp;
+            // --- the big deck: planks on joists, on a grid of tall pilings, with rails on the water sides and a gap at the ramp
+            plank(D.x1 - D.x0, 0.22, D.z1 - D.z0, (D.x0 + D.x1) / 2, DY - 0.11, (D.z0 + D.z1) / 2);
+            box(D.x1 - D.x0, 0.2, 0.16, wood, (D.x0 + D.x1) / 2, DY - 0.32, D.z0 + 0.1);
+            box(D.x1 - D.x0, 0.2, 0.16, wood, (D.x0 + D.x1) / 2, DY - 0.32, D.z1 - 0.1); // edge beams under the deck
+            for (let x = D.x0 + 0.8; x <= D.x1 + 0.01; x += 3.7)
+                for (const z of [D.z0 + 0.6, (D.z0 + D.z1) / 2, D.z1 - 0.6])
+                    post(x, z, DY - 0.2, 0.2);
+            const railRun = (x0, z0, x1, z1) => {
+                const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 2.2)), ang = Math.atan2(x1 - x0, z1 - z0);
+                [0.95, 0.5].forEach((hy) => { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, len, 6), wood); r.rotation.x = Math.PI / 2; r.rotation.y = 0; const g = new THREE.Group(); g.add(r); g.position.set(KX + (x0 + x1) / 2, DY + hy, KZ + (z0 + z1) / 2); g.rotation.y = ang; scene.add(g); });
+                for (let i = 0; i <= n; i++)
+                    box(0.12, 1.0, 0.12, wood, x0 + (x1 - x0) * i / n, DY + 0.5, z0 + (z1 - z0) * i / n);
+            };
+            railRun(D.x0, D.z1, D.x1, D.z1); // the seaward edge
+            railRun(D.x0, D.z0, D.x0, R.z0 - 0.05);
+            railRun(D.x0, R.z1 + 0.05, D.x0, D.z1); // the pier edge, open at the ramp
+            railRun(D.x0, D.z0, D.x1 - 7.5, D.z0); // the causeway edge (the shore closes the rest)
+            // --- the ramp from the east finger up to the deck
+            {
+                const len = Math.hypot(D.x0 - 1.4, DY - R.y0), ang = Math.atan2(DY - R.y0, D.x0 - 1.4), cx = (1.4 + D.x0) / 2, cy = (R.y0 + DY) / 2;
+                const rp = plank(len + 0.2, 0.18, R.z1 - R.z0 + 0.2, cx, cy - 0.09, (R.z0 + R.z1) / 2);
+                rp.rotation.z = ang;
+                [R.z0 - 0.02, R.z1 + 0.02].forEach((z) => {
+                    const rr = box(len, 0.1, 0.1, wood, cx, cy + 0.95, z);
+                    rr.rotation.z = ang;
+                    const r2 = box(len, 0.08, 0.08, wood, cx, cy + 0.5, z);
+                    r2.rotation.z = ang;
+                    for (let i = 0; i <= 4; i++) {
+                        const x = 1.5 + (D.x0 - 1.5) * i / 4;
+                        box(0.1, 1.0, 0.1, wood, x, R.y0 + (x - 1.4) / (D.x0 - 1.4) * (DY - R.y0) + 0.5, z);
+                    }
+                });
+                for (let i = 0; i < 6; i++) {
+                    const x = 2 + i * 1.25;
+                    box(0.05, 0.03, 1.8, wood, x, R.y0 + (x - 1.4) / (D.x0 - 1.4) * (DY - R.y0) + 0.01, (R.z0 + R.z1) / 2);
+                }
+            } // cleats across the ramp so it reads as a ramp
+            // --- tables with umbrellas, string lights, a standing sign
+            const tables = [[12.5, 26.4], [12.5, 31], [12.5, 34.4], [17, 26.6], [17, 31.4], [17, 34.2], [21.4, 26.8], [21.4, 34]];
+            tables.forEach(([x, z], i) => {
+                const um = [redM, trimW, tealM][i % 3];
+                const t = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.07, 14), wood);
+                add(t, x, DY + 0.82, z);
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 8), iron);
+                add(leg, x, DY + 0.4, z);
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.5, 8), iron);
+                add(pole, x, DY + 1.25, z);
+                const cone = new THREE.Mesh(new THREE.ConeGeometry(1.25, 0.5, 12), um);
+                add(cone, x, DY + 2.6, z);
+                [[0.95, 0], [-0.95, 0], [0, 0.95], [0, -0.95]].forEach(([dx, dz]) => box(0.45, 0.07, 0.45, wood, x + dx, DY + 0.5, z + dz));
+                WALK_CIRCLES.push([KX + x, KZ + z, 0.75]);
+            });
+            for (const zz of [25.2, 30, 34.8]) {
+                const n = 8;
+                for (let i = 0; i < n; i++) {
+                    const t = i / (n - 1), x = D.x0 + 0.4 + t * (D.x1 - D.x0 - 1.2), y = DY + 3.0 - Math.sin(t * Math.PI) * 0.35;
+                    const b = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), glow);
+                    add(b, x, y, zz);
+                }
+            }
+            [[D.x0 + 0.3, D.z0 + 0.3], [D.x0 + 0.3, D.z1 - 0.3], [D.x1 - 0.6, D.z0 + 0.3], [D.x1 - 0.6, D.z1 - 0.3]].forEach(([x, z]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.1, 8), iron); add(m, x, DY + 1.55, z); });
+            // --- the restaurant: THE SHRIMP BOAT, set back on the shore behind the deck, floor level with the deck
+            const Rs = HB.rest, floorY = DY + 0.06;
+            const fw = Rs.hx * 2, fd = Rs.hz * 2;
+            box(fw + 0.4, 0.25, fd + 0.4, wood, Rs.cx, DY - 0.15, Rs.cz); // the base slab
+            for (const [px, pz] of [[Rs.cx - Rs.hx, Rs.cz - Rs.hz], [Rs.cx - Rs.hx, Rs.cz + Rs.hz], [Rs.cx + Rs.hx, Rs.cz - Rs.hz], [Rs.cx + Rs.hx, Rs.cz + Rs.hz], [Rs.cx - Rs.hx, Rs.cz]])
+                post(px, pz, DY - 0.2, 0.22); // stilts show on the shore side
+            const wallH = 3.5, wy = floorY + wallH / 2;
+            box(fw, wallH, fd, wallM, Rs.cx, wy, Rs.cz); // walls
+            for (let i = 0; i < 9; i++)
+                box(fw + 0.06, 0.05, fd + 0.06, M(0x557d92), Rs.cx, floorY + 0.5 + i * 0.36, Rs.cz); // lap siding lines
+            box(0.2, wallH + 0.1, 0.2, trimW, Rs.cx - Rs.hx - 0.02, wy, Rs.cz - Rs.hz - 0.02);
+            box(0.2, wallH + 0.1, 0.2, trimW, Rs.cx - Rs.hx - 0.02, wy, Rs.cz + Rs.hz + 0.02); // corner boards on the water side
+            // roof: a low gable, ridge along z, with an overhang
+            const rr = Rs.hx + 0.9, rh = 1.7;
+            const roof = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, fd + 1.4, 3), roofM);
+            roof.rotation.x = -Math.PI / 2;
+            roof.scale.set(rr / 0.866, 1, rh / 1.5);
+            add(roof, Rs.cx, floorY + wallH + rh * 0.33 + 0.05, Rs.cz);
+            // the front (west) face: serving windows, double doors, awning, sign
+            const fx = Rs.cx - Rs.hx - 0.06;
+            [-3.9, -1.3, 1.3, 3.9].forEach((dz, i) => { if (i === 1 || i === 2)
+                return; box(0.05, 1.1, 1.7, glassM, fx, floorY + 1.9, Rs.cz + dz); box(0.1, 1.2, 1.8, trimW, fx + 0.03, floorY + 1.9, Rs.cz + dz).scale.x = 0.4; });
+            box(0.06, 2.4, 1.6, M(0x7a4f2e), fx, floorY + 1.2, Rs.cz);
+            box(0.12, 2.5, 1.9, trimW, fx + 0.04, floorY + 1.25, Rs.cz).scale.x = 0.4; // door
+            const awn = box(1.7, 0.1, fd - 0.6, redM, fx - 0.75, floorY + 3.05, Rs.cz);
+            awn.rotation.z = 0.28; // striped awning
+            for (let i = 0; i < 7; i++) {
+                const st = box(1.7, 0.11, 0.55, trimW, fx - 0.75, floorY + 3.05, Rs.cz - fd / 2 + 0.6 + i * 1.6);
+                st.rotation.z = 0.28;
+            }
+            const signTex = makeBoardTex(1024, 256, (c, w, h) => {
+                c.fillStyle = "#1d3557";
+                c.fillRect(0, 0, w, h);
+                c.strokeStyle = "#f4ecd6";
+                c.lineWidth = 10;
+                c.strokeRect(10, 10, w - 20, h - 20);
+                c.fillStyle = "#f6efdb";
+                c.textAlign = "center";
+                c.textBaseline = "middle";
+                c.font = "bold 92px Georgia, serif";
+                c.fillText("THE SHRIMP BOAT", w / 2, h * 0.42);
+                c.fillStyle = "#e8a34a";
+                c.font = "bold 50px system-ui, sans-serif";
+                c.fillText("RESTAURANT  ·  SEAFOOD  ·  COLD DRINKS", w / 2, h * 0.78);
+            });
+            const sg = signPlane(7.4, 1.85, signTex, 0x1d3557);
+            sg.position.set(KX + fx - 0.05, floorY + wallH + 0.55, KZ + Rs.cz);
+            sg.rotation.y = -Math.PI / 2;
+            scene.add(sg);
+            // the shrimp-boat touches on the roof: a wheelhouse, a mast with two booms, a lantern, a life ring
+            const wh = box(2.4, 1.7, 2.2, white, Rs.cx - 0.8, floorY + wallH + rh + 0.8, Rs.cz - 0.5);
+            box(2.7, 0.15, 2.5, roofM, Rs.cx - 0.8, floorY + wallH + rh + 1.7, Rs.cz - 0.5);
+            box(0.05, 0.7, 1.8, glassM, Rs.cx - 2.0, floorY + wallH + rh + 1.0, Rs.cz - 0.5);
+            add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 6.2, 8), wood), Rs.cx + 1.6, floorY + wallH + rh + 3.0, Rs.cz + 1.6);
+            [[-1, -0.55], [1, -0.55]].forEach(([sd, tilt]) => { const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 6.0, 6), wood); bm.rotation.x = sd * (Math.PI / 2 + tilt * -0.9); add(bm, Rs.cx + 1.6, floorY + wallH + rh + 4.6, Rs.cz + 1.6 + sd * 2.35); });
+            add(new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), glow), Rs.cx + 1.6, floorY + wallH + rh + 6.3, Rs.cz + 1.6);
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.11, 8, 16), redM);
+            add(ring, fx - 0.12, floorY + 2.1, Rs.cz + 3.0);
+            ring.rotation.y = Math.PI / 2;
+            // the shrimp-boat side: a few crates and a net rack on the shore side of the building
+            box(1.2, 0.6, 0.8, M(0x8a6a44), Rs.cx + 1.5, floorY + 0.3, Rs.cz - Rs.hz - 0.8);
+            box(1.0, 0.5, 0.8, M(0x7a5a3a), Rs.cx - 0.2, floorY + 0.25, Rs.cz - Rs.hz - 0.8);
+            WALK_HOUSES.push({ x: KX + Rs.cx, z: KZ + Rs.cz, rot: 0, hx: Rs.hx + 0.3, hz: Rs.hz + 0.3 });
+            // a stair of boards from the restaurant's shore side down to the plateau so nothing floats: a simple apron
+            plank(3.2, 0.15, fd - 1.5, Rs.cx - Rs.hx - 1.3, DY - 0.06, Rs.cz);
+            // --- the boat hoist: a crane on the west quay swings a boat out over the water; two more boats sit on stands
+            const HX = -22.6, HZ = 25.4, qy = QUAY.y;
+            add(new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 0.5, 14), M(0x9a9a92)), HX, qy + 0.25, HZ); // concrete footing
+            add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 6.3, 12), M(0xe0a020)), HX, qy + 3.4, HZ); // mast
+            const boomLen = 7.6, boomY = qy + 6.3;
+            const boom = box(0.4, 0.45, boomLen, M(0xe0a020), HX, boomY, HZ + boomLen / 2 - 0.6);
+            boom.rotation.x = 0.07;
+            const brace = box(0.14, 0.14, 5.2, iron, HX, boomY - 1.35, HZ + 2.0);
+            brace.rotation.x = -0.52; // truss brace
+            box(0.7, 0.5, 0.9, M(0x2f3236), HX, boomY + 0.1, HZ - 0.9); // counterweight / winch housing
+            const hookX = HX, hookZ = HZ + 6.2;
+            add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 3.2, 6), iron), hookX, boomY - 1.55, hookZ);
+            box(0.3, 0.3, 0.3, M(0x2f3236), hookX, boomY - 3.2, hookZ);
+            const lifted = buildDecorativeBoat(0xe8e4d8);
+            lifted.scale.setScalar(1.9);
+            add(lifted, hookX, boomY - 4.6, hookZ, Math.PI / 2 + 0.12);
+            [-1, 1].forEach((sd) => { const sl = cylinderBetween(new THREE.Vector3(KX + hookX, boomY - 3.3, KZ + hookZ), new THREE.Vector3(KX + hookX + sd * 0.0, boomY - 4.35, KZ + hookZ + sd * 1.5), 0.03, ropeM); scene.add(sl); });
+            WALK_CIRCLES.push([KX + HX, KZ + HZ, 1.0]);
+            [[-18.6, 16.2, 0xc0392b], [-23.4, 16.0, 0x2f6f78]].forEach(([bx, bz, col]) => {
+                const bt = buildDecorativeBoat(col);
+                bt.scale.setScalar(1.7);
+                add(bt, bx, qy + 1.0, bz, Math.PI / 2 + (bz > 16.1 ? 0.1 : -0.12));
+                [[-1.1, -0.5], [-1.1, 0.5], [1.1, -0.5], [1.1, 0.5]].forEach(([dx, dz]) => box(0.18, 0.55, 0.18, iron, bx + dx, qy + 0.3, bz + dz));
+                WALK_CIRCLES.push([KX + bx, KZ + bz, 1.4]);
+            });
         }
         {
             const store = buildMarinaStore();
@@ -18358,7 +18545,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ===== sea landmarks (end) =====
         if (BUILD.dev)
-            window.__charter = { stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS }; // testing handle (dev build only)
+            window.__charter = { stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS }; // testing handle (dev build only)
         // Pays out XP (with the streak and perk multipliers) and any level rewards.
         function awardXp(base) {
             const res = questAddXp(quest, base);
