@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.48", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.49", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "1 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -12132,6 +12132,18 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     ROAD_LAMPS.push([lx, lz]); // (none right at a junction, where another road runs by)
             });
         });
+        const ROAD_POLES = []; // utility poles (key-local) down one side of Main Street, set back past the lamps
+        {
+            const rd = ROADS[0];
+            roadSamples(rd, 15).forEach((p) => {
+                if (p.x > 168 || p.x < 34)
+                    return;
+                const lx = p.x + (-p.tz) * (rd.w / 2 + 2.9), lz = p.z + p.tx * (rd.w / 2 + 2.9);
+                if (HOUSE_SPOTS.some((h) => Math.hypot(h.x - lx, h.z - lz) < 3.4))
+                    return;
+                ROAD_POLES.push([lx, lz]);
+            });
+        }
         function roadNearest(x, z) {
             let best = { x: 0, z: 0, d: 1e9, w: 3.4 };
             for (let r = 0; r < ROADS.length; r++) {
@@ -12191,6 +12203,11 @@ function DeepWaterPrototype({ onExit, newLook }) {
             for (let i = 0; i < ROAD_LAMPS.length; i++)
                 if (Math.hypot(x - ROAD_LAMPS[i][0], z - ROAD_LAMPS[i][1]) < r + 0.7)
                     return false;
+            for (let i = 0; i < ROAD_POLES.length; i++)
+                if (Math.hypot(x - ROAD_POLES[i][0], z - ROAD_POLES[i][1]) < r + 0.7)
+                    return false;
+            if (x > -22.5 - r && x < -6 + r && z > 7.8 - r && z < 14.8 + r)
+                return false; // the Bull Ship
             for (const k in NPC_AT)
                 if (Math.hypot(x - NPC_AT[k][0], z - NPC_AT[k][1]) < r + 1.4)
                     return false;
@@ -12477,6 +12494,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
             if (inner < 0)
                 return null; // outside the dome's actual footprint
             let h = 0.25 * Math.sqrt(inner) - 1.5;
+            if (h > 1.4)
+                h = 1.4 + 0.9 * Math.tanh((h - 1.4) / 0.9); // Florida is flat: the dome used to rise to 4.5 ft, it now tops out at 2.3 like the lowland
             // the east flank used to dip into a groove where the dome's rim meets the town surface (the road ran along the bottom of it): hold a level saddle there, fading to nothing at the rim so there is no cliff
             const lift = 2.3 * smoothStep01((offsetX - 10) / 6) * smoothStep01((14 - Math.abs(offsetZ)) / 4) * smoothStep01(inner / 120);
             if (lift > h)
@@ -12586,10 +12605,22 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         sr.rotation.x = 0.13;
                     }
                 }
-                const n = raised > 0 ? Math.ceil((raised + 0.2) / 0.4) : 2, stepH = (floorY + 0.6) / (n + 1);
-                for (let i = 0; i < n; i++) { // solid block steps down to the ground
-                    const top = floorY - (i + 1) * stepH;
-                    box(2.0, top + 0.8, 0.55, woodM, 0, (top - 0.8) / 2, d / 2 + pd + 0.28 + i * 0.55);
+                if (raised > 1.5) { // a tall house: an open wooden stair that runs sideways along the porch front (a solid block stair this tall would reach out across the road)
+                    const rise = floorY, n = Math.ceil(rise / 0.5), sh = rise / n, tr = 0.42, sz = d / 2 + pd + 0.55, x0 = 1.15, L = Math.hypot(n * tr, rise), ang = Math.atan2(rise, n * tr);
+                    for (let i = 0; i < n; i++)
+                        box(tr + 0.02, 0.1, 1.0, woodM, x0 + tr * (i + 0.5), rise - (i + 1) * sh, sz);
+                    [-0.5, 0.5].forEach((o) => { const sg = box(L, 0.16, 0.1, woodM, x0 + (n * tr) / 2, rise / 2, sz + o); sg.rotation.z = -ang; });
+                    const hr = box(L, 0.07, 0.07, trimM, x0 + (n * tr) / 2, rise / 2 + 0.95, sz + 0.52);
+                    hr.rotation.z = -ang;
+                    box(0.1, 1.0, 0.1, trimM, x0 + n * tr, 0.5, sz + 0.52);
+                    box(0.1, 1.0, 0.1, trimM, x0, rise + 0.45, sz + 0.52);
+                }
+                else {
+                    const n = raised > 0 ? Math.ceil((raised + 0.2) / 0.4) : 2, stepH = (floorY + 0.6) / (n + 1);
+                    for (let i = 0; i < n; i++) { // solid block steps down to the ground
+                        const top = floorY - (i + 1) * stepH;
+                        box(2.0, top + 0.8, 0.55, woodM, 0, (top - 0.8) / 2, d / 2 + pd + 0.28 + i * 0.55);
+                    }
                 }
             }
             // front door and windows
@@ -12630,7 +12661,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             return g;
         }
         function buildHouse(wallColor, roofColor, scale, variant) {
-            const g = buildHome(Object.assign({}, HOME_STYLES[(variant || 0) % 3], { wall: wallColor, roof: roofColor }));
+            const g = buildHome(Object.assign({}, HOME_STYLES[(variant || 0) % 3], { wall: wallColor, roof: roofColor, raised: 3.0 + ((variant || 0) % 3) * 0.5, porch: true })); // Gulf-coast flood rules: every house stands on pilings
             g.scale.setScalar(0.72 * (scale || 1));
             return g;
         }
@@ -13876,7 +13907,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             const blend = Math.max(0, Math.min(1, (offsetX - 44) / 35)); // eases in the hill variation over 35 units, starting from the near extension's exact height at its new ending point (44, was 35 before the dome expansion)
             const hillRamp = smoothStep01((offsetX - 110) / 260) * (1 - smoothStep01((offsetX - 390) / 80)); // hills fade back to the plain by the far east end, so it doesn't finish in a hard cut silhouette
             const hillShape = 0.55 + 0.45 * Math.sin(offsetX * 0.014 + 1.3) * Math.cos(offsetZ * 0.018 + 0.4);
-            let h = extGroundLevel + rolling * blend + 16 * hillRamp * hillShape;
+            let h = extGroundLevel + rolling * blend + 0.9 * hillRamp * hillShape; // flat Florida: a swell of under a foot, not the old 16 ft hills
             const westLow = smoothStep01((Math.abs(offsetZ) - 12) / 14) * (1 - smoothStep01((offsetX - 44) / 40));
             h += (0.8 - h) * westLow; // low beach near the marina's side; still comfortably above the 0.3 land threshold
             const seamW = 1 - smoothStep01((offsetX - 44) / 40); // next to the town the land narrows to the town's own width and beaches, matching extHeightAt exactly at the seam
@@ -13908,13 +13939,13 @@ function DeepWaterPrototype({ onExit, newLook }) {
         scene.add(farMesh);
         // ---------- The town and its planting, from the plan above ----------
         const LANDMASSES = [
-            { name: "Pelican Cay", cx: -190, cz: -330, rx: 55, rz: 45, peak: 4, seed: 1.3, trees: 45 },
-            { name: "Mullet Key", cx: 150, cz: 330, rx: 48, rz: 42, peak: 4, seed: 2.9, trees: 40 },
-            { name: "Cedar Isle", cx: -560, cz: -560, rx: 130, rz: 90, peak: 20, seed: 4.1, trees: 170 },
-            { name: "Southern Bluff", cx: 520, cz: 520, rx: 90, rz: 70, peak: 11, seed: 5.7, trees: 100 },
-            { name: "Heron Rock", cx: 760, cz: -330, rx: 40, rz: 34, peak: 8, seed: 6.4, trees: 26 },
-            { name: "Driftwood Cay", cx: -760, cz: 330, rx: 46, rz: 40, peak: 5, seed: 7.2, trees: 30 },
-            { name: "Lone Palm", cx: 180, cz: -650, rx: 34, rz: 30, peak: 3, seed: 8.1, trees: 14 },
+            { name: "Pelican Cay", cx: -190, cz: -330, rx: 55, rz: 45, peak: 1.4, seed: 1.3, trees: 45 },
+            { name: "Mullet Key", cx: 150, cz: 330, rx: 48, rz: 42, peak: 1.4, seed: 2.9, trees: 40 },
+            { name: "Cedar Isle", cx: -560, cz: -560, rx: 130, rz: 90, peak: 2.2, seed: 4.1, trees: 170 },
+            { name: "Southern Bluff", cx: 520, cz: 520, rx: 90, rz: 70, peak: 2.0, seed: 5.7, trees: 100 },
+            { name: "Heron Rock", cx: 760, cz: -330, rx: 40, rz: 34, peak: 1.8, seed: 6.4, trees: 26 },
+            { name: "Driftwood Cay", cx: -760, cz: 330, rx: 46, rz: 40, peak: 1.5, seed: 7.2, trees: 30 },
+            { name: "Lone Palm", cx: 180, cz: -650, rx: 34, rz: 30, peak: 1.2, seed: 8.1, trees: 14 },
             // The harbor land: more ground around the marina so the town has room (key-local centres (16,-33), (56,28) and (24,19)). Plateau = lawn level; no
             // random trees or marina lots here (the town plan plants them), and the mesh is drawn on a finer grid.
             { name: "Harbor North", cx: 62, cz: -74, rx: 80, rz: 36, peak: 0.8, plateau: 2.2, seed: 2.2, trees: 0, harbor: true, cell: 3 },
@@ -13944,7 +13975,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             scene.add(house);
             WALK_HOUSES.push({ x: keyCenter.x + h.x, z: keyCenter.z + h.z, rot: h.rot, hx: h.hx + 0.25, hz: h.hz + 0.25 });
         });
-        TOWN.palms.forEach((q, i) => addTownPalm(q[0], q[1], 3 + hash2(q[0], q[1]) * 1.5, (hash2(q[1], q[0]) - 0.5) * 0.2));
+        TOWN.palms.forEach((q, i) => { const sab = hash2(q[1], q[0] * 1.3) < 0.7; addTownPalm(q[0], q[1], (sab ? 2.6 : 3) + hash2(q[0], q[1]) * 1.4, 0, sab); }); // mostly cabbage (sabal) palms, with a few coconuts
         TOWN.yardTrees.forEach((q) => addTownPalm(q[0], q[1], 2.6 + hash2(q[0], q[1]) * 1.2, 0, true));
         {
             const shrubGeo = new THREE.IcosahedronGeometry(1, 0), shrubMats = [0x3f7a45, 0x4a8a4c, 0x356b3d].map((c) => new THREE.MeshPhongMaterial({ color: c }));
@@ -13961,10 +13992,181 @@ function DeepWaterPrototype({ onExit, newLook }) {
         const farTrunkMat = new THREE.MeshPhongMaterial({ color: 0x4a3a2a });
         const farLeafMat = new THREE.MeshPhongMaterial({ color: 0x3a6b45, fog: true });
         TOWN.farTrees.forEach((t) => {
-            const hv = hash2(t.x, t.z), kind = hv < 0.55 ? "oak" : hv < 0.82 ? "pine" : "sabal";
+            const hv = hash2(t.x, t.z), kind = hv < 0.2 ? "oak" : hv < 0.62 ? "pine" : "sabal"; // pine flatwoods, cabbage palms and the odd live oak
             envForest.add(kind, Math.floor(hash2(t.z, t.x) * 4), false, keyCenter.x + t.x, t.h, keyCenter.z + t.z, kind === "oak" ? t.canopy / 2.7 : kind === "pine" ? 0.8 + t.canopy * 0.12 : 0.9 + t.canopy * 0.15, hash2(t.x, 3) * 6.28, 0.88 + hash2(3, t.z) * 0.12);
             WALK_CIRCLES.push([keyCenter.x + t.x, keyCenter.z + t.z, 0.5]);
         });
+        // ---------- Horseshoe Beach scenery (v0.49): the Bull Ship, utility poles, riprap and marsh grass ----------
+        {
+            const KX = keyCenter.x, KZ = keyCenter.z;
+            const M = (c, e) => homeMat(c, e);
+            // The Bull Ship: the galleon-shaped house on pilings at 633 Main Street. Built facing +Z (bow), then turned so the bow points to the sea.
+            const SX = -14, SZ = 11, gh0 = townGroundH(SX, SZ) || 1.5, ship = new THREE.Group();
+            const hullM = M(0x6b2e22), stripeM = M(0xe9dcc0), deckM = M(0x9a7c56), cabinM = M(0xf2ead8), trimS = M(0x2c4a63), brass = M(0xc9a24a, { shininess: 80 }), teak = M(0x7a4a24), glass = M(0x20323a), sailM = M(0xeadfc6), whiteM = M(0xf4f1ea);
+            const pierH = 3.0; // hull bottom above the ground
+            const plan = [[0, 6.2], [1.0, 5.2], [1.9, 3.2], [2.25, 0.5], [2.25, -2.4], [2.0, -4.6], [-2.0, -4.6], [-2.25, -2.4], [-2.25, 0.5], [-1.9, 3.2], [-1.0, 5.2]];
+            const hullGeo = (k, h) => { const sh = new THREE.Shape(); plan.forEach(([x, z], i) => i ? sh.lineTo(x * k, -z * k) : sh.moveTo(x * k, -z * k)); sh.closePath(); const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2); return g; };
+            const lower = new THREE.Mesh(hullGeo(0.84, 0.75), hullM);
+            lower.position.y = pierH;
+            ship.add(lower);
+            const upper = new THREE.Mesh(hullGeo(1.0, 0.95), hullM);
+            upper.position.y = pierH + 0.75;
+            ship.add(upper);
+            const band = new THREE.Mesh(hullGeo(1.012, 0.14), stripeM);
+            band.position.y = pierH + 1.28;
+            ship.add(band);
+            const deckY = pierH + 1.7;
+            const deckTop = new THREE.Mesh(hullGeo(0.97, 0.06), deckM);
+            deckTop.position.y = deckY - 0.06;
+            ship.add(deckTop);
+            const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new BoatRBox(w, h, d), m); b.position.set(x, y, z); ship.add(b); return b; };
+            const cyl = (rt, rb, h, m, x, y, z, rx, rz) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 10), m); c.position.set(x, y, z); if (rx)
+                c.rotation.x = rx; if (rz)
+                c.rotation.z = rz; ship.add(c); return c; };
+            // pilings under the hull, down to the real ground (or sea floor) at each one
+            [[-1.6, 3.4], [1.6, 3.4], [-1.9, 0.4], [1.9, 0.4], [-1.9, -2.4], [1.9, -2.4], [-1.5, -4.2], [1.5, -4.2], [0, 5.2]].forEach(([px, pz]) => {
+                const wx = KX + SX + (-pz) * 1, wz = KZ + SZ + px * 1; // (the ship is turned a quarter turn: local +z is world -x, local +x is world +z)
+                const gnd = townGroundH(SX - pz, SZ + px), base = gnd === null ? seafloorHeightAt(wx, wz) : gnd, top = gh0 + pierH + 0.2, len = top - base;
+                const p = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, len, 10), M(0x5a4a32));
+                p.position.set(px, base - gh0 + len / 2, pz);
+                ship.add(p);
+            });
+            // main cabin (midships) with brass portholes down both sides, a raised stern castle with a window band, and a small forecastle
+            box(3.5, 1.8, 4.2, cabinM, 0, deckY + 0.9, 0.2);
+            box(3.7, 0.16, 4.5, trimS, 0, deckY + 1.85, 0.2);
+            for (let i = 0; i < 5; i++)
+                [-1, 1].forEach((sd) => {
+                    const z = -1.5 + i * 0.95;
+                    const r = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 8, 14), brass);
+                    r.position.set(sd * 1.76, deckY + 1.0, z);
+                    r.rotation.y = Math.PI / 2;
+                    ship.add(r);
+                    const gl = new THREE.Mesh(new THREE.CircleGeometry(0.17, 12), glass);
+                    gl.position.set(sd * 1.77, deckY + 1.0, z);
+                    gl.rotation.y = sd * Math.PI / 2;
+                    ship.add(gl);
+                });
+            box(3.9, 1.7, 2.2, hullM, 0, deckY + 0.85, -3.4);
+            box(4.1, 0.14, 2.4, stripeM, 0, deckY + 1.75, -3.4);
+            for (let i = 0; i < 4; i++) {
+                const gw = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.55), glass);
+                gw.position.set(-1.35 + i * 0.9, deckY + 1.0, -4.52);
+                gw.rotation.y = Math.PI;
+                ship.add(gw);
+                box(0.6, 0.65, 0.05, brass, -1.35 + i * 0.9, deckY + 1.0, -4.5).scale.z = 0.5;
+            }
+            box(2.4, 0.9, 1.5, hullM, 0, deckY + 0.45, 4.0);
+            box(2.5, 0.12, 1.6, stripeM, 0, deckY + 0.93, 4.0);
+            // the top deck: rails, the ship's wheel and brass lanterns
+            const topY = deckY + 1.93;
+            box(3.4, 0.08, 4.4, deckM, 0, topY - 0.02, 0.2);
+            for (let i = 0; i <= 8; i++) {
+                const z = -1.9 + i * 0.55;
+                [-1.65, 1.65].forEach((x) => cyl(0.04, 0.04, 0.9, whiteM, x, topY + 0.45, z));
+            }
+            [-1.65, 1.65].forEach((x) => box(0.07, 0.07, 4.4, whiteM, x, topY + 0.9, 0.2));
+            box(3.4, 0.07, 0.07, whiteM, 0, topY + 0.9, -2.0);
+            box(3.4, 0.07, 0.07, whiteM, 0, topY + 0.9, 2.4);
+            const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 8, 18), teak);
+            wheel.position.set(0, topY + 1.0, -1.5);
+            ship.add(wheel);
+            for (let k = 0; k < 4; k++) {
+                const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.0, 5), teak);
+                sp.position.set(0, topY + 1.0, -1.5);
+                sp.rotation.z = k * Math.PI / 4;
+                ship.add(sp);
+            }
+            cyl(0.05, 0.07, 1.0, teak, 0, topY + 0.5, -1.5);
+            [-1.55, 1.55].forEach((x) => { cyl(0.04, 0.04, 0.2, brass, x, topY + 1.4, -2.0); const lm = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), M(0xffe9a0, { emissive: 0x805f10 })); lm.position.set(x, topY + 1.6, -2.0); ship.add(lm); });
+            // the teak mast (one 30-foot piece), yards, a furled sail, rigging, a pennant and the bowsprit
+            const mastTop = topY + 6.4;
+            cyl(0.11, 0.17, 6.6, teak, 0, topY + 3.3, 0.9);
+            cyl(0.05, 0.05, 3.4, teak, 0, topY + 4.6, 0.9, 0, Math.PI / 2);
+            cyl(0.045, 0.045, 2.4, teak, 0, topY + 6.0, 0.9, 0, Math.PI / 2);
+            cyl(0.11, 0.11, 3.0, sailM, 0, topY + 4.35, 0.9, 0, Math.PI / 2);
+            const pen = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.35), M(0xc8372d, { side: THREE.DoubleSide }));
+            pen.position.set(0.5, mastTop + 0.1, 0.9);
+            pen.rotation.y = Math.PI / 2;
+            ship.add(pen);
+            [[-1.65, -1.4], [1.65, -1.4], [-1.65, 1.8], [1.65, 1.8]].forEach(([x, z]) => { const dx = x, dz = z - 0.9, len = Math.hypot(Math.hypot(dx, dz), 4.2); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, len, 4), M(0x3a2e22)); l.position.set(x / 2, topY + 0.9 + 2.1, 0.9 + dz / 2); l.lookAt(new THREE.Vector3(x, topY + 0.9, z)); l.rotateX(Math.PI / 2); ship.add(l); });
+            cyl(0.09, 0.12, 3.0, teak, 0, deckY + 1.1, 6.0, Math.PI / 2 - 0.35);
+            const fig = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), brass);
+            fig.position.set(0, deckY + 1.35, 4.8);
+            ship.add(fig);
+            // stern board and a ladder-stair down to the ground
+            const bs = makeBoardTex(512, 128, (c, w, h) => { c.fillStyle = "#2c4a63"; c.fillRect(0, 0, w, h); c.strokeStyle = "#c9a24a"; c.lineWidth = 6; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = "#f4e7c5"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = "bold 72px Georgia, serif"; c.fillText("BULL SHIP", w / 2, h / 2); });
+            const bsg = signPlane(2.6, 0.62, bs, 0x2c4a63);
+            bsg.position.set(0, deckY + 1.5, -4.56);
+            bsg.rotation.y = Math.PI;
+            ship.add(bsg);
+            {
+                const rise = pierH + 1.7, run = 4.2, len = Math.hypot(rise, run), st = box(0.9, 0.12, len, deckM, 2.8, rise / 2, -2.6 - 0.0);
+                st.rotation.x = Math.atan2(rise, run);
+                [-0.45, 0.45].forEach((o) => { const r = box(0.05, 0.06, len, whiteM, 2.8 + o, rise / 2 + 0.55, -2.6); r.rotation.x = Math.atan2(rise, run); });
+                st.position.set(2.8, rise / 2, -2.6);
+            }
+            ship.position.set(KX + SX, gh0, KZ + SZ);
+            ship.rotation.y = -Math.PI / 2;
+            scene.add(ship);
+            WALK_HOUSES.push({ x: KX + SX, z: KZ + SZ, rot: -Math.PI / 2, hx: 2.7, hz: 5.4 });
+            // utility poles with sagging wires down Main Street (the one thing every Gulf-coast road has)
+            const poleM = M(0x6a5a46), wireM = new THREE.LineBasicMaterial({ color: 0x1b1b1b });
+            const wirePts = [];
+            let prevP = null;
+            ROAD_POLES.forEach(([px, pz]) => {
+                const gh = townGroundH(px, pz);
+                if (gh === null) {
+                    prevP = null;
+                    return;
+                }
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 6.2, 8), poleM);
+                pole.position.set(KX + px, gh + 3.1, KZ + pz);
+                scene.add(pole);
+                const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 2.0), poleM);
+                arm.position.set(KX + px, gh + 5.8, KZ + pz);
+                scene.add(arm);
+                WALK_CIRCLES.push([KX + px, KZ + pz, 0.22]);
+                const top = [KX + px, gh + 5.85, KZ + pz];
+                if (prevP)
+                    [-0.9, 0, 0.9].forEach((o) => { for (let k = 0; k < 8; k++) {
+                        const t0 = k / 8, t1 = (k + 1) / 8, f = (t) => [prevP[0] + (top[0] - prevP[0]) * t, prevP[1] + (top[1] - prevP[1]) * t - Math.sin(Math.PI * t) * 0.55, prevP[2] + o + (top[2] - prevP[2]) * t];
+                        const a = f(t0), b = f(t1);
+                        wirePts.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+                    } });
+                prevP = [top[0], top[1], top[2]]; // (wires hang off the crossarm ends: +-0.9 across the road)
+            });
+            if (wirePts.length) {
+                const wg = new THREE.BufferGeometry();
+                wg.setAttribute("position", new THREE.Float32BufferAttribute(wirePts, 3));
+                const wl = new THREE.LineSegments(wg, wireM);
+                wl.frustumCulled = false;
+                scene.add(wl);
+            }
+            // riprap: grey boulders along the island's own waterline (west and north shores), the way the Gulf side of town is armoured against storms
+            for (let a = 0; a < 6.283; a += 0.1) {
+                let rr = 25;
+                while (rr > 4 && keyHeightAt(rr * Math.cos(a), 0.8 * rr * Math.sin(a)) === null)
+                    rr -= 0.5;
+                while (rr > 4 && keyHeightAt(rr * Math.cos(a), 0.8 * rr * Math.sin(a)) < 0.55)
+                    rr -= 0.4;
+                const x = rr * Math.cos(a), z = 0.8 * rr * Math.sin(a);
+                if ((x > -30 && x < 11 && z > 9) || x > 12 || roadNearest(x, z).d < 4 || hash2(a, 3.3) < 0.25)
+                    continue; // not at the quay, dock, or the east shore where the road and houses meet it
+                if (TOWN.houses.some((h) => inHouse(h, x, z, 1.2)))
+                    continue;
+                const sz = 0.55 + hash2(a, 7.7) * 0.5, rk = envRockMesh("granite", Math.floor(a * 10), sz, hash2(a, 1.9) * 6.28, 2);
+                rk.position.set(KX + x, (keyHeightAt(x, z) || 0.5) - 0.18, KZ + z);
+                scene.add(rk);
+            }
+            // marsh grass: tufts where the ground is only just above the water
+            for (let n = 0, tries = 0; n < 90 && tries < 900; tries++) {
+                const x = -40 + hash2(tries, 1.1) * 190, z = -70 + hash2(2.2, tries) * 120, gh = townGroundH(x, z);
+                if (gh === null || gh > 1.5 || !townClear(TOWN, x, z, 0.5))
+                    continue;
+                envForest.add("grass", tries % 4, false, KX + x, gh - 0.03, KZ + z, 0.9 + hash2(tries, 4.4) * 0.7, hash2(tries, 5.5) * 6.28, 0.85 + hash2(tries, 6.6) * 0.15);
+                n++;
+            }
+        }
         // ---------- Island chain — more land on the horizon so the sea doesn't dominate every
         // view. Each is a real, reachable landmass (boat collision, walkable ground, calmer water in
         // its lee) built from the shared landmassHeightAt profile. Positions are kept clear of the reef,
