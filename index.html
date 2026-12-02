@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.54", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.55", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "2 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -11760,6 +11760,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
     const [uiProgressOpen, setUiProgressOpen] = useState(false); // level / perks screen
     const [uiMissionsOpen, setUiMissionsOpen] = useState(false); // daily missions overview panel
     const [uiBoostOpen, setUiBoostOpen] = useState(false); // the boost panel (watch an ad for a boost)
+    const [uiMethodOpen, setUiMethodOpen] = useState(false); // phones: the fishing-method pop-up above the slim cast bar
     const [uiCharterOpen, setUiCharterOpen] = useState(false); // the charter booking panel (v0.54)
     const [uiCharterLive, setUiCharterLive] = useState(null); // the running trip: time left, mood, progress (refreshed twice a second)
     const [uiCharterReport, setUiCharterReport] = useState(null); // the end-of-trip report
@@ -11800,6 +11801,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
     const leverPointerIdRef = useRef(null);
     const [uiDoorOpen, setUiDoorOpen] = useState(false);
     const [uiMode, setUiMode] = useState("idle");
+    useEffect(() => { if (uiMode !== "idle")
+        setUiMethodOpen(false); }, [uiMode]);
     useEffect(() => { if (uiRackOpen && (!uiCastOk || uiMode === "bite" || uiMode === "fighting"))
         setUiRackOpen(false); }, [uiRackOpen, uiCastOk, uiMode]); // the tray puts itself away when the line comes in or a fish hits
     const [uiHints, setUiHints] = useState(hintsLoad); // how many times each glow has done its job (kept on this device)
@@ -24709,12 +24712,43 @@ function DeepWaterPrototype({ onExit, newLook }) {
             uiShowHelp && !TOUCH_UI && React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 6 } }, "W/S click the throttle up and down \u00B7 drag left / right (or A/D) to steer \u00B7 G gear \u00B7 E (or 1-8) anchor \u00B7 K dock at the marina \u00B7 F drop line \u00B7 T tackle rack \u00B7 SPACE hook/reel \u00B7 V walk on deck")),
         uiRackOpen && uiCastOk && uiQuest && (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting") && !uiGearOpen && !uiShopOpen && !uiWheelOpen && (React.createElement("div", { style: { position: "absolute", bottom: TOUCH_UI ? 262 : 200, left: "50%", transform: "translateX(-50%)", zIndex: 75 } },
             React.createElement(RackTray, { qs: uiQuest, hullIndex: uiBoatIndex, compact: TOUCH_UI, onClose: () => setUiRackOpen(false), send: (a) => { stateRef.current.questAction = a; } }))),
-        (uiCastOk || (uiMeth.m === "troll" && uiMode !== "idle")) ? (React.createElement("div", { style: { position: "absolute", bottom: 90, left: "50%", transform: "translateX(-50%)", ...panelStyle, minWidth: TOUCH_UI && (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting" || uiMode === "charging") ? 0 : 300, ...(TOUCH_UI && (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting" || uiMode === "charging") ? { maxWidth: 300, padding: "8px 10px" } : {}), textAlign: "center" } },
+        (uiCastOk || (uiMeth.m === "troll" && uiMode !== "idle")) ? (React.createElement("div", { style: { position: "absolute", bottom: 90, left: "50%", transform: "translateX(-50%)", ...panelStyle, minWidth: TOUCH_UI && (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting" || uiMode === "charging") ? 0 : 300, ...(TOUCH_UI && (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting" || uiMode === "charging") ? { maxWidth: 300, padding: "8px 10px" } : {}), ...(TOUCH_UI && (uiMode === "idle" || uiMode === "charging") ? { transform: "none", left: 156, right: 56, bottom: 92, background: "transparent", border: "none", padding: 0, maxWidth: "none", minWidth: 0, display: "flex", justifyContent: "center" } : {}), textAlign: "center" } },
             (uiMode === "idle" || uiMode === "charging") && (() => {
                 const sel = uiMethodSel, meth = FISH_METHODS.find((x) => x.id === sel) || FISH_METHODS[0];
                 const where = (uiAshoreMode ? "Fishing off the dock." : uiDock === "docked" ? "Tied up at the dock." : uiAnchored ? "Anchored." : "Underway.") + " Tide " + tideNow().label + (tideNow().flow > 0.6 ? " (fish are feeding)." : ".");
                 const trollBlocked = sel === "troll" && !uiMeth.tr;
                 const bigBtn = { fontSize: 14, padding: "9px 20px", borderRadius: 8, cursor: "pointer", border: "1px solid #ffb84d", background: "rgba(255,184,77,0.16)", color: "#ffb84d", fontWeight: 700, touchAction: "none", userSelect: "none", WebkitUserSelect: "none" };
+                if (TOUCH_UI) { // phones: one slim row (method, action, rack) so the view stays clear; the method list, tide and blurb live in a pop-up
+                    const aBtn = { ...bigBtn, fontSize: 13, padding: "9px 11px", borderRadius: 22, background: "rgba(40,30,12,0.9)", whiteSpace: "nowrap" };
+                    const label = sel === "troll" ? (trollBlocked ? "Get underway" : "🌊 Lines out") : sel === "jig" ? "⬇️ Drop jig" : sel === "live" ? "🐟 Free-line" : "🎣 Drop line";
+                    return (React.createElement("div", { style: { position: "relative" } },
+                        uiMode === "charging" && sel === "cast" && React.createElement("div", { style: { height: 7, background: "rgba(255,255,255,0.18)", borderRadius: 4, overflow: "hidden", margin: "0 8px 5px" } },
+                            React.createElement("div", { style: { height: "100%", width: Math.round(uiMeth.ch * 100) + "%", background: uiMeth.ch < 0.6 ? "#8fd97a" : uiMeth.ch < 0.9 ? "#ffb84d" : "#ff5c5c" } })),
+                        sel === "live" && uiMode === "idle" && React.createElement("div", { style: { fontSize: 11, fontWeight: 700, marginBottom: 4, textShadow: "0 1px 3px #000", color: uiMeth.bc > 0 ? "#8fd97a" : "#ffb84d" } }, uiMeth.bc > 0 ? "🐟 " + uiMeth.bc + " live bait" : "No live bait: net some or buy at the shop"),
+                        React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 5, padding: "4px 5px", borderRadius: 28, background: "rgba(10,22,28,0.8)", border: "1px solid rgba(255,184,77,0.3)" } },
+                            React.createElement("button", { "data-testid": "method-chip", disabled: uiMode === "charging", onClick: () => setUiMethodOpen((v) => !v), style: { fontSize: 12, padding: "8px 8px", borderRadius: 20, cursor: "pointer", border: "1px solid rgba(127,230,168,0.7)", background: uiMethodOpen ? "rgba(127,230,168,0.3)" : "rgba(127,230,168,0.12)", color: "#b9f5d0", fontWeight: 700, whiteSpace: "nowrap" } },
+                                meth.icon,
+                                " ",
+                                meth.name,
+                                " \u25B4"),
+                            sel === "cast" ? (React.createElement("button", { "data-testid": "cast-hold", onPointerDown: (e) => { e.preventDefault(); setUiMethodOpen(false); if (e.currentTarget.setPointerCapture) {
+                                    try {
+                                        e.currentTarget.setPointerCapture(e.pointerId);
+                                    }
+                                    catch (er) { /* fine */ }
+                                } stateRef.current.castHold = true; }, onPointerUp: () => { stateRef.current.castHold = false; stateRef.current.castRelease = true; }, onPointerCancel: () => { stateRef.current.castHold = false; }, style: { ...aBtn, ...(hintOn("cast") ? HINT_GLOW : {}) } }, uiMode === "charging" ? "Release!" : "🎯 Hold to cast")) : (React.createElement("button", { "data-testid": "cast-line", disabled: trollBlocked, onClick: () => { setUiMethodOpen(false); stateRef.current.castRequested = true; }, style: { ...aBtn, opacity: trollBlocked ? 0.45 : 1, cursor: trollBlocked ? "default" : "pointer", ...(hintOn("cast") ? HINT_GLOW : {}) } }, label)),
+                            uiQuest && uiMode === "idle" && React.createElement("button", { "data-hint": "rack", "aria-label": "Tackle rack", onClick: () => { setUiMethodOpen(false); setUiRackOpen((v) => !v); }, style: { fontSize: 15, padding: "6px 7px", borderRadius: 20, cursor: "pointer", border: "1px solid " + (uiRackOpen ? "#7fe6a8" : "rgba(111,214,232,0.55)"), background: uiRackOpen ? "rgba(127,230,168,0.14)" : "rgba(143,217,230,0.08)", ...(hintOn("rack") ? HINT_GLOW : {}) } }, "\uD83E\uDDF0")),
+                        uiMethodOpen && uiMode === "idle" && (React.createElement(React.Fragment, null,
+                            React.createElement("div", { onPointerDown: () => setUiMethodOpen(false), style: { position: "fixed", inset: 0, zIndex: 79 } }),
+                            React.createElement("div", { "data-testid": "method-popup", style: { ...panelStyle, position: "absolute", bottom: "calc(100% + 8px)", right: -56, width: "min(320px, calc(100vw - 20px))", zIndex: 80, textAlign: "center", boxSizing: "border-box" } },
+                                React.createElement("div", { style: { fontSize: 12, marginBottom: 6, opacity: 0.85 } }, where),
+                                React.createElement("div", { style: { display: "flex", gap: 5, justifyContent: "center", marginBottom: 6, flexWrap: "wrap" } }, FISH_METHODS.map((x) => (React.createElement("button", { key: x.id, "data-testid": "method-" + x.id, onClick: () => { pickMethod(x.id); setUiMethodOpen(false); }, style: { fontSize: 12, padding: "6px 10px", borderRadius: 14, cursor: "pointer", border: "1px solid " + (sel === x.id ? "#7fe6a8" : "rgba(255,255,255,0.25)"), background: sel === x.id ? "rgba(127,230,168,0.18)" : "rgba(255,255,255,0.05)", color: sel === x.id ? "#b9f5d0" : "rgba(234,243,245,0.8)", fontWeight: sel === x.id ? 700 : 500, whiteSpace: "nowrap" } },
+                                    x.icon,
+                                    " ",
+                                    x.name)))),
+                                React.createElement("div", { style: { fontSize: 11, opacity: 0.72, lineHeight: 1.4 } }, meth.blurb),
+                                sel === "cast" && React.createElement("div", { style: { fontSize: 10, opacity: 0.55, marginTop: 4 } }, "Aim by dragging the view."))))));
+                }
                 return (React.createElement("div", null,
                     React.createElement("div", { style: { fontSize: 12, marginBottom: 6, opacity: 0.85 } }, where),
                     React.createElement("div", { style: { display: "flex", gap: 5, justifyContent: "center", marginBottom: 6, flexWrap: "wrap" } }, FISH_METHODS.map((x) => (React.createElement("button", { key: x.id, "data-testid": "method-" + x.id, disabled: uiMode === "charging", onClick: () => pickMethod(x.id), style: { fontSize: 11, padding: "5px 8px", borderRadius: 14, cursor: "pointer", border: "1px solid " + (sel === x.id ? "#7fe6a8" : "rgba(255,255,255,0.25)"), background: sel === x.id ? "rgba(127,230,168,0.18)" : "rgba(255,255,255,0.05)", color: sel === x.id ? "#b9f5d0" : "rgba(234,243,245,0.8)", fontWeight: sel === x.id ? 700 : 500, whiteSpace: "nowrap" } },
@@ -24782,7 +24816,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         React.createElement("div", { style: { minHeight: 16, fontSize: 12, fontWeight: 700, color: cueCol, marginBottom: 3 } }, cueTxt || (uiMeth.kt < 2 ? "Too slow: the lures are not working" : "Fish like different speeds: try 4 to 8 kt, faster for wahoo and tuna")))),
                     React.createElement("button", { "data-testid": "reel-in", onClick: () => { stateRef.current.reelInRequested = true; }, style: small }, m === "troll" ? "Lines in" : "Reel in")));
             })(),
-            (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting") && uiQuest && (React.createElement("button", { "data-hint": "rack", onClick: () => setUiRackOpen((v) => !v), style: { marginTop: 7, fontSize: 11, padding: "4px 12px", borderRadius: 12, cursor: "pointer", border: `1px solid ${uiRackOpen ? "#7fe6a8" : "rgba(111,214,232,0.55)"}`, background: uiRackOpen ? "rgba(127,230,168,0.14)" : "rgba(111,214,232,0.08)", color: uiRackOpen ? "#7fe6a8" : "#8fd9e6", ...(hintOn("rack") && !uiRackOpen ? HINT_GLOW : {}) } },
+            (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting") && uiQuest && !(TOUCH_UI && uiMode === "idle") && (React.createElement("button", { "data-hint": "rack", onClick: () => setUiRackOpen((v) => !v), style: { marginTop: 7, fontSize: 11, padding: "4px 12px", borderRadius: 12, cursor: "pointer", border: `1px solid ${uiRackOpen ? "#7fe6a8" : "rgba(111,214,232,0.55)"}`, background: uiRackOpen ? "rgba(127,230,168,0.14)" : "rgba(111,214,232,0.08)", color: uiRackOpen ? "#7fe6a8" : "#8fd9e6", ...(hintOn("rack") && !uiRackOpen ? HINT_GLOW : {}) } },
                 "\uD83E\uDDF0 Rack",
                 TOUCH_UI ? "" : " (T)")),
             uiMode === "bite" && uiFight && (uiFight.stage === "nervous" || uiFight.stage === "run") ? (React.createElement("div", null,
