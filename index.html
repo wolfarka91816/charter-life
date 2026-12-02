@@ -49,8 +49,8 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.46", // shown on the title screen and badges (bump it when a batch of changes ships)
-    build: "30 Nov 2026", // the build date: build.py stamps it, so every page says exactly which build it is
+    version: "0.47", // shown on the title screen and badges (bump it when a batch of changes ships)
+    build: "1 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
 };
@@ -10424,6 +10424,7 @@ const FISH_METHODS = [
     { id: "bottom", name: "Bottom", icon: "⚓", short: "Drop & wait", blurb: "Drop a bait to the bottom and wait for the bite. Bottom feeders and reef fish. From a dock or an anchored boat." },
     { id: "cast", name: "Cast", icon: "🎯", short: "Cast & work", blurb: "Hold to power up, let go to throw, then work the lure back: hold the reel to retrieve, tap Twitch. Fast fish chase speed, ambushers hit a pause. From a dock or an anchored boat." },
     { id: "jig", name: "Jig", icon: "⬇️", short: "Drop & tap", blurb: "Drop a jig deep and keep it alive with taps. Hard-fighting reef, wreck and deep fish. From a dock or an anchored boat." },
+    { id: "live", name: "Live bait", icon: "🐟", short: "Free-line", blurb: "Free-line a live bait from the cooler. When a fish grabs it, hold the spool so it can swallow, then flick to set the hook. Dock or anchored boat." },
     { id: "troll", name: "Troll", icon: "🌊", short: "Lines out", blurb: "Run lines behind the moving boat. Pelagics strike when the speed suits them. Only while underway." },
 ];
 // weight per method; F / S after the cast weight = likes a fast / slow retrieve; after the troll weight = likes a fast / slow troll
@@ -10444,14 +10445,18 @@ const METHOD_TABLE = {
     "Tiger Shark": "B1 T.4", "Great Hammerhead": "B1 T.3", "Shortfin Mako": "C.6F T.9F",
 };
 const METHOD_ZONE_DEFAULT = { reef: "B1 J.4", wreck: "B.5 J1 C.5", inshore: "B1 C.6", openWater: "T1 C.6", sand: "B1", rocks: "B1", deepSea: "B1 J.5" };
-const METHOD_KEYS = { B: "bottom", C: "cast", J: "jig", T: "troll" };
+const METHOD_KEYS = { B: "bottom", C: "cast", J: "jig", T: "troll", L: "live" };
+// live bait: how much each species wants a live bait (0 = never), and how big each bait is (fish of a size like a bait of a size)
+const LIVE_WEIGHT = { "Mangrove Snapper": 1, "Mutton Snapper": 1, "Yellowtail Snapper": 0.9, "Gag Grouper": 1.2, "Red Grouper": 1, "Red Snapper": 1, "Black Grouper": 1.2, "Scamp": 0.9, "Cubera Snapper": 1, "Amberjack": 1.2, "Cobia": 1.2, "Snook": 1.4, "Redfish": 1, "Tarpon": 1.3, "Jack Crevalle": 0.7, "Spotted Seatrout": 1.2, "Flounder": 1, "Permit": 0.7, "Great Barracuda": 1, "King Mackerel": 1.4, "Mahi-Mahi": 0.8, "Wahoo": 0.5, "Bluefish": 0.6, "Tripletail": 1, "Sailfish": 1.2, "Yellowfin Tuna": 0.6, "Blue Marlin": 0.5, "Blacktip Shark": 0.8, "Bull Shark": 1, "Lemon Shark": 0.8, "Tiger Shark": 1, "Great Hammerhead": 0.9, "Spinner Shark": 0.5, "Blue Shark": 0.6, "Shortfin Mako": 0.7, "Nurse Shark": 0.5, "Little Tunny": 0.6, "Spanish Mackerel": 0.6, "Almaco Jack": 0.6, "Hogfish": 0.5, "Bonefish": 0.4 };
+const BAIT_SIZE = { "Glass Minnow": 0.25, "Pilchard": 0.45, "Pinfish": 0.6, "Menhaden": 0.75, "Mullet": 0.95 };
+function baitFitFor(baitName, sp) { const bs = BAIT_SIZE[baitName] === undefined ? 0.6 : BAIT_SIZE[baitName], fsz = Math.max(0, Math.min(1, Math.log10(Math.max(2, sp.weightRange[1])) / 2.4)); return 0.75 + 0.5 * Math.max(0, 1 - Math.abs(bs - fsz) * 1.6); }
 const METHOD_PARSED = {};
 function speciesMethods(sp) {
     const nm = sp && sp.name;
     if (nm && METHOD_PARSED[nm])
         return METHOD_PARSED[nm];
     const str = (nm && METHOD_TABLE[nm]) || METHOD_ZONE_DEFAULT[sp && sp.zone] || "B1";
-    const out = { bottom: 0, cast: 0, jig: 0, troll: 0, castSpeed: [0.3, 0.7], trollKt: [3.5, 8.5] };
+    const out = { bottom: 0, cast: 0, jig: 0, troll: 0, live: (nm && LIVE_WEIGHT[nm]) || 0, castSpeed: [0.3, 0.7], trollKt: [3.5, 8.5] };
     str.split(" ").forEach((tok) => {
         const k = METHOD_KEYS[tok[0]];
         if (!k)
@@ -10481,7 +10486,7 @@ const LURE_FIT = {
     lure7: { bottom: 0.8, cast: 1.1, jig: 1.1, troll: 1.1, depth: -3, kind: "spoon" },
     lure8: { bottom: 1.2, cast: 1.2, jig: 1.2, troll: 1.2, depth: -6, kind: "abyss lure" },
 };
-function lureFit(lureId, method) { const f = LURE_FIT[lureId]; return f ? f[method] : 1; }
+function lureFit(lureId, method) { const f = LURE_FIT[lureId]; return f && f[method] !== undefined ? f[method] : 1; }
 function trollSpeedFit(kt, band) {
     if (kt >= band[0] && kt <= band[1])
         return 1;
@@ -10508,6 +10513,10 @@ function methodAffinity(sp, method, lureId, ctx) {
         a *= trollSpeedFit(ctx.kt, m.trollKt);
     else if (method === "jig")
         a *= 0.25 + 1.0 * (ctx.act || 0);
+    else if (method === "live") {
+        const b = ctx.bait;
+        a *= b ? baitFitFor(b.name, sp) * (0.35 + 0.65 * b.life) : 0.4;
+    } // a lively, well-sized bait; a tired one is half as tempting
     return a;
 }
 function methodCue(sp, method, ctx) {
@@ -11398,6 +11407,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         hooksetRequested: false,
         reelHeld: false,
         leanIn: 0, // -1 / 0 / 1: the on-screen LEAN buttons (screen left / right)
+        spoolHeld: false, // live bait: finger on the spool pad (free spool)
         netPos: { x: 0.5, y: 0.5 }, // where the net is in the landing arena (0..1)
         dialRate: 0, dialT: 0, // the reel dial: how fast the thumb is circling (0..1) and when it last moved
         gearToggleRequested: false,
@@ -17629,6 +17639,14 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         function dialRateNow() { const r = stateRef.current; return performance.now() - r.dialT < 260 ? r.dialRate : 0; } // circling stops = reeling stops
         function reelNow(keysNow) { const kb = !!keysNow[" "] || stateRef.current.reelHeld, dr = dialRateNow(); return { rate: kb ? 1 : dr, on: kb || dr > 0.12, kb }; }
+        function liveBaitPeek() { const c = stateRef.current; if (c.coolerStorage.bait.length)
+            return { src: "cooler", name: c.coolerStorage.bait[0].speciesName }; const i = c.carriedItems.findIndex((x) => x.type === "bait"); return i >= 0 ? { src: "carried", name: c.carriedItems[i].speciesName, i } : null; }
+        function liveBaitTake() { return !!liveBaitPeek(); } // (is there one to use?)
+        function liveBaitConsume() { const b = liveBaitPeek(); if (!b)
+            return null; const c = stateRef.current; if (b.src === "cooler")
+            c.coolerStorage.bait.shift();
+        else
+            c.carriedItems.splice(b.i, 1); return { name: b.name, life: 1, t: 0 }; }
         function methodReelIn(msg) {
             const fs = fishingState;
             if (fs.mode === "bite" || fs.mode === "fighting")
@@ -20805,10 +20823,14 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         stateRef.current.castRelease = false;
                         stateRef.current.castRequested = false;
                     }
+                    else if (wantCast && selM === "live" && castOkNow && !liveBaitTake()) {
+                        stateRef.current.castRequested = false;
+                        marineShowToast("No live bait. Net some from the bait schools, or buy bait at the marina shop", "#ffb84d", 3.5);
+                    }
                     else if (wantCast) {
                         stateRef.current.castRequested = false;
                         if (castOkNow) {
-                            fs.method = selM === "jig" ? "jig" : "bottom";
+                            fs.method = selM === "jig" ? "jig" : selM === "live" ? "live" : "bottom";
                             fs.mode = "casting";
                             fs.castProgress = 0;
                             if (ashoreMode) {
@@ -20876,6 +20898,14 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         fs.cue = "";
                         fs.jigLift = 0;
                         fs.lastTapT = -9;
+                        if (fs.method === "live") {
+                            fs.liveBait = liveBaitConsume();
+                            fs.driftA = Math.random() * 6.283;
+                            fs.driftWarned = false;
+                            fs.kickT = 0;
+                            if (fs.liveBait)
+                                marineShowToast("🐟 " + fs.liveBait.name + " on the hook", "#8fd9e6", 1.6);
+                        }
                         if (fs.method === "troll") {
                             trollPlace();
                             fs.trollSince = 0;
@@ -20921,6 +20951,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                                 fs.hookPos.set(hookSpot.x + (ox - hookSpot.x) * 0.2, hookSpot.hookY !== undefined ? hookSpot.hookY : bathyShaped(hookSpot) ? (spotZone(hookSpot).depthMin + spotZone(hookSpot).depthMax) / 2 : -12, hookSpot.z + (oz - hookSpot.z) * 0.2);
                             else
                                 fs.hookPos.set(ox, Math.max(-40, Math.min(-3, marineBottomAt(ox, oz) + 2)), oz);
+                            if (fs.method === "live")
+                                fs.hookPos.y = Math.min(-2, fs.hookPos.y * 0.55); // a live bait swims well up off the bottom
                         }
                     }
                 }
@@ -20946,9 +20978,30 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         trollPlace();
                         fs.trollSince += dt;
                     }
+                    else if (mth === "live" && fs.liveBait) { // free-lined: the bait drifts down-current and swims about, slowly tiring
+                        const lb = fs.liveBait;
+                        lb.t += dt;
+                        lb.life = Math.max(0, 1 - lb.t / 300);
+                        fs.driftA += (Math.random() - 0.5) * dt * 0.5;
+                        fs.hookPos.x += Math.cos(fs.driftA) * 0.7 * dt;
+                        fs.hookPos.z += Math.sin(fs.driftA) * 0.7 * dt;
+                        const dd = Math.hypot(fs.hookPos.x - fs.hookDropPoint.x, fs.hookPos.z - fs.hookDropPoint.z);
+                        if (dd > 70 && !fs.driftWarned) {
+                            fs.driftWarned = true;
+                            marineShowToast("Your bait has drifted a long way. Reel in and recast to fish fresh water", "#ffd36b", 3);
+                        }
+                        if (marineBottomAt(fs.hookPos.x, fs.hookPos.z) > -1.5) {
+                            fs.hookPos.x = fs.hookDropPoint.x;
+                            fs.hookPos.z = fs.hookDropPoint.z;
+                        } // never drift onto the shallows or the dock
+                        if (lb.life <= 0) {
+                            fs.liveBait = null;
+                            methodReelIn("Your bait died. Hook a fresh one");
+                        }
+                    }
                     const hookDist = (g) => Math.hypot(g.mesh.position.x - fs.hookPos.x, (g.mesh.position.y - fs.hookPos.y) * 0.4, g.mesh.position.z - fs.hookPos.z);
-                    const ctx = { speed: fs.retSpeed, act: fs.act, kt: Math.abs(boatSpeed) };
-                    const R = mth === "troll" ? 20 : mth === "cast" ? 14 : 12;
+                    const ctx = { speed: fs.retSpeed, act: fs.act, kt: Math.abs(boatSpeed), bait: fs.liveBait };
+                    const R = mth === "troll" ? 20 : mth === "cast" ? 14 : mth === "live" ? 13 : 12;
                     let eff = 0, nearest = null, nearestD = R, cue = "", cueD = 24;
                     stateRef.current.hooksetRequested = false; // a tap with nothing on the line does not count towards the next bite
                     gamefish.forEach((g) => {
@@ -20972,6 +21025,14 @@ function DeepWaterPrototype({ onExit, newLook }) {
                                     cue = "hot";
                             }
                         }
+                        if (mth === "live" && d < 26) {
+                            g.chase = { x: fs.hookPos.x, z: fs.hookPos.z, y: fs.hookPos.y };
+                            g.chaseT = 0.5;
+                            if (d < 20 && d < cueD) {
+                                cueD = d;
+                                cue = "nervous";
+                            }
+                        }
                         if (mth === "troll" && d < 30 && d < cueD) {
                             cueD = d;
                             cue = methodCue(g.species, mth, ctx);
@@ -20990,9 +21051,17 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         fs.cue = cue;
                         fs.cueT = 0;
                     }
+                    if (mth === "live" && cue === "nervous") {
+                        fs.kickT = (fs.kickT || 0) - dt;
+                        if (fs.kickT <= 0) {
+                            fs.nibbleKick = 0.8;
+                            fs.kickT = 0.7 + Math.random() * 1.1;
+                            fxPlay("nibble");
+                        }
+                    } // the bait panics: the rod tip jumps
                     // The equipped lure speeds up bites, and a specialist lure bites faster still in the kind of water it is made for.
                     const lureMult = gearNow.bite * (nearest && nearest.spot && gearNow.affinity[nearest.spot.type] ? gearNow.affinity[nearest.spot.type] : 1);
-                    const methodRate = { bottom: 1, cast: 1.5, jig: 1.3, troll: 1.4 }[mth] || 1;
+                    const methodRate = { bottom: 1, cast: 1.5, jig: 1.3, troll: 1.4, live: 1.15 }[mth] || 1;
                     const biteChancePerSec = eff > 0 ? (0.05 + eff * 0.12) * lureMult * methodRate : 0;
                     if (Math.random() < biteChancePerSec * dt) {
                         if (nearest) {
@@ -21011,6 +21080,20 @@ function DeepWaterPrototype({ onExit, newLook }) {
                                 fs.strikeT = 0;
                                 fxPlay("strike");
                             } // fish hit a moving lure hard, no nibbles
+                            else if (mth === "live") {
+                                const bsz = Math.max(0, Math.min(1, Math.log10(Math.max(2, nearest.species.weightRange[1])) / 2.4));
+                                fs.biteStage = "nervous";
+                                fs.nervT = 1.2 + Math.random() * 1.8;
+                                fs.swallow = 0;
+                                fs.swallowT = 1.8 + 2.6 * bsz;
+                                fs.unheld = -0.45;
+                                fs.kickT = 0;
+                                fs.nibbleKick = 1;
+                                fs.nibblesLeft = 0;
+                                fs.strikeT = 0;
+                                fxPlay("nibble");
+                                fs.liveBait = null;
+                            } // (the fish has the bait now)
                             else {
                                 fs.biteStage = "nibble";
                                 fs.nibblesLeft = (mth === "jig" ? 0 : 1) + Math.floor(Math.random() * 3);
@@ -21045,7 +21128,62 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     hf.mesh.position.y = Math.min(hf.mesh.position.y, splashWaveAt(hf.mesh.position.x, hf.mesh.position.z) - 0.9);
                     hf.mesh.lookAt(fs.hookPos);
                     fishSwimAnim(hf.mesh, dt, fs.biteStage === "strike" ? 0.9 : 0.35);
-                    if (fs.biteStage === "nibble") {
+                    if (fs.biteStage === "nervous" || fs.biteStage === "run") {
+                        const held = stateRef.current.spoolHeld || !!keysNow["shift"];
+                        if (hookNow) { // struck while it still had the bait in its mouth
+                            hf.hooked = false;
+                            hf.biteCool = 8;
+                            fs.hookedFish = null;
+                            fs.mode = "waiting";
+                            fs.liveBait = null;
+                            fxPlay("early");
+                            marineShowToast("Too soon: you pulled the bait out of its mouth. Let it swallow", "#ffb84d", 3);
+                        }
+                        else if (fs.biteStage === "nervous") {
+                            fs.nervT -= dt;
+                            fs.kickT -= dt;
+                            if (fs.kickT <= 0) {
+                                fs.nibbleKick = 1;
+                                fs.kickT = 0.4 + Math.random() * 0.4;
+                                fxPlay("nibble");
+                            }
+                            if (fs.nervT <= 0) {
+                                fs.biteStage = "run";
+                                fs.unheld = -0.9;
+                                fxPlay("runwarn");
+                                fxPlay("warn");
+                            }
+                        }
+                        else {
+                            const away = Math.hypot(fs.hookPos.x - fs.hookDropPoint.x, fs.hookPos.z - fs.hookDropPoint.z) || 1;
+                            fs.hookPos.x += (fs.hookPos.x - fs.hookDropPoint.x) / away * 1.8 * dt;
+                            fs.hookPos.z += (fs.hookPos.z - fs.hookDropPoint.z) / away * 1.8 * dt; // it runs with the bait
+                            if (held) {
+                                fs.swallow = Math.min(1, fs.swallow + dt / fs.swallowT);
+                                fs.unheld = Math.min(0, fs.unheld) - 0;
+                                fs.unheld = Math.max(-0.45, fs.unheld - dt * 0.5);
+                            }
+                            else {
+                                fs.unheld += dt;
+                                fs.swallow = Math.max(0, fs.swallow - dt * 0.6 / fs.swallowT);
+                            }
+                            if (fs.unheld > 0.55) { // the spool was locked: it felt the line and dropped the bait
+                                hf.hooked = false;
+                                hf.biteCool = 8;
+                                fs.hookedFish = null;
+                                fs.mode = "waiting";
+                                fs.liveBait = null;
+                                fxPlay("lost");
+                                marineShowToast("It felt the line and dropped the bait. Keep your finger on the spool", "#ffb84d", 3);
+                            }
+                            else if (fs.swallow >= 1) {
+                                fs.biteStage = "strike";
+                                fs.strikeT = 0;
+                                fxPlay("strike");
+                            }
+                        }
+                    }
+                    else if (fs.biteStage === "nibble") {
                         fs.nibbleTimer -= dt;
                         if (hookNow) { // struck too soon
                             hf.hooked = false;
@@ -21435,7 +21573,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     const stk = fs.mode === "bite" && fs.hookedFish ? Math.min(1, fs.strikeT / Math.max(0.1, fs.hookedFish.species.biteWindow * gearNow.window * HOOKSET_EASE)) : 0;
                     const fsp = fs.mode === "fighting" ? fs.species : null;
                     setUiFight({
-                        stage: fs.mode === "bite" ? fs.biteStage : "fight", tug: fs.nibbleKick > 0.45, strike: stk,
+                        stage: fs.mode === "bite" ? fs.biteStage : "fight", tug: fs.nibbleKick > 0.45, strike: stk, swallow: fs.swallow || 0, held: !!(stateRef.current.spoolHeld || keysNow["shift"]),
                         tension: Math.round(fs.tension), stamina: Math.round(fs.fishStamina), lineOut: Math.round(fs.lineOut * 10) / 10, running: fs.running, runWarn: fs.runWarn, jumping: fs.jumping,
                         shake: fs.shakeT > 0, slip: fs.slip > 0.02, warn: fs.warn, red: Math.min(1, fs.redTimer / FIGHT_TUNE.grace), quality: fs.hookQuality, fightT: fs.fightT,
                         kind: fsp ? fightStyle(fsp).kind : "", blurb: fsp ? fightStyle(fsp).blurb : "",
@@ -21497,7 +21635,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         setUiSkiff(skiffGate);
                     }
                     {
-                        const snap = { m: fs.method, mode: fs.mode, ch: Math.round(fs.castCharge * 20) / 20, sp: Math.round(fs.retSpeed * 20) / 20, act: Math.round(fs.act * 20) / 20, cue: fs.cue, kt: Math.round(Math.abs(boatSpeed) * 2) / 2, tr: !!trollOkNow };
+                        const snap = { m: fs.method, mode: fs.mode, ch: Math.round(fs.castCharge * 20) / 20, sp: Math.round(fs.retSpeed * 20) / 20, act: Math.round(fs.act * 20) / 20, cue: fs.cue, kt: Math.round(Math.abs(boatSpeed) * 2) / 2, tr: !!trollOkNow, bc: stateRef.current.coolerStorage.bait.length + stateRef.current.carriedItems.filter((x) => x.type === "bait").length, bn: fs.liveBait ? fs.liveBait.name : "", bl: fs.liveBait ? Math.round(fs.liveBait.life * 20) / 20 : 0 };
                         const key = JSON.stringify(snap);
                         if (key !== prevMethKey) {
                             prevMethKey = key;
@@ -23368,11 +23506,12 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 const bigBtn = { fontSize: 14, padding: "9px 20px", borderRadius: 8, cursor: "pointer", border: "1px solid #ffb84d", background: "rgba(255,184,77,0.16)", color: "#ffb84d", fontWeight: 700, touchAction: "none", userSelect: "none", WebkitUserSelect: "none" };
                 return (React.createElement("div", null,
                     React.createElement("div", { style: { fontSize: 12, marginBottom: 6, opacity: 0.85 } }, where),
-                    React.createElement("div", { style: { display: "flex", gap: 5, justifyContent: "center", marginBottom: 6 } }, FISH_METHODS.map((x) => (React.createElement("button", { key: x.id, "data-testid": "method-" + x.id, disabled: uiMode === "charging", onClick: () => pickMethod(x.id), style: { fontSize: 11, padding: "5px 8px", borderRadius: 14, cursor: "pointer", border: "1px solid " + (sel === x.id ? "#7fe6a8" : "rgba(255,255,255,0.25)"), background: sel === x.id ? "rgba(127,230,168,0.18)" : "rgba(255,255,255,0.05)", color: sel === x.id ? "#b9f5d0" : "rgba(234,243,245,0.8)", fontWeight: sel === x.id ? 700 : 500, whiteSpace: "nowrap" } },
+                    React.createElement("div", { style: { display: "flex", gap: 5, justifyContent: "center", marginBottom: 6, flexWrap: "wrap" } }, FISH_METHODS.map((x) => (React.createElement("button", { key: x.id, "data-testid": "method-" + x.id, disabled: uiMode === "charging", onClick: () => pickMethod(x.id), style: { fontSize: 11, padding: "5px 8px", borderRadius: 14, cursor: "pointer", border: "1px solid " + (sel === x.id ? "#7fe6a8" : "rgba(255,255,255,0.25)"), background: sel === x.id ? "rgba(127,230,168,0.18)" : "rgba(255,255,255,0.05)", color: sel === x.id ? "#b9f5d0" : "rgba(234,243,245,0.8)", fontWeight: sel === x.id ? 700 : 500, whiteSpace: "nowrap" } },
                         x.icon,
                         " ",
                         x.name)))),
                     React.createElement("div", { style: { fontSize: 10, opacity: 0.62, lineHeight: 1.35, margin: "0 auto 7px", maxWidth: 260 } }, meth.blurb),
+                    sel === "live" && React.createElement("div", { style: { fontSize: 12, fontWeight: 700, margin: "0 auto 7px", color: uiMeth.bc > 0 ? "#8fd97a" : "#ffb84d" } }, uiMeth.bc > 0 ? "🐟 " + uiMeth.bc + " live bait ready" : "No live bait. Net some from the bait schools or buy at the shop"),
                     sel === "cast" ? (React.createElement("div", null,
                         uiMode === "charging" && React.createElement("div", { style: { height: 8, background: "rgba(255,255,255,0.12)", borderRadius: 4, overflow: "hidden", margin: "0 auto 6px", maxWidth: 220 } },
                             React.createElement("div", { style: { height: "100%", width: Math.round(uiMeth.ch * 100) + "%", background: uiMeth.ch < 0.6 ? "#8fd97a" : uiMeth.ch < 0.9 ? "#ffb84d" : "#ff7a5c" } })),
@@ -23383,13 +23522,13 @@ function DeepWaterPrototype({ onExit, newLook }) {
                                 catch (er) { /* fine */ }
                             } stateRef.current.castHold = true; }, onPointerUp: () => { stateRef.current.castHold = false; stateRef.current.castRelease = true; }, onPointerCancel: () => { stateRef.current.castHold = false; }, style: { ...bigBtn, ...(hintOn("cast") ? HINT_GLOW : {}) } }, uiMode === "charging" ? "Release to cast!" : "🎯 Hold to cast"),
                         !TOUCH_UI && uiMode !== "charging" && React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } }, "or hold F. Aim by turning the camera."),
-                        TOUCH_UI && uiMode !== "charging" && React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } }, "Aim by dragging the view."))) : (React.createElement("button", { "data-testid": "cast-line", disabled: trollBlocked, onClick: () => { stateRef.current.castRequested = true; }, style: { ...bigBtn, opacity: trollBlocked ? 0.45 : 1, cursor: trollBlocked ? "default" : "pointer", ...(hintOn("cast") ? HINT_GLOW : {}) } }, sel === "troll" ? (trollBlocked ? "Get underway to troll" : "🌊 Put lines out") : sel === "jig" ? "⬇️ Drop the jig" : "🎣 Drop line")),
+                        TOUCH_UI && uiMode !== "charging" && React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } }, "Aim by dragging the view."))) : (React.createElement("button", { "data-testid": "cast-line", disabled: trollBlocked, onClick: () => { stateRef.current.castRequested = true; }, style: { ...bigBtn, opacity: trollBlocked ? 0.45 : 1, cursor: trollBlocked ? "default" : "pointer", ...(hintOn("cast") ? HINT_GLOW : {}) } }, sel === "troll" ? (trollBlocked ? "Get underway to troll" : "🌊 Put lines out") : sel === "jig" ? "⬇️ Drop the jig" : sel === "live" ? "🐟 Free-line a bait" : "🎣 Drop line")),
                     !TOUCH_UI && sel !== "cast" && React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } },
                         "or press ",
                         React.createElement("span", { style: { color: "#ffb84d" } }, "F"),
                         uiAshoreMode ? " · face the water, walk away to reel in" : "")));
             })(),
-            uiMode === "dropping" && React.createElement("div", { style: { fontSize: 13, opacity: 0.8 } }, uiMeth.m === "cast" ? "Casting..." : uiMeth.m === "troll" ? "Putting lines out..." : "Dropping line..."),
+            uiMode === "dropping" && React.createElement("div", { style: { fontSize: 13, opacity: 0.8 } }, uiMeth.m === "cast" ? "Casting..." : uiMeth.m === "troll" ? "Putting lines out..." : uiMeth.m === "live" ? "Sending the bait out..." : "Dropping line..."),
             uiMode === "waiting" && (() => {
                 const m = uiMeth.m, cueTxt = uiMeth.cue === "hot" ? "🐟 Fish on it! Keep that pace" : uiMeth.cue === "faster" ? (m === "troll" ? "🐟 Fish looking: speed up" : "🐟 Fish following: faster!") : uiMeth.cue === "slower" ? (m === "troll" ? "🐟 Fish looking: slow down" : "🐟 Fish following: ease off") : "";
                 const cueCol = uiMeth.cue === "hot" ? "#8fd97a" : "#ffd36b";
@@ -23415,6 +23554,15 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         bar(uiMeth.act, uiMeth.act < 0.3 ? "#6fd6e8" : uiMeth.act < 0.9 ? "#8fd97a" : "#ffb84d"),
                         React.createElement(StrokePad, { testid: "jig-tap", label: "JIG: flick up, let it fall", onStroke: () => { stateRef.current.jigTapRequested = true; } }),
                         React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } }, "About one stroke a second keeps it alive. Frantic flicking does not."))),
+                    m === "live" && (React.createElement("div", null,
+                        React.createElement("div", { style: { fontSize: 13, fontWeight: 700, marginBottom: 3 } },
+                            "\uD83D\uDC1F ",
+                            uiMeth.bn || "Bait",
+                            " \u00B7 drifting"),
+                        React.createElement("div", { style: { fontSize: 10, opacity: 0.65, marginBottom: 2 } }, "Bait energy"),
+                        bar(uiMeth.bl, uiMeth.bl > 0.5 ? "#8fd97a" : uiMeth.bl > 0.25 ? "#ffb84d" : "#ff5c5c"),
+                        React.createElement("div", { style: { minHeight: 16, fontSize: 12, fontWeight: 700, color: "#ffd36b", marginBottom: 3 } }, uiMeth.cue === "nervous" ? "🐟 The bait is nervous: something is circling" : "Free-lined: let it swim"),
+                        React.createElement("div", { style: { fontSize: 10, opacity: 0.5 } }, "When a fish grabs it, you will hold the spool. Bigger baits tempt bigger fish."))),
                     m === "troll" && (React.createElement("div", null,
                         React.createElement("div", { style: { fontSize: 13, fontWeight: 700, marginBottom: 3 } },
                             "\uD83C\uDF0A Trolling \u00B7 ",
@@ -23426,7 +23574,11 @@ function DeepWaterPrototype({ onExit, newLook }) {
             (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting") && uiQuest && (React.createElement("button", { "data-hint": "rack", onClick: () => setUiRackOpen((v) => !v), style: { marginTop: 7, fontSize: 11, padding: "4px 12px", borderRadius: 12, cursor: "pointer", border: `1px solid ${uiRackOpen ? "#7fe6a8" : "rgba(111,214,232,0.55)"}`, background: uiRackOpen ? "rgba(127,230,168,0.14)" : "rgba(111,214,232,0.08)", color: uiRackOpen ? "#7fe6a8" : "#8fd9e6", ...(hintOn("rack") && !uiRackOpen ? HINT_GLOW : {}) } },
                 "\uD83E\uDDF0 Rack",
                 TOUCH_UI ? "" : " (T)")),
-            uiMode === "bite" && (uiFight && uiFight.stage === "strike" ? (React.createElement("div", null,
+            uiMode === "bite" && uiFight && (uiFight.stage === "nervous" || uiFight.stage === "run") ? (React.createElement("div", null,
+                React.createElement("div", { style: { fontSize: 16, fontWeight: 800, color: uiFight.stage === "run" ? "#ff9d4d" : "#ffb84d", marginBottom: 3 } }, uiFight.stage === "run" ? "IT'S RUNNING WITH THE BAIT!" : "Bait's going crazy..."),
+                React.createElement("div", { style: { fontSize: 11, opacity: 0.7, marginBottom: 7 } }, uiFight.stage === "run" ? "Keep your finger on the spool. Let it swallow. Do NOT lock up." : "Do not strike yet. Get ready to hold the spool."),
+                React.createElement(SpoolHold, { sref: stateRef, testid: "spool-hold", progress: uiFight.stage === "run" ? uiFight.swallow : 0, held: uiFight.held, label: uiFight.held ? "FEEDING LINE..." : "HOLD TO FREE-SPOOL" }),
+                React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } }, TOUCH_UI ? "Press and hold. Keep holding until the strike prompt." : "Hold the pad (or hold SHIFT) until the strike prompt."))) : uiMode === "bite" && (uiFight && uiFight.stage === "strike" ? (React.createElement("div", null,
                 React.createElement("div", { style: { fontSize: 18, fontWeight: 700, color: "#ff5c5c", marginBottom: 6 } }, uiMeth.m === "troll" ? "FISH ON! Grab the rod!" : "STRIKE! Set the hook!"),
                 React.createElement("div", { style: { height: 8, background: "rgba(255,255,255,0.1)", borderRadius: 4, overflow: "hidden", marginBottom: 4 } },
                     React.createElement("div", { style: { height: "100%", width: `${Math.round((1 - uiFight.strike) * 100)}%`, background: uiFight.strike < 0.45 ? "#8fd97a" : uiFight.strike < 0.7 ? "#ffb84d" : "#ff5c5c" } })),
@@ -23976,6 +24128,18 @@ function flatNecklace(kind, cx, topY, w, color, color2) {
     return React.createElement("g", null, pts);
 }
 // ---------- Gesture controls (no button tapping): a reel dial you circle, a lean slider you drag, a stroke pad for jigging, a net arena you drag ----------
+function SpoolHold({ sref, progress, held, label, testid }) {
+    const down = (e) => { e.preventDefault(); try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    catch (er) { /* fine */ } sref.current.spoolHeld = true; };
+    const up = () => { sref.current.spoolHeld = false; };
+    React.useEffect(() => () => { sref.current.spoolHeld = false; }, [sref]);
+    const p = Math.max(0, Math.min(1, progress || 0));
+    return (React.createElement("div", { "data-testid": testid, onPointerDown: down, onPointerUp: up, onPointerCancel: up, onContextMenu: (e) => e.preventDefault(), style: { position: "relative", margin: "0 auto", width: 230, maxWidth: "100%", height: 64, borderRadius: 14, overflow: "hidden", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", cursor: "pointer", border: "2px solid " + (held ? "#8fd97a" : "#ffb84d"), background: "rgba(255,255,255,0.06)" } },
+        React.createElement("div", { style: { position: "absolute", left: 0, top: 0, bottom: 0, width: Math.round(p * 100) + "%", background: held ? "rgba(143,217,122,0.55)" : "rgba(255,184,77,0.35)", transition: "width 0.09s linear" } }),
+        React.createElement("div", { style: { position: "relative", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: 13, fontWeight: 800, letterSpacing: 0.5, color: held ? "#eafff2" : "#ffd36b", padding: "0 8px" } }, label)));
+}
 function ReelDial({ sref, size, color, label, testid }) {
     const knob = React.useRef(null), st = React.useRef({ id: null, ang: 0, t: 0, w: 0, rot: 0 });
     const angOf = (e) => { const r = e.currentTarget.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)); };
