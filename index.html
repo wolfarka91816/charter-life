@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.55", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.56", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "2 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -6727,7 +6727,7 @@ const WARDROBE_SETS = [
     { id: "set.tourney", name: "Tournament Day", blurb: "Team jersey over pressed dock pants.", pieces: { top: ["top.jersey", 0x1d3557], bottom: ["bot.dock", 0xd2bf93] } },
     { id: "set.admiral", name: "Full Dress", blurb: "The captain's coat and trousers.", pieces: { top: ["top.coat", 0x1d3557], bottom: ["bot.trousers", 0x1d3557] } },
     { id: "set.island", name: "Island Time", blurb: "Floral shirt, trunks, flip-flops and a shell necklace.", pieces: { top: ["top.floral", 0x1f8a8a], bottom: ["bot.trunks", 0xe0762a], feet: ["ft.flip", 0x1f8a8a], neck: ["nk.shell", 0xe6dcc0] } },
-    { id: "set.dockhand", name: "Dockhand", blurb: "Work shirt, cargo pants, short wellies and a beanie.", pieces: { top: ["top.work", 0x3f7a45], bottom: ["bot.cargo", 0x6b7a3a], feet: ["ft.welly", 0x3f7a45], head: ["hd.beanie", 0x38414a] } },
+    { id: "set.dockhand", name: "Dockhand", blurb: "Henley, cargo pants, short wellies and a beanie.", pieces: { top: ["top.henley", 0x6b7a3a], bottom: ["bot.cargo", 0x6b7a3a], feet: ["ft.welly", 0x3f7a45], head: ["hd.beanie", 0x38414a] } },
     { id: "set.sunday", name: "Sunday Sail", blurb: "Striped tee, chinos, trainers, a bucket hat and a dive watch.", pieces: { top: ["top.breton", 0xf2f0e6], bottom: ["bot.chinos", 0xc9b48a], feet: ["ft.sneaker", 0xf2f0e6], head: ["hd.bucket", 0xd2bf93], wrist: ["wr.watch", 0x1c1f22] } },
     { id: "set.keeper", name: "Lighthouse Keeper", blurb: "Wool sweater, linen trousers, wellies and an anchor pendant.", pieces: { top: ["top.sweater", 0xe6dcc0], bottom: ["bot.linen", 0xf2f0e6], feet: ["ft.welly", 0x1d3557], neck: ["nk.anchor", 0xc4c8cb] } },
     { id: "set.gala", name: "Gala Night", blurb: "Dinner jacket, captain's trousers and a pearl strand.", pieces: { top: ["top.dinner", 0x1c1f22], bottom: ["bot.trousers", 0x1c1f22], neck: ["nk.pearls", 0xf2efe6] } },
@@ -6737,28 +6737,35 @@ const WARDROBE_START = { "top.tee": true, "top.tank": true, "top.halter": true, 
 // Ready-made avatars for the character creator: a body, a face, hair and an outfit made only of free pieces (so every one is a real start).
 // Tapping one dresses the captain in it; every part can still be changed afterwards.
 const LOOK_AVATARS = [
-    { id: "av.marisol", first: "Marisol", tag: "Charter deckhand", body: "f", skin: "s4", hair: "long", hairColor: "black", beard: "none", build: "avg", top: ["top.halter", 0xe0762a], bottom: ["bot.skirt", 0x1f8a8a] },
-    { id: "av.jack", first: "Jack", tag: "Dock kid turned captain", body: "m", skin: "s3", hair: "short", hairColor: "brown", beard: "none", build: "avg", top: ["top.tee", 0x3d5f86], bottom: ["bot.shorts", 0xa8956a] },
-    { id: "av.kenya", first: "Kenya", tag: "Tournament regular", body: "f", skin: "s7", hair: "afro", hairColor: "black", beard: "none", build: "avg", top: ["top.tank", 0xf2c230], bottom: ["bot.jeans", 0x3d5f86] },
-    { id: "av.kai", first: "Kai", tag: "Surf-town local", body: "m", skin: "s5", hair: "curly", hairColor: "black", beard: "none", build: "slim", top: ["top.tank", 0x1f8a8a], bottom: ["bot.shorts", 0xd2bf93] },
-    { id: "av.freya", first: "Freya", tag: "Northern trawler family", body: "f", skin: "s1", hair: "braid", hairColor: "blond", beard: "none", build: "slim", top: ["top.tee", 0x6fb4d8], bottom: ["bot.shorts", 0xa8956a] },
-    { id: "av.omar", first: "Omar", tag: "Harbour pilot", body: "m", skin: "s4", hair: "short", hairColor: "dark", beard: "full", build: "stocky", top: ["top.tee", 0x6b7a3a], bottom: ["bot.jeans", 0x38414a] },
-    { id: "av.mei", first: "Mei", tag: "Fish-market numbers whiz", body: "f", skin: "s2", hair: "bob", hairColor: "black", beard: "none", build: "slim", top: ["top.halter", 0x7cc9b0], bottom: ["bot.skirt", 0x1d3557] },
-    { id: "av.rafa", first: "Rafa", tag: "Night-bite specialist", body: "m", skin: "s4", hair: "ponytail", hairColor: "dark", beard: "mustache", build: "avg", top: ["top.tank", 0xb5382e], bottom: ["bot.shorts", 0xa8956a] },
-    { id: "av.ayesha", first: "Ayesha", tag: "Marine-school dropout", body: "f", skin: "s5", hair: "wavy", hairColor: "dark", beard: "none", build: "avg", top: ["top.tee", 0x6e2430], bottom: ["bot.jeans", 0x38414a] },
-    { id: "av.dre", first: "Dre", tag: "Ex-line cook, all appetite", body: "m", skin: "s8", hair: "buzz", hairColor: "black", beard: "goatee", build: "stocky", top: ["top.tee", 0xf2f0e6], bottom: ["bot.jeans", 0x38414a] },
-    { id: "av.josie", first: "Josie", tag: "Born on a bait boat", body: "f", skin: "s3", hair: "ponytail", hairColor: "ginger", beard: "none", build: "avg", top: ["top.tank", 0x1f8a8a], bottom: ["bot.shorts", 0xd2bf93] },
-    { id: "av.tane", first: "Tane", tag: "Drifter with a good rod", body: "m", skin: "s6", hair: "long", hairColor: "black", beard: "stubble", build: "avg", top: ["top.tee", 0x7cc9b0], bottom: ["bot.shorts", 0xa8956a] },
-    { id: "av.tamsin", first: "Tamsin", tag: "Lighthouse keeper's niece", body: "f", skin: "s2", hair: "pixie", hairColor: "platinum", beard: "none", build: "slim", top: ["top.tee", 0x1c1f22], bottom: ["bot.jeans", 0x3d5f86] },
-    { id: "av.cal", first: "Cal", tag: "Fast hands, loud shirts", body: "m", skin: "s2", hair: "short", hairColor: "ginger", beard: "none", build: "slim", top: ["top.tee", 0xf2c230], bottom: ["bot.jeans", 0x3d5f86] },
-    { id: "av.pip", first: "Pip", tag: "Youngest crew on the coast", body: "f", skin: "s6", hair: "pigtails", hairColor: "teal", beard: "none", build: "slim", top: ["top.halter", 0xe0607a], bottom: ["bot.shorts", 0x3d5f86] },
-    { id: "av.viktor", first: "Viktor", tag: "Retired shipwright", body: "m", skin: "s1", hair: "bald", hairColor: "grey", beard: "short", build: "stocky", top: ["top.tank", 0x38414a], bottom: ["bot.jeans", 0x3d5f86] },
-    { id: "av.lena", first: "Lena", tag: "Fixer of anything with an engine", body: "f", skin: "s3", hair: "bun", hairColor: "auburn", beard: "none", build: "stocky", top: ["top.tee", 0x3f7a45], bottom: ["bot.shorts", 0xa8956a] },
-    { id: "av.ben", first: "Ben", tag: "Quiet and patient", body: "m", skin: "s2", hair: "bun", hairColor: "blond", beard: "stubble", build: "avg", top: ["top.tee", 0xe6dcc0], bottom: ["bot.shorts", 0x38414a] },
+    { id: "av.male", first: "Captain", tag: "Male", body: "m", skin: "s3", hair: "short", hairColor: "brown", beard: "none", build: "avg", top: ["top.tee", 0x3d5f86], bottom: ["bot.shorts", 0xa8956a] },
+    { id: "av.female", first: "Captain", tag: "Female", body: "f", skin: "s3", hair: "ponytail", hairColor: "brown", beard: "none", build: "avg", top: ["top.tee", 0xf2f0e6], bottom: ["bot.shorts", 0xa8956a] },
 ];
 function lookAvatar(id) { return LOOK_AVATARS.find((a) => a.id === id) || null; }
 function lookFromAvatar(av) {
     return { ...LOOK_DETAIL_DEFAULTS, ...(av.x || {}), head: lookPiece("head", "hd.none"), feet: lookPiece("feet", av.feet || "ft.deck"), neck: lookPiece("neck", "nk.none"), wrist: lookPiece("wrist", "wr.none"), body: av.body, skin: av.skin, hair: av.hair, hairColor: av.hairColor, beard: av.body === "f" ? "none" : av.beard, build: av.build, top: lookPiece("top", av.top[0], av.top[1]), bottom: lookPiece("bottom", av.bottom[0], av.bottom[1]), extra: lookPiece("extra", "ext.none") };
+}
+// What the customizer offers (v0.56). The full data stays so old saves, sets and story pieces still load and draw; the menus show a coherent
+// subset, plus whatever the captain is already wearing or owns, so nothing is ever stuck.
+const LOOK_HAIR_SHOWN = {
+    m: ["bald", "buzz", "short", "slick", "curly", "wavy", "long", "ponytail", "afro", "locs"],
+    f: ["pixie", "short", "bob", "long", "wavy", "curly", "ponytail", "bun", "braid", "afro", "locs"],
+};
+const LOOK_HAIR_COLORS_SHOWN = ["black", "dark", "brown", "auburn", "ginger", "blond", "platinum", "grey", "white"];
+const LOOK_COLORS_SHOWN = ["white", "cream", "sand", "khaki", "brown", "black", "charcoal", "grey", "navy", "denim", "sky", "teal", "green", "olive", "red", "maroon", "orange", "yellow"];
+const LOOK_FEM_ONLY = new Set(["top.halter", "top.blouse", "bot.skirt", "bot.capris", "bot.leggings", "nk.pearls"]);
+const LOOK_HIDE_PIECES = new Set(["top.floral", "top.camo", "top.work", "top.vest", "top.varsity", "bot.tartan", "bot.overalls", "ext.scarf", "ext.towel", "wr.thread", "wr.beads", "nk.chain", "hd.band"]);
+const LOOK_HIDE_SETS = new Set(["set.island"]);
+const LOOK_PATTERNS_SHOWN = ["solid", "stripes"];
+function lookShownList(list, ids, current) { return list.filter((o) => ids.indexOf(o.id) >= 0 || o.id === current || (o.color !== undefined && o.color === current)); }
+function wardrobeShown(it, look, owned) {
+    if (look && look[it.slot] && look[it.slot].id === it.id)
+        return true;
+    const extra = !!(owned && owned[it.id] && !WARDROBE_START[it.id]); // bought or won earlier: always listed
+    if (LOOK_HIDE_PIECES.has(it.id) && !extra)
+        return false;
+    if (LOOK_FEM_ONLY.has(it.id) && look && look.body === "m" && !extra)
+        return false;
+    return true;
 }
 function wardrobeItem(id) { return WARDROBE.find((w) => w.id === id) || null; }
 function wardrobeSet(id) { return WARDROBE_SETS.find((s) => s.id === id) || null; }
@@ -7869,10 +7876,13 @@ function lookApply(pr, look) {
 }
 function npcLook(def, i) {
     const d = lookFresh(), pick = (list, n) => list[(i * 7 + n * 3 + 1) % list.length];
-    const tops = ["top.tee", "top.polo", "top.hoodie", "top.flannel", "top.fishing"], bots = ["bot.jeans", "bot.dock", "bot.shorts", "bot.jeans"];
+    const fem = i % 2 === 1;
+    const hairs = fem ? ["bob", "long", "ponytail", "wavy", "bun"] : ["buzz", "short", "short", "slick", "curly"];
+    const colors = ["black", "dark", "brown", "brown", "auburn", "blond", "grey"];
+    const tops = ["top.tee", "top.polo", "top.hoodie", "top.flannel", "top.fishing", "top.henley"], bots = ["bot.jeans", "bot.dock", "bot.shorts", "bot.chinos"];
     const topId = pick(tops, 1), botId = pick(bots, 2), bot = wardrobeItem(botId);
     return Object.assign(d, {
-        body: i % 2 === 1 ? "f" : "m", skin: pick(LOOK_SKINS, 0).id, hair: pick(LOOK_HAIR_STYLES, 1).id, hairColor: pick(LOOK_HAIR_COLORS.slice(0, 9), 2).id, beard: i % 2 === 0 && i % 3 === 0 ? pick(LOOK_BEARDS, 3).id : "none", build: pick(LOOK_BUILDS, 4).id,
+        body: fem ? "f" : "m", skin: pick(LOOK_SKINS, 0).id, hair: pick(hairs, 1), hairColor: pick(colors, 2), beard: !fem && i % 3 === 0 ? pick(["stubble", "short", "mustache"], 3) : "none", build: pick(LOOK_BUILDS, 4).id,
         top: { id: topId, color: def.shirt, trim: wardrobeItem(topId).trim }, bottom: { id: botId, color: bot.color }, extra: { id: "ext.none", color: 0xf2f0e6 },
     });
 }
@@ -26160,7 +26170,7 @@ function HomeDesigner({ h, send }) {
                 on ? "✓ " : "",
                 o.name); }))))));
 }
-function WardrobePanel({ qs, send, canBuy, compact, startTab }) {
+function WardrobePanel({ qs, send, canBuy, compact, startTab, creator }) {
     const [tab, setTab] = useState(startTab || "look");
     const [name, setName] = useState(qs.look.name);
     useEffect(() => { setName(qs.look.name); }, [qs.look.name]);
@@ -26169,7 +26179,7 @@ function WardrobePanel({ qs, send, canBuy, compact, startTab }) {
     const swatches = (list, current, onPick, getColor) => (React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } }, list.map((o) => { const c = getColor(o), on = current === o.id || current === c; return React.createElement("button", { key: o.id, title: o.name, "aria-label": o.name, "aria-pressed": on, onClick: () => onPick(o), style: { width: 26, height: 26, borderRadius: 13, cursor: "pointer", border: on ? "2px solid #ffb84d" : "1px solid rgba(255,255,255,0.35)", background: hexCss(c), padding: 0, boxShadow: on ? "0 0 0 2px rgba(255,184,77,0.35)" : "none" } }); })));
     const label = (t) => React.createElement("div", { style: { fontSize: 10, letterSpacing: 1.3, textTransform: "uppercase", opacity: 0.55, margin: "12px 0 6px" } }, t);
     const set = (field, value) => send({ type: "lookset", field, value });
-    const tabs = [{ id: "avatars", name: "Avatars" }, { id: "look", name: "Look" }, { id: "face", name: "Face" }, ...WARDROBE_SLOTS, { id: "sets", name: "Sets" }];
+    const tabs = [{ id: "start", name: "Start" }, { id: "look", name: "Look" }, { id: "face", name: "Face" }, ...(creator ? [] : [{ id: "head", name: "Hats" }]), { id: "top", name: "Tops" }, { id: "bottom", name: "Bottoms" }, { id: "feet", name: "Shoes" }, ...(creator ? [] : [{ id: "more", name: "More" }, { id: "sets", name: "Outfits" }])];
     const optChips = (list, field) => (React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } }, list.map((o) => React.createElement("button", { key: o.id, "aria-pressed": qs.look[field] === o.id, onClick: () => set(field, o.id), style: chip(qs.look[field] === o.id) },
         o.color !== undefined && o.color !== null && React.createElement("span", { style: { display: "inline-block", width: 9, height: 9, borderRadius: 5, background: hexCss(o.color), marginRight: 5, border: "1px solid rgba(255,255,255,0.4)" } }),
         o.name))));
@@ -26204,13 +26214,13 @@ function WardrobePanel({ qs, send, canBuy, compact, startTab }) {
                 ")")),
             piece && it.id !== "ext.none" && (React.createElement("div", null,
                 label("Colour"),
-                swatches(LOOK_COLORS, piece.color, (o) => send({ type: "wardrobecolor", slot: it.slot, color: o.color }), (o) => o.color),
+                swatches(lookShownList(LOOK_COLORS, LOOK_COLORS_SHOWN, piece.color), piece.color, (o) => send({ type: "wardrobecolor", slot: it.slot, color: o.color }), (o) => o.color),
                 (it.slot === "top" || it.slot === "bottom") && React.createElement("div", null,
                     label("Pattern"),
-                    React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } }, LOOK_PATTERNS.map((o) => { const on = (piece.pat || "solid") === o.id; return React.createElement("button", { key: o.id, "aria-pressed": on, onClick: () => send({ type: "wardrobepat", slot: it.slot, pattern: o.id }), style: chip(on) }, o.name); }))),
+                    React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } }, lookShownList(LOOK_PATTERNS, LOOK_PATTERNS_SHOWN, piece.pat || "solid").map((o) => { const on = (piece.pat || "solid") === o.id; return React.createElement("button", { key: o.id, "aria-pressed": on, onClick: () => send({ type: "wardrobepat", slot: it.slot, pattern: o.id }), style: chip(on) }, o.name); }))),
                 (piece.trim !== undefined || ((it.slot === "top" || it.slot === "bottom") && piece.pat)) && React.createElement("div", null,
                     label((it.slot === "top" || it.slot === "bottom") && piece.pat ? "Pattern colour" : "Trim"),
-                    swatches(LOOK_COLORS, piece.trim, (o) => send({ type: "wardrobecolor", slot: it.slot, which: "trim", color: o.color }), (o) => o.color))))));
+                    swatches(lookShownList(LOOK_COLORS, LOOK_COLORS_SHOWN, piece.trim !== undefined ? piece.trim : 0), piece.trim, (o) => send({ type: "wardrobecolor", slot: it.slot, which: "trim", color: o.color }), (o) => o.color))))));
     };
     return (React.createElement("div", null,
         React.createElement("div", { style: { display: "flex", justifyContent: "center", alignItems: "flex-end", gap: 14, padding: compact ? "4px 0" : "8px 0", background: "linear-gradient(180deg, rgba(111,180,216,0.16), rgba(111,180,216,0.04))", borderRadius: 8, marginBottom: 10 } },
@@ -26218,66 +26228,59 @@ function WardrobePanel({ qs, send, canBuy, compact, startTab }) {
             React.createElement("div", { style: { borderRadius: 12, overflow: "hidden", border: "2px solid " + STORY_ACCENT.you, marginBottom: compact ? 4 : 8 } },
                 React.createElement(Portrait, { spec: storyPortraitSpec("you", qs), mood: "happy", size: compact ? 92 : 120 }))),
         React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 6 } }, tabs.map((t) => React.createElement("button", { key: t.id, onClick: () => setTab(t.id), "aria-pressed": tab === t.id, style: chip(tab === t.id) }, t.name))),
-        tab === "avatars" && (React.createElement("div", null,
-            label("Pick a look to start from, then change anything you like"),
-            React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(96px, 1fr))", gap: 8 } }, LOOK_AVATARS.map((av) => {
-                const on = lookMatchesAvatar(qs.look, av), lk = { ...lookFromAvatar(av), rev: 1, name: av.first };
-                return (React.createElement("button", { key: av.id, "aria-pressed": on, "aria-label": "Avatar: " + av.first, onClick: () => send({ type: "lookpreset", id: av.id }), style: { appearance: "none", textAlign: "center", cursor: "pointer", padding: 4, borderRadius: 10, border: "2px solid " + (on ? "#ffb84d" : "rgba(255,255,255,0.14)"), background: on ? "rgba(255,184,77,0.14)" : "rgba(255,255,255,0.04)", color: "inherit", font: "inherit" } },
-                    React.createElement("div", { style: { borderRadius: 7, overflow: "hidden", lineHeight: 0 } },
-                        React.createElement(Portrait, { spec: { id: "you", look: lk, gear: { hat: null, glasses: null, gloves: null, boots: null }, name: av.first, age: 0, brow: "med" }, mood: "neutral", size: compact ? 76 : 88, lite: true })),
-                    React.createElement("div", { style: { fontSize: 12, fontWeight: 700, marginTop: 4 } }, av.first),
-                    React.createElement("div", { style: { fontSize: 10, opacity: 0.6, lineHeight: 1.25 } }, av.tag)));
+        tab === "start" && (React.createElement("div", null,
+            label("Pick a start, then make it yours in the other tabs"),
+            React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 } }, LOOK_AVATARS.map((av) => {
+                const on = qs.look.body === av.body, lk = { ...lookFromAvatar(av), rev: 1, name: av.tag };
+                return (React.createElement("button", { key: av.id, "aria-pressed": on, "aria-label": "Start: " + av.tag, "data-testid": "start-" + av.body, onClick: () => { send({ type: "lookpreset", id: av.id }); setTab("look"); }, style: { appearance: "none", textAlign: "center", cursor: "pointer", padding: 8, borderRadius: 10, border: "2px solid " + (on ? "#ffb84d" : "rgba(255,255,255,0.18)"), background: on ? "rgba(255,184,77,0.12)" : "rgba(255,255,255,0.04)", color: "#eaf3f5" } },
+                    React.createElement("div", { style: { borderRadius: 8, overflow: "hidden", lineHeight: 0 } },
+                        React.createElement(Portrait, { spec: { id: "you", look: lk, gear: { hat: null, glasses: null, gloves: null, boots: null }, name: av.tag, age: 0, brow: "med" }, mood: "neutral", size: 132, lite: true })),
+                    React.createElement("div", { style: { fontSize: 15, fontWeight: 800, marginTop: 6 } }, av.tag),
+                    React.createElement("div", { style: { fontSize: 11, opacity: 0.6 } }, on ? "Selected" : "Start here")));
             })))),
         tab === "look" && (React.createElement("div", null,
             label("Captain's name"),
             React.createElement("input", { id: "captain-name", value: name, maxLength: 14, onChange: (e) => setName(e.target.value), onBlur: () => { if (lookName(name) !== qs.look.name)
                     set("name", name); }, onKeyDown: (e) => { if (e.key === "Enter")
                     e.currentTarget.blur(); }, style: { fontSize: 14, padding: "7px 10px", borderRadius: 5, border: "1px solid rgba(255,255,255,0.25)", background: "rgba(255,255,255,0.07)", color: "#eaf3f5", width: "min(240px, 100%)", boxSizing: "border-box" } }),
-            label("Body"),
+            label("Body type"),
             React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } }, LOOK_BODIES.map((o) => React.createElement("button", { key: o.id, "aria-pressed": qs.look.body === o.id, onClick: () => set("body", o.id), style: chip(qs.look.body === o.id) }, o.name))),
             label("Skin"),
             swatches(LOOK_SKINS, qs.look.skin, (o) => set("skin", o.id), (o) => o.color),
             label("Hair"),
-            React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } }, LOOK_HAIR_STYLES.map((o) => React.createElement("button", { key: o.id, "aria-pressed": qs.look.hair === o.id, onClick: () => set("hair", o.id), style: chip(qs.look.hair === o.id) }, o.name))),
+            React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } }, lookShownList(LOOK_HAIR_STYLES, LOOK_HAIR_SHOWN[qs.look.body === "f" ? "f" : "m"], qs.look.hair).map((o) => React.createElement("button", { key: o.id, "aria-pressed": qs.look.hair === o.id, onClick: () => set("hair", o.id), style: chip(qs.look.hair === o.id) }, o.name))),
             label("Hair colour"),
-            swatches(LOOK_HAIR_COLORS, qs.look.hairColor, (o) => set("hairColor", o.id), (o) => o.color),
+            swatches(lookShownList(LOOK_HAIR_COLORS, LOOK_HAIR_COLORS_SHOWN, qs.look.hairColor), qs.look.hairColor, (o) => set("hairColor", o.id), (o) => o.color),
             qs.look.body !== "f" && label("Facial hair"),
             qs.look.body !== "f" && React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } }, LOOK_BEARDS.map((o) => React.createElement("button", { key: o.id, "aria-pressed": qs.look.beard === o.id, onClick: () => set("beard", o.id), style: chip(qs.look.beard === o.id) }, o.name))),
             label("Build"),
             React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } }, LOOK_BUILDS.map((o) => React.createElement("button", { key: o.id, "aria-pressed": qs.look.build === o.id, onClick: () => set("build", o.id), style: chip(qs.look.build === o.id) }, o.name))),
             label("Height"),
             optChips(LOOK_HEIGHTS, "height"),
-            label("Tattoos"),
-            optChips(LOOK_TATS, "tat"),
-            qs.look.tat !== "none" && label("Ink"),
-            qs.look.tat !== "none" && swatches(LOOK_INKS, qs.look.tatCol, (o) => set("tatCol", o.id), (o) => o.color))),
+            qs.look.tat !== "none" && label("Tattoos"),
+            qs.look.tat !== "none" && optChips(LOOK_TATS.filter((o) => o.id === "none" || o.id === qs.look.tat), "tat"))),
         tab === "face" && (React.createElement("div", null,
             label("Face shape"),
             optChips(LOOK_FACES, "face"),
             label("Eye colour"),
             swatches(LOOK_EYE_COLORS, qs.look.eyeCol, (o) => set("eyeCol", o.id), (o) => o.color),
-            label("Eye shape"),
-            optChips(LOOK_EYES, "eyes"),
-            label("Lashes"),
-            optChips(LOOK_LASHES, "lash"),
             label("Eyebrows"),
             optChips(LOOK_BROWS, "brow"),
             label("Nose"),
             optChips(LOOK_NOSES, "nose"),
-            label("Lips"),
-            optChips(LOOK_LIPS, "lips"),
-            label("Lip size"),
-            optChips(LOOK_LIPSIZE, "lipSize"),
-            label("Eyeshadow"),
-            optChips(LOOK_SHADOWS, "shadow"),
             label("Freckles"),
             optChips(LOOK_FRECKLES, "freckles"),
-            label("Marks"),
-            optChips(LOOK_MARKS, "mark"),
-            label("Earrings"),
-            optChips(LOOK_EARRINGS, "ear"))),
-        WARDROBE_SLOTS.some((s) => s.id === tab) && (React.createElement("div", { style: { marginTop: 8 } }, WARDROBE.filter((w) => w.slot === tab).map(pieceCard))),
-        tab === "sets" && (React.createElement("div", { style: { marginTop: 8 } }, WARDROBE_SETS.map((st) => {
+            qs.look.mark !== "none" && label("Mark"),
+            qs.look.mark !== "none" && optChips(LOOK_MARKS.filter((o) => o.id === "none" || o.id === qs.look.mark), "mark"),
+            qs.look.ear !== "none" && label("Earrings"),
+            qs.look.ear !== "none" && optChips(LOOK_EARRINGS.filter((o) => o.id === "none" || o.id === qs.look.ear), "ear"),
+            qs.look.shadow !== "none" && label("Eyeshadow"),
+            qs.look.shadow !== "none" && optChips(LOOK_SHADOWS.filter((o) => o.id === "none" || o.id === qs.look.shadow), "shadow"))),
+        ["head", "top", "bottom", "feet"].includes(tab) && (React.createElement("div", { style: { marginTop: 8 } }, WARDROBE.filter((w) => w.slot === tab && wardrobeShown(w, qs.look, owned) && (!creator || owned[w.id])).map(pieceCard))),
+        tab === "more" && (React.createElement("div", { style: { marginTop: 8 } }, [["extra", "Layers"], ["neck", "Necklaces"], ["wrist", "Wrist"]].map(([slot, title]) => (React.createElement("div", { key: slot },
+            label(title),
+            WARDROBE.filter((w) => w.slot === slot && wardrobeShown(w, qs.look, owned)).map(pieceCard)))))),
+        tab === "sets" && (React.createElement("div", { style: { marginTop: 8 } }, WARDROBE_SETS.filter((st) => !LOOK_HIDE_SETS.has(st.id)).map((st) => {
             const has = wardrobeSetOwned(qs, st), unlocked = wardrobeSetUnlocked(qs, st), cost = wardrobeSetPrice(qs, st);
             const lines = Object.keys(st.pieces).filter((slot) => !wardrobeUnlocked(qs, wardrobeItem(st.pieces[slot][0]))).map((slot) => wardrobeItem(st.pieces[slot][0]));
             const wearing = Object.keys(st.pieces).every((slot) => qs.look[slot].id === st.pieces[slot][0]);
@@ -26313,7 +26316,7 @@ function CharacterCreator({ onDone, onBack }) {
         React.createElement("div", { style: { maxWidth: 520, margin: "0 auto", padding: "max(16px, env(safe-area-inset-top, 0px)) 16px 16px" } },
             React.createElement("div", { style: { fontSize: 11, letterSpacing: 2, textTransform: "uppercase", color: "#ffb84d" } }, "New game"),
             React.createElement("div", { style: { fontSize: 22, fontWeight: 800, margin: "2px 0 10px" } }, "Create your captain"),
-            React.createElement(WardrobePanel, { qs: qs, send: send, canBuy: false, startTab: "avatars" }),
+            React.createElement(WardrobePanel, { qs: qs, send: send, canBuy: false, startTab: "start", creator: true }),
             React.createElement("div", { style: { position: "sticky", bottom: 0, display: "flex", gap: 10, padding: "12px 0 max(12px, env(safe-area-inset-bottom, 0px))", marginTop: 12, background: "linear-gradient(180deg, rgba(14,31,40,0), #0e1f28 30%)" } },
                 React.createElement("button", { onClick: onBack, style: { appearance: "none", fontSize: 14, padding: "12px 16px", borderRadius: 6, cursor: "pointer", border: "1px solid rgba(255,184,77,0.55)", background: "rgba(8,26,34,0.9)", color: "#eaf3f5" } }, "Back"),
                 React.createElement("button", { onClick: () => onDone(JSON.parse(JSON.stringify(qs.look))), style: { appearance: "none", flex: 1, fontSize: 16, fontWeight: 800, letterSpacing: "0.08em", padding: "12px 16px", borderRadius: 6, cursor: "pointer", border: "1px solid #ffd27a", background: "#ffb84d", color: "#1b1004" } }, "START FISHING")))));
