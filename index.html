@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.53", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.54", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "2 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -5901,7 +5901,7 @@ function adNativeShow() {
     });
 }
 function questFresh() {
-    return { v: 1, xp: 0, money: 0, dayOffset: 0, day: "", missions: [], perks: {}, stats: { totalCaught: 0, missionsDone: 0, caught: {}, biggest: {}, spotsFound: {}, marksSeen: {}, sightings: {}, playSeconds: 0, streak: 0, bestStreak: 0, lastDay: "", fishSold: 0, earned: 0, released: 0, trapsSet: 0, adsWatched: 0 }, gear: gearDefaults(), travel: { unlocked: {} }, homes: homesFresh(), look: lookFresh(), wardrobe: wardrobeFresh(), story: storyFresh(), lines: {}, track: "", boost: null, boats: boatsFresh(), skiffRule: 1, warden: { strikes: 0, checks: 0, clean: 0, fines: 0, seized: 0, day: "", sold: {} }, traps: trapsFresh() };
+    return { v: 1, xp: 0, money: 0, dayOffset: 0, day: "", missions: [], perks: {}, stats: { totalCaught: 0, missionsDone: 0, caught: {}, biggest: {}, spotsFound: {}, marksSeen: {}, sightings: {}, playSeconds: 0, streak: 0, bestStreak: 0, lastDay: "", fishSold: 0, earned: 0, released: 0, trapsSet: 0, adsWatched: 0 }, gear: gearDefaults(), travel: { unlocked: {} }, homes: homesFresh(), look: lookFresh(), wardrobe: wardrobeFresh(), story: storyFresh(), lines: {}, track: "", boost: null, boats: boatsFresh(), skiffRule: 1, warden: { strikes: 0, checks: 0, clean: 0, fines: 0, seized: 0, day: "", sold: {} }, traps: trapsFresh(), charter: charterFresh() };
 }
 function questEnsureDay(qs, speciesInfo) {
     const key = questDayKey(qs.dayOffset);
@@ -5931,7 +5931,7 @@ function questLoad(speciesInfo) {
         if (raw) {
             const p = JSON.parse(raw.split("Red Grouper").join("Strawberry Grouper")); // a save from before the rename: same fish, its local name
             if (p && p.v === 1 && Number.isFinite(p.xp) && Number.isFinite(p.money) && Array.isArray(p.missions) && p.stats && p.stats.caught) {
-                qs = { ...questFresh(), ...p, stats: { ...questFresh().stats, ...p.stats }, gear: gearSanitize(p.gear), perks: progSanitizePerks(p.perks), travel: travelSanitize(p.travel), homes: homesSanitize(p.homes), wardrobe: wardrobeSanitize(p.wardrobe), traps: trapsSanitize(p.traps), look: lookSanitize(p.look, wardrobeSanitize(p.wardrobe)), story: storySanitize(p.story), lines: qlSanitize(p.lines), track: typeof p.track === "string" ? p.track : "", boost: boostSanitize(p.boost), boats: boatsSanitize(p.boats) };
+                qs = { ...questFresh(), ...p, stats: { ...questFresh().stats, ...p.stats }, gear: gearSanitize(p.gear), perks: progSanitizePerks(p.perks), travel: travelSanitize(p.travel), homes: homesSanitize(p.homes), wardrobe: wardrobeSanitize(p.wardrobe), traps: trapsSanitize(p.traps), look: lookSanitize(p.look, wardrobeSanitize(p.wardrobe)), story: storySanitize(p.story), lines: qlSanitize(p.lines), track: typeof p.track === "string" ? p.track : "", boost: boostSanitize(p.boost), boats: boatsSanitize(p.boats), charter: charterSanitize(p.charter) };
                 if (!p.skiffRule && (p.xp > 0 || p.stats.totalCaught > 0 || (p.story && p.story.i > 0)))
                     qs.story.flags.skiff = true; // a save from before the dock start already has the skiff
                 qs.skiffRule = 1;
@@ -5943,6 +5943,225 @@ function questLoad(speciesInfo) {
     }
     questEnsureDay(qs, speciesInfo);
     return qs;
+}
+// ---------- Charters (v0.54): book a party at the marina, take them out, keep them happy ----------
+// Pure rules (no scene code), so they can be tested on their own. The save lives in quest.charter:
+// { rep, trips, stars: [1..5 counts], earned, tips, done: { offerId: true }, active: trip | null, last: report | null }.
+const CHARTER_MIN_LEVEL = 3;
+const CHARTER_SEATS = [2, 4, 6, 3, 4, 6]; // how many clients each hull carries (indexed like BOATS)
+const CHARTER_TRIPS = {
+    half: { id: "half", name: "Half-day inshore", icon: "🌤️", dur: 600, per: 55, xp: 1.0 },
+    reef: { id: "reef", name: "Reef run", icon: "🪸", dur: 780, per: 80, xp: 1.3 },
+    full: { id: "full", name: "Full-day offshore", icon: "🌅", dur: 960, per: 115, xp: 1.7 },
+};
+const CHARTER_TIERS = [
+    { id: "deckhand", name: "Deckhand", rep: 0, party: 2, trips: ["half"], pay: 1.0 },
+    { id: "mate", name: "First Mate", rep: 30, party: 3, trips: ["half", "reef"], pay: 1.12 },
+    { id: "captain", name: "Charter Captain", rep: 90, party: 4, trips: ["half", "reef", "full"], pay: 1.28 },
+    { id: "skipper", name: "Master Skipper", rep: 190, party: 6, trips: ["half", "reef", "full"], pay: 1.5 },
+];
+const CHARTER_NAMES = ["Okafor", "Delgado", "Whitfield", "Nakamura", "Brennan", "Castillo", "Hargrove", "Lindqvist", "Abernathy", "Moreau", "Patel", "Kowalski", "Tanaka", "Ferreira", "Donnelly", "Rinaldi", "Sutherland", "Ngata", "Bishop", "Vasquez", "Calloway", "Reyes", "Hollis", "Mbeki"];
+const CHARTER_PARTIES = [
+    { id: "family", name: (n) => "The " + n + " family", sizes: [3, 4], wants: ["count", "variety"], pat: 1.3, tip: 1.0, m0: 60, line: "We just want the kids to see a fish come aboard!" },
+    { id: "bachelor", name: (n) => n + " bachelor party", sizes: [3, 5], wants: ["count", "keepers"], pat: 0.7, tip: 1.4, m0: 55, line: "Non-stop action, Cap. Keep 'em biting!" },
+    { id: "retired", name: (n) => "The " + n + "s", sizes: [2, 2], wants: ["big", "species"], pat: 1.5, tip: 1.0, m0: 65, line: "We are in no hurry. One good fish is all we are after." },
+    { id: "dinner", name: (n) => n + " dinner party", sizes: [2, 4], wants: ["keepers"], pat: 1.0, tip: 1.1, m0: 58, line: "We are feeding people tonight. Keepers only, please." },
+    { id: "anglers", name: (n) => "The " + n + " crew", sizes: [2, 4], wants: ["species", "big", "variety"], pat: 1.0, tip: 1.2, m0: 50, line: "We have fished everywhere. Show us what you know." },
+    { id: "office", name: (n) => n + " & Co. outing", sizes: [3, 6], wants: ["count", "variety"], pat: 0.9, tip: 1.0, m0: 62, line: "Team building! Whoever lands the most gets bragging rights." },
+];
+const CHARTER_NO_SPECIES = /Shark|Hammerhead|Mako|Marlin|Sailfish|Tarpon|Goliath|Tuna|Wahoo|Bonnethead|Sharpnose/;
+const CHARTER_QUOTES = {
+    5: ["Best day on the water we have ever had!", "You made us look like pros. We are booking again!", "Unreal. Five stars, easy."],
+    4: ["Great trip, Captain. We will be back.", "Really good day. Thanks for finding the fish!", "We had a blast."],
+    3: ["Decent day. We got some fish.", "It was fine. A little slow in places.", "Not bad. We have had worse."],
+    2: ["It was slow out there. We hoped for more.", "Not what we expected, honestly.", "We spent a lot of time waiting."],
+    1: ["Well. That was disappointing.", "We will try another boat next time.", "Not the day we paid for."],
+};
+function charterTierFor(rep) { let t = CHARTER_TIERS[0]; CHARTER_TIERS.forEach((x) => { if (rep >= x.rep)
+    t = x; }); return t; }
+function charterFresh() { return { v: 1, rep: 0, trips: 0, stars: [0, 0, 0, 0, 0], earned: 0, tips: 0, done: {}, active: null, last: null }; }
+function charterActiveFix(a) {
+    if (!a || typeof a !== "object" || !a.offer || !a.offer.want || !CHARTER_TRIPS[a.offer.type] || !CHARTER_PARTIES.some((x) => x.id === a.offer.arch))
+        return null;
+    const o = a.offer, n = (v, lo, hi, d) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
+    const want = { kind: ["count", "keepers", "big", "species", "variety"].indexOf(o.want.kind) >= 0 ? o.want.kind : "count", n: n(o.want.n, 1, 30, 3), sp: typeof o.want.sp === "string" ? o.want.sp : "" };
+    const offer = { id: String(o.id || ""), arch: o.arch, name: String(o.name || "A party").slice(0, 40), size: n(Math.floor(o.size), 1, 6, 2), seed: n(Math.floor(o.seed), 0, 4e9, 1), type: o.type, want, fee: n(Math.round(o.fee), 0, 1e6, 100), dur: CHARTER_TRIPS[o.type].dur };
+    const sp = {};
+    if (a.sp && typeof a.sp === "object")
+        Object.keys(a.sp).slice(0, 80).forEach((k) => { sp[k] = n(Math.floor(a.sp[k]), 0, 999, 0); });
+    return { offer, left: n(a.left, 0, offer.dur, offer.dur), mood: n(a.mood, 0, 100, 55), got: n(Math.floor(a.got), 0, 999, 0), keepers: n(Math.floor(a.keepers), 0, 999, 0), bigs: n(Math.floor(a.bigs), 0, 999, 0), sp, since: n(a.since, 0, 1e5, 0), bored: n(a.bored, 0, 1e5, 0), late: n(a.late, 0, 1e5, 0), goal: !!a.goal, over: !!a.over };
+}
+function charterSanitize(c) {
+    const f = charterFresh();
+    if (!c || typeof c !== "object")
+        return f;
+    const n = (v, d) => (Number.isFinite(v) ? Math.max(0, v) : d);
+    const out = { v: 1, rep: n(c.rep, 0), trips: Math.floor(n(c.trips, 0)), stars: Array.isArray(c.stars) && c.stars.length === 5 ? c.stars.map((x) => Math.floor(n(x, 0))) : f.stars, earned: n(c.earned, 0), tips: n(c.tips, 0), done: {}, active: charterActiveFix(c.active), last: null };
+    if (c.done && typeof c.done === "object")
+        Object.keys(c.done).slice(0, 40).forEach((k) => { if (c.done[k])
+            out.done[k] = true; });
+    if (c.last && typeof c.last === "object" && Number.isFinite(c.last.stars) && c.last.stars >= 1 && c.last.stars <= 5)
+        out.last = c.last;
+    return out;
+}
+function charterWantText(w) {
+    if (w.kind === "keepers")
+        return "Land " + w.n + " keeper-size fish or better";
+    if (w.kind === "big")
+        return "Land " + w.n + " big fish (a Big one or a Trophy)";
+    if (w.kind === "species")
+        return "Land " + w.n + " " + w.sp;
+    if (w.kind === "variety")
+        return "Land " + w.n + " different kinds of fish";
+    return "Land " + w.n + " fish";
+}
+function charterProgress(a) {
+    const w = a.offer.want;
+    const n = w.kind === "keepers" ? a.keepers : w.kind === "big" ? a.bigs : w.kind === "species" ? (a.sp[w.sp] || 0) : w.kind === "variety" ? Object.keys(a.sp).length : a.got;
+    return { n, target: w.n };
+}
+function charterBoard(qs, speciesInfo, seats) {
+    const key = questDayKey(qs.dayOffset), level = questLevelForXp(qs.xp), tier = charterTierFor(qs.charter.rep);
+    const pool = questSpeciesPool(qs, speciesInfo).filter((x) => !CHARTER_NO_SPECIES.test(x.name) && x.pull <= 20 + 2.2 * level);
+    const out = [];
+    for (let i = 0; i < 3; i++) {
+        const rnd = questRng(key + "|charter|" + i), pick = (arr) => arr[Math.floor(rnd() * arr.length)], lim = i < 2 ? Math.min(tier.party, seats || 6) : tier.party;
+        const arch = pick(CHARTER_PARTIES.filter((x) => x.sizes[0] <= lim)), size = Math.max(1, Math.min(lim, arch.sizes[0] + Math.floor(rnd() * (arch.sizes[1] - arch.sizes[0] + 1))));
+        const tix = i === 0 ? 0 : i === 1 ? Math.min(1, tier.trips.length - 1) : tier.trips.length - 1, type = tier.trips[tix], trip = CHARTER_TRIPS[type];
+        let kind = pick(arch.wants);
+        if (kind === "species" && pool.length < 1)
+            kind = "count";
+        const t = tix;
+        let nn = 3, sp = "";
+        if (kind === "count")
+            nn = size + 2 + t;
+        else if (kind === "keepers")
+            nn = Math.max(2, size) + t;
+        else if (kind === "big")
+            nn = 1 + (t >= 2 ? 1 : 0);
+        else if (kind === "species") {
+            nn = 2 + (t >= 1 ? 1 : 0) + (size >= 4 ? 1 : 0);
+            sp = pick(pool).name;
+        }
+        else
+            nn = 3 + t + (level >= 12 ? 1 : 0);
+        const name = arch.name(pick(CHARTER_NAMES)), seed = Math.floor(rnd() * 1e9);
+        out.push({ id: key + ":" + i, arch: arch.id, name, size, seed, type, want: { kind, n: nn, sp }, fee: Math.round(trip.per * size * (1 + 0.1 * (level - 1)) * tier.pay / 5) * 5, dur: trip.dur });
+    }
+    return out;
+}
+function charterStart(qs, id, speciesInfo, boatIndex) {
+    const C = qs.charter, level = questLevelForXp(qs.xp);
+    if (C.active)
+        return { ok: false, reason: "You already have a party aboard." };
+    if (level < CHARTER_MIN_LEVEL)
+        return { ok: false, reason: "Dana takes bookings from level " + CHARTER_MIN_LEVEL + "." };
+    const o = charterBoard(qs, speciesInfo, CHARTER_SEATS[boatIndex] || 2).find((x) => x.id === id);
+    if (!o)
+        return { ok: false, reason: "That booking is gone." };
+    if (C.done[o.id])
+        return { ok: false, reason: "You already ran that charter today." };
+    const seats = CHARTER_SEATS[boatIndex] || 2;
+    if (o.size > seats)
+        return { ok: false, reason: o.name + " need room for " + o.size + ". Your boat carries " + seats + "." };
+    const arch = CHARTER_PARTIES.find((x) => x.id === o.arch);
+    C.active = { offer: o, left: o.dur, mood: arch.m0, got: 0, keepers: 0, bigs: 0, sp: {}, since: 0, bored: 0, late: 0, goal: false, over: false };
+    return { ok: true, trip: C.active };
+}
+function charterTick(qs, dt, ctx) {
+    const a = qs.charter.active, ev = [];
+    if (!a || ctx.docked)
+        return ev;
+    const arch = CHARTER_PARTIES.find((x) => x.id === a.offer.arch) || CHARTER_PARTIES[0];
+    if (!a.over) {
+        a.left -= dt;
+        if (a.left <= 0) {
+            a.left = 0;
+            a.over = true;
+            ev.push({ type: "over" });
+        }
+    }
+    if (ctx.busy)
+        a.since = 0;
+    else
+        a.since += dt;
+    if (a.since > 70 * arch.pat) {
+        a.mood -= dt * 0.16 / arch.pat;
+        a.bored += dt;
+        if (a.bored > 45) {
+            a.bored = 0;
+            ev.push({ type: "bored" });
+        }
+    }
+    if (a.over) {
+        a.mood -= dt * 0.25;
+        a.late = (a.late || 0) + dt;
+    } // late: the clients want to go home
+    a.mood = Math.max(4, Math.min(100, a.mood));
+    return ev;
+}
+function charterOnCatch(qs, c, wr) {
+    const a = qs.charter.active, ev = [];
+    if (!a)
+        return ev;
+    const fresh = !a.sp[c.species];
+    a.sp[c.species] = (a.sp[c.species] || 0) + 1;
+    a.got++;
+    if (wr >= 0.2)
+        a.keepers++;
+    if (wr >= 0.6)
+        a.bigs++;
+    a.since = 0;
+    a.bored = 0;
+    a.mood = Math.min(100, a.mood + 5 * (0.6 + wr) + (fresh ? 3 : 0));
+    ev.push({ type: "catch", big: wr >= 0.6 });
+    const pr = charterProgress(a);
+    if (!a.goal && pr.n >= pr.target) {
+        a.goal = true;
+        a.mood = Math.min(100, a.mood + 15);
+        ev.push({ type: "goal" });
+    }
+    return ev;
+}
+function charterOnLost(qs) { const a = qs.charter.active; if (!a)
+    return []; a.mood = Math.max(4, a.mood - 6); a.since = 0; return [{ type: "lost" }]; }
+function charterScore(a) {
+    const pr = charterProgress(a), frac = Math.min(1, pr.n / pr.target), raw = 55 * frac + 0.45 * a.mood;
+    let stars = raw >= 88 ? 5 : raw >= 72 ? 4 : raw >= 55 ? 3 : raw >= 38 ? 2 : 1;
+    stars = Math.min(stars, frac < 0.5 ? 2 : frac < 0.8 ? 3 : frac < 1 ? 4 : 5);
+    if ((a.late || 0) > 240)
+        stars = Math.min(stars, 3);
+    else if ((a.late || 0) > 90)
+        stars = Math.min(stars, 4); // running well past the time costs a star or two
+    return { stars, frac };
+}
+function charterFinish(qs, early) {
+    const C = qs.charter, a = C.active;
+    if (!a)
+        return null;
+    const level = questLevelForXp(qs.xp), tier0 = charterTierFor(C.rep), arch = CHARTER_PARTIES.find((x) => x.id === a.offer.arch) || CHARTER_PARTIES[0], trip = CHARTER_TRIPS[a.offer.type];
+    const cutShort = !!early && !a.over && !a.goal;
+    if (cutShort)
+        a.mood = Math.max(4, a.mood - 15);
+    const sc = charterScore(a), stars = sc.stars;
+    const fee = Math.round(a.offer.fee * [0.5, 0.7, 1.0, 1.1, 1.2][stars - 1]), tip = Math.round(a.offer.fee * [0, 0, 0.05, 0.12, 0.22][stars - 1] * arch.tip);
+    const dRep = [-5, -2, 3, 8, 14][stars - 1];
+    C.rep = Math.max(0, C.rep + dRep);
+    C.trips++;
+    C.stars[stars - 1]++;
+    C.earned += fee + tip;
+    C.tips += tip;
+    qs.money += fee + tip;
+    qs.stats.earned = (qs.stats.earned || 0) + fee + tip;
+    const xp = Math.round((80 + 6 * level) * trip.xp * (0.6 + 0.2 * stars) * (1 + 0.12 * (a.offer.size - 1)));
+    const pr = charterProgress(a), rnd = questRng("q|" + a.offer.seed + "|" + stars), q = CHARTER_QUOTES[stars];
+    Object.keys(C.done).forEach((k) => { if (k.split(":")[0] !== a.offer.id.split(":")[0])
+        delete C.done[k]; });
+    C.done[a.offer.id] = true;
+    const res = { name: a.offer.name, size: a.offer.size, type: a.offer.type, want: charterWantText(a.offer.want), stars, goal: a.goal, n: pr.n, target: pr.target, fish: a.got, mood: Math.round(a.mood), fee, tip, xp, dRep, rep: C.rep, tierBefore: tier0.id, tierAfter: charterTierFor(C.rep).id, cutShort, late: a.over, quote: q[Math.floor(rnd() * q.length)] };
+    C.last = res;
+    C.active = null;
+    return res;
 }
 function questSave(qs) { try {
     if (typeof localStorage !== "undefined")
@@ -11541,6 +11760,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
     const [uiProgressOpen, setUiProgressOpen] = useState(false); // level / perks screen
     const [uiMissionsOpen, setUiMissionsOpen] = useState(false); // daily missions overview panel
     const [uiBoostOpen, setUiBoostOpen] = useState(false); // the boost panel (watch an ad for a boost)
+    const [uiCharterOpen, setUiCharterOpen] = useState(false); // the charter booking panel (v0.54)
+    const [uiCharterLive, setUiCharterLive] = useState(null); // the running trip: time left, mood, progress (refreshed twice a second)
+    const [uiCharterReport, setUiCharterReport] = useState(null); // the end-of-trip report
     const [uiAd, setUiAd] = useState(null); // the placeholder ad that is playing: { boost }
     const [uiStoryOpen, setUiStoryOpen] = useState(false); // the quest journal (story chapters, area stories, daily jobs)
     const [uiJTab, setUiJTab] = useState("story"); // which tab of the journal: story | lines | jobs
@@ -18696,6 +18918,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ---------- Daily missions (runtime side; the data and rules are the module-level quest* functions) ----------
         const questSpeciesInfo = SPECIES.map((sp) => ({ name: sp.name, zone: sp.zone, zones: sp.zones || [sp.zone], lo: sp.weightRange[0], hi: sp.weightRange[1], pull: sp.basePullMax }));
+        stateRef.current.questSpeciesInfo = questSpeciesInfo; // (the charter panel draws outside the scene and needs the same list)
         const quest = questLoad(questSpeciesInfo);
         if (newLook) {
             quest.look = lookSanitize(newLook, quest.wardrobe);
@@ -19137,7 +19360,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ===== sea landmarks (end) =====
         if (BUILD.dev)
-            window.__charter = { stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS }; // testing handle (dev build only)
+            window.__charter = { stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
         // Pays out XP (with the streak and perk multipliers) and any level rewards.
         function awardXp(base) {
             const res = questAddXp(quest, base);
@@ -19230,6 +19453,156 @@ function DeepWaterPrototype({ onExit, newLook }) {
             if (Math.random() < 5 / 200)
                 wardenInspect("sea");
         }
+        // ---------- Charters (v0.54): the clients aboard, the trip clock, their moods ----------
+        let chVis = null, chLiveT = 0, chSaveT = 0, chT = 0;
+        const CH_GLYPHS = ["🎉", "😮", "⭐", "🥱", "😬", "⏰"];
+        const CH_SLOTS = {
+            def: [[0.30, -0.16], [-0.30, -0.16], [0.30, -0.33], [-0.30, -0.33], [0.30, 0.0], [-0.30, 0.0]],
+        };
+        function charterSlotXZ(bi, i) {
+            const d = BOATS[bi] || BOATS[0], t = CH_SLOTS[bi] || CH_SLOTS.def, s = t[i % t.length];
+            return [s[0] * d.beam, s[1] * d.length];
+        }
+        function charterVisBuild(a) {
+            const group = new THREE.Group();
+            group.name = "charterClients";
+            const clients = [], rnd = questRng("cl|" + a.offer.seed);
+            const shirts = [0xc0504d, 0x4f81bd, 0x9bbb59, 0xf2a93b, 0x8064a2, 0x3fb8af, 0xd4d4d4, 0xe88fb4];
+            for (let i = 0; i < a.offer.size; i++) {
+                const shirt = shirts[Math.floor(rnd() * shirts.length)], g = buildAngler(shirt);
+                g.scale.setScalar(1.35);
+                lookApply(g.userData.parts, npcLook({ shirt }, Math.floor(rnd() * 997) + i * 13));
+                charPoseRelaxed(g.userData.parts, i % 2);
+                const marks = {};
+                CH_GLYPHS.forEach((gl) => { const mk = makeQuestMark(gl, "#ffd36b"); mk.position.y = 2.15; g.add(mk); marks[gl] = mk; });
+                group.add(g);
+                clients.push({ g, marks, ph: rnd() * 6, cheer: 0, show: null, showT: 0, y0: 0 });
+            }
+            return { id: a.offer.id, group, clients, bi: -1, boat: null };
+        }
+        function charterVisClear() {
+            if (!chVis)
+                return;
+            if (chVis.group.parent)
+                chVis.group.parent.remove(chVis.group);
+            chVis.group.traverse((o) => { if (o.geometry)
+                o.geometry.dispose(); if (o.isSprite && o.material && o.material.map) {
+                o.material.map.dispose();
+                o.material.dispose();
+            } });
+            chVis = null;
+        }
+        function charterSay(glyph, who) {
+            if (!chVis)
+                return;
+            chVis.clients.forEach((c, i) => { if (who >= 0 && who !== i)
+                return; CH_GLYPHS.forEach((gl) => { c.marks[gl].visible = false; }); c.marks[glyph].visible = true; c.show = glyph; c.showT = 2.6; });
+        }
+        function charterLiveNow() {
+            const a = quest.charter && quest.charter.active;
+            if (!a) {
+                setUiCharterLive(null);
+                return;
+            }
+            const pr = charterProgress(a);
+            setUiCharterLive({ name: a.offer.name, size: a.offer.size, left: a.left, mood: a.mood, n: pr.n, target: pr.target, over: a.over, goal: a.goal, want: charterWantText(a.offer.want) });
+        }
+        function charterEvents(ev) {
+            const a = quest.charter.active;
+            ev.forEach((e) => {
+                if (e.type === "catch") {
+                    const n = chVis ? chVis.clients.length : 1, who = Math.floor(Math.random() * n);
+                    charterSay(e.big ? "😮" : "🎉", who);
+                    if (chVis && chVis.clients[who])
+                        chVis.clients[who].cheer = 1.0;
+                }
+                else if (e.type === "goal") {
+                    charterSay("⭐", -1);
+                    if (a)
+                        marineShowToast("⭐ " + a.offer.name + " got what they came for! Keep them happy until you are back at the dock", "#ffd36b", 6);
+                }
+                else if (e.type === "bored")
+                    charterSay("🥱", Math.floor(Math.random() * (chVis ? chVis.clients.length : 1)));
+                else if (e.type === "lost")
+                    charterSay("😬", Math.floor(Math.random() * (chVis ? chVis.clients.length : 1)));
+                else if (e.type === "over") {
+                    charterSay("⏰", -1);
+                    if (a)
+                        marineShowToast("⏰ Time is up. " + a.offer.name + " are ready to head in: take them back to the dock", "#ffb84d", 7);
+                }
+            });
+            if (ev.length) {
+                questSave(quest);
+                charterLiveNow();
+            }
+        }
+        function charterHandleCatch(c, info) {
+            if (!quest.charter || !quest.charter.active)
+                return;
+            const wr = Math.max(0, Math.min(1, (c.weight - info.lo) / Math.max(0.01, info.hi - info.lo)));
+            charterEvents(charterOnCatch(quest, c, wr));
+        }
+        function charterHandleLost() { if (quest.charter && quest.charter.active)
+            charterEvents(charterOnLost(quest)); }
+        function charterFrame(dt) {
+            const C = quest.charter, a = C && C.active;
+            if (!a) {
+                if (chVis)
+                    charterVisClear();
+                return;
+            }
+            if (!currentBoatGroup)
+                return;
+            const fs = fishingState;
+            chT += dt;
+            if (!chVis || chVis.id !== a.offer.id) {
+                charterVisClear();
+                chVis = charterVisBuild(a);
+            }
+            if (chVis.group.parent !== currentBoatGroup) {
+                if (chVis.group.parent)
+                    chVis.group.parent.remove(chVis.group);
+                currentBoatGroup.add(chVis.group);
+                chVis.bi = -1;
+            }
+            const bi = stateRef.current.boatIndex, an = currentBoatGroup.userData.angler, deckY = an ? an.position.y : 0.5;
+            if (chVis.bi !== bi) {
+                chVis.bi = bi;
+                chVis.clients.forEach((c, i) => { const xz = charterSlotXZ(bi, i); c.g.position.set(xz[0], deckY, xz[1]); c.y0 = deckY; c.g.rotation.y = xz[0] >= 0 ? Math.PI / 2 : -Math.PI / 2; });
+            }
+            chVis.group.visible = currentBoatGroup.visible;
+            const ev = charterTick(quest, dt, { docked: !!(fs.docked || dockAnim), busy: fs.mode === "fighting" || fs.mode === "bite" });
+            if (ev.length)
+                charterEvents(ev);
+            chVis.clients.forEach((c) => {
+                c.g.rotation.z = Math.sin(chT * 0.9 + c.ph) * 0.025;
+                if (c.cheer > 0) {
+                    c.cheer -= dt;
+                    c.g.position.y = c.y0 + Math.abs(Math.sin((1 - Math.max(0, c.cheer)) * Math.PI * 3)) * 0.4;
+                }
+                else
+                    c.g.position.y = c.y0;
+                if (c.showT > 0) {
+                    c.showT -= dt;
+                    if (c.showT <= 0 && c.show) {
+                        c.marks[c.show].visible = false;
+                        c.show = null;
+                    }
+                }
+            });
+            chLiveT -= dt;
+            if (chLiveT <= 0) {
+                chLiveT = 0.5;
+                charterLiveNow();
+            }
+            chSaveT -= dt;
+            if (chSaveT <= 0) {
+                chSaveT = 8;
+                questSave(quest);
+            }
+            if (a.over && fs.docked && !dockAnim && fs.mode !== "fighting" && !stateRef.current.questAction)
+                stateRef.current.questAction = { type: "charterend", early: false }; // back at the dock after time: they step off
+        }
         function questRecordCatch(c) {
             const r = questOnCatch(quest, c);
             lastCatchFlags = r.flags;
@@ -19238,6 +19611,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             const storyEv = storyTick(quest), qlEv = qlTick(quest);
             const info = questSpeciesInfo.find((s) => s.name === c.species) || { lo: 1, hi: 2, pull: 20 };
             const xpRes = awardXp(progCatchXp(info, c.weight, r.flags, questLevelForXp(quest.xp)) * (c.boost === "xp" ? 2 : 1));
+            charterHandleCatch(c, info);
             questSave(quest);
             questPush();
             const parts = [];
@@ -19739,6 +20113,42 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     qlHandle(qlApplyScene(quest, sc.line.id, sc.kind, a.played || []));
                 else if (sc)
                     storyHandle(storyApplyScene(quest, sc.kind, a.flags || [], a.played || []));
+            }
+            else if (a.type === "charteraccept") { // book a party from the board (only while tied up at the dock)
+                if (!quest.story.flags.skiff)
+                    marineShowToast("Get the keys to the Tideline from Captain Marlow first: Dana needs a boat to book you", "#ffb84d", 4);
+                else if (!fishingState.docked || dockAnim)
+                    marineShowToast("Tie up at the dock first: the party boards there", "#ffb84d", 3);
+                else {
+                    const r = charterStart(quest, a.id, questSpeciesInfo, stateRef.current.boatIndex);
+                    if (r.ok) {
+                        questSave(quest);
+                        questPush();
+                        setUiCharterOpen(false);
+                        marineShowToast("🎣 " + r.trip.offer.name + " (" + r.trip.offer.size + ") are aboard. " + charterWantText(r.trip.offer.want) + ". The clock runs while you are away from the dock", "#ffd36b", 6);
+                        charterLiveNow();
+                    }
+                    else
+                        marineShowToast(r.reason, "#ffb84d", 4);
+                }
+            }
+            else if (a.type === "charterend") { // the party steps off at the dock
+                if (!fishingState.docked || dockAnim)
+                    marineShowToast("Tie up at the dock to drop them off", "#ffb84d", 3);
+                else {
+                    const res = charterFinish(quest, !!a.early);
+                    if (res) {
+                        const xr = awardXp(res.xp);
+                        res.xpGot = xr.gained;
+                        res.levelText = xr.rewards.length ? progLevelUpText(xr) : "";
+                        questSave(quest);
+                        questPush();
+                        setUiCharterLive(null);
+                        setUiCharterOpen(false);
+                        setUiCharterReport(res);
+                        fxPlay("landed");
+                    }
+                }
             }
             else if (a.type === "adwatch") { // the player picked a boost and asked to watch an ad
                 const b = boostById(a.boost);
@@ -22142,6 +22552,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         fs.resultText = outcome === "snap" ? `${sp.name} broke you off!` : fs.landFail ? `${sp.name} slipped away at the boat!` : `${sp.name} won the race to the structure!`;
                         fs.landFail = false;
                         fxPlay(outcome === "snap" ? "snap" : "lost");
+                        charterHandleLost();
                         if (hf) {
                             hf.hooked = false;
                             hf.biteCool = 10;
@@ -22233,6 +22644,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     }
                 }
                 wardenTick(dt);
+                charterFrame(dt);
                 trapTick(dt, t);
                 updateFishingSpots(dt);
                 updateSeaLandmarks(dt);
@@ -23867,6 +24279,25 @@ function DeepWaterPrototype({ onExit, newLook }) {
         uiMarineToast && TOUCH_UI && !uiHudOpen && (React.createElement("div", { onClick: () => setUiMarineToast(null), style: { position: "absolute", top: 58, left: 14, maxWidth: "calc(100% - 82px)", boxSizing: "border-box", ...panelStyle, padding: "6px 10px", border: `1px solid ${uiMarineToast.color}`, borderTop: `3px solid ${uiMarineToast.color}`, borderRadius: "0 0 6px 6px", color: uiMarineToast.color, fontSize: 11, lineHeight: 1.3, fontWeight: 600, zIndex: 62 } },
             React.createElement("div", { style: { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } }, uiMarineToast.text))),
         uiStoryScene && uiQuest && (React.createElement(StoryScene, { key: uiStoryScene.id, scene: uiStoryScene, qs: uiQuest, onDone: (flags, played) => { stateRef.current.questAction = { type: "storydone", flags, played }; } })),
+        uiCharterOpen && uiQuest && React.createElement(CharterPanel, { qs: uiQuest, boatIndex: uiBoatIndex, docked: uiDock === "docked" || uiAshoreMode, level: questLevelForXp(uiQuest.xp), speciesInfo: stateRef.current.questSpeciesInfo || [], live: uiCharterLive, onAccept: (id) => { stateRef.current.questAction = { type: "charteraccept", id }; }, onEnd: (early) => { stateRef.current.questAction = { type: "charterend", early }; }, onClose: () => setUiCharterOpen(false) }),
+        uiCharterReport && React.createElement(CharterReport, { res: uiCharterReport, onClose: () => setUiCharterReport(null) }),
+        uiQuest && uiQuest.charter && uiQuest.charter.active && uiCharterLive && !uiCharterOpen && !uiBoostOpen && !uiWheelOpen && (React.createElement("div", { "data-charter-pill": true, onClick: () => setUiCharterOpen(true), style: { position: "absolute", top: TOUCH_UI ? 100 : 12, left: TOUCH_UI ? 124 : "50%", transform: TOUCH_UI ? "none" : "translateX(-50%)", zIndex: 60, cursor: "pointer", pointerEvents: "auto", maxWidth: TOUCH_UI ? "calc(100vw - 190px)" : 360, padding: "5px 9px", borderRadius: 8, background: "rgba(10,22,28,0.82)", border: "1px solid " + (uiCharterLive.over ? "rgba(255,184,77,0.8)" : "rgba(255,211,107,0.55)"), color: "#eaf3f5", fontSize: 11, lineHeight: 1.35 } },
+            React.createElement("div", { style: { display: "flex", justifyContent: "space-between", gap: 8 } },
+                React.createElement("span", { style: { color: "#ffd36b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } },
+                    "\uD83C\uDFA3 ",
+                    uiCharterLive.name),
+                React.createElement("span", { style: { color: uiCharterLive.over ? "#ffb84d" : "#eaf3f5", whiteSpace: "nowrap" } },
+                    uiCharterLive.over ? "⏰ head in" : "⏱ " + charterClock(uiCharterLive.left),
+                    " ",
+                    charterMoodFace(uiCharterLive.mood))),
+            React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, marginTop: 2 } },
+                React.createElement("div", { style: { flex: 1, height: 4, borderRadius: 2, background: "rgba(255,255,255,0.14)", overflow: "hidden" } },
+                    React.createElement("div", { style: { width: Math.min(100, Math.round(uiCharterLive.n / uiCharterLive.target * 100)) + "%", height: "100%", background: uiCharterLive.goal ? "#7fe6a8" : "#ffd36b" } })),
+                React.createElement("span", { style: { opacity: 0.85, whiteSpace: "nowrap" } },
+                    uiCharterLive.n,
+                    "/",
+                    uiCharterLive.target)),
+            React.createElement("div", { style: { opacity: 0.7, marginTop: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, uiCharterLive.goal ? "✅ Wish granted: keep them happy" : uiCharterLive.want))),
         uiBoostOpen && uiQuest && React.createElement(BoostPanel, { qs: uiQuest, onWatch: (id) => { setUiBoostOpen(false); stateRef.current.questAction = { type: "adwatch", boost: id }; }, onClose: () => setUiBoostOpen(false) }),
         uiAd && React.createElement(AdPlaceholder, { boost: boostById(uiAd.boost), onDone: (ok) => { const id = uiAd.boost; setUiAd(null); if (ok)
                 stateRef.current.questAction = { type: "adreward", boost: id }; } }),
@@ -24154,9 +24585,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         { icon: "🪝", label: "Haul Trap", enabled: !!uiTrapNear && !uiTrapHaul, why: "Pull up beside a trap buoy first", run: () => { stateRef.current.questAction = { type: "traphaul" }; } },
                     ] },
                 hull: { title: "BOAT", items: [{ icon: "🎨", label: "Boat Yard", enabled: true, run: () => setUiBoatYardOpen(true) }].concat(GEAR_ITEMS.filter((g) => g.slot === "hull").map((h) => {
-                        const owned = !!(uiQuest && uiQuest.gear.owned[h.id]), canSwap = owned && uiDock === "docked" && !uiAshoreMode && !boatLocked;
+                        const owned = !!(uiQuest && uiQuest.gear.owned[h.id]), partyFits = !(uiQuest && uiQuest.charter && uiQuest.charter.active && uiQuest.charter.active.offer.size > (CHARTER_SEATS[h.hullIndex] || 2)), canSwap = owned && uiDock === "docked" && !uiAshoreMode && !boatLocked && partyFits;
                         return { icon: boatIcon(BOATS[h.hullIndex]), label: BOATS[h.hullIndex].kind.replace("Power catamaran", "Catamaran"), active: h.hullIndex === uiBoatIndex, enabled: canSwap || h.hullIndex === uiBoatIndex,
-                            why: !owned ? "Buy it at the marina shop (Gear)" : "Tie up at the dock and stay aboard to swap boats", keepOpen: true, run: () => { if (h.hullIndex !== uiBoatIndex)
+                            why: !owned ? "Buy it at the marina shop (Gear)" : !partyFits ? "Your charter party will not fit on this boat" : "Tie up at the dock and stay aboard to swap boats", keepOpen: true, run: () => { if (h.hullIndex !== uiBoatIndex)
                                 stateRef.current.questAction = { type: "gearequip", id: h.id }; } };
                     })) },
                 world: { title: "SKY & SEA", items: Object.entries(SKY_PRESETS).map(([key, val]) => ({
@@ -24176,6 +24607,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         { icon: "🎛️", label: "Settings", sub: "settings" },
                         { icon: "💡", label: "Hints", active: !uiHintsOff, enabled: true, keepOpen: true, run: hintsFlip },
                         { icon: "⭐", label: "Progress", enabled: true, run: () => setUiProgressOpen(true) },
+                        { icon: "🎣", label: "Charters", active: !!(uiQuest && uiQuest.charter && uiQuest.charter.active), enabled: !!uiQuest, run: () => setUiCharterOpen(true) },
                         { icon: "🎬", label: "Boost", active: !!(uiQuest && uiQuest.boost), enabled: !!uiQuest, run: () => setUiBoostOpen(true) },
                         { icon: "★", label: "Story", enabled: true, run: () => { setUiJTab("story"); setUiStoryOpen(true); } },
                         { icon: "📋", label: "Journal", enabled: true, run: () => { setUiJTab(uiQuest && uiQuest.track ? (uiQuest.track.indexOf("line:") === 0 ? "lines" : "jobs") : "jobs"); setUiStoryOpen(true); } },
@@ -26368,6 +26800,158 @@ function StoryScene({ scene, qs, onDone }) {
 // The journal: what you are doing now, the chapters, the logbook pages found, and everyone you have met.
 // ---------- Quest journal tabs (v38): area stories and daily jobs, beside the main story ----------
 // The boost panel: pick what the next casts should earn, then watch an ad for it.
+function charterClock(sec) { const t = Math.max(0, Math.round(sec)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
+function charterMoodFace(m) { return m >= 75 ? "😄" : m >= 55 ? "🙂" : m >= 35 ? "😐" : m >= 20 ? "😟" : "😠"; }
+function CharterPanel({ qs, boatIndex, docked, level, speciesInfo, live, onAccept, onEnd, onClose }) {
+    const C = qs.charter, tier = charterTierFor(C.rep), nextT = CHARTER_TIERS.find((t) => t.rep > C.rep), seats = CHARTER_SEATS[boatIndex] || 2;
+    const board = level >= CHARTER_MIN_LEVEL ? charterBoard(qs, speciesInfo, seats) : [], act = C.active;
+    const card = { padding: "10px 12px", borderRadius: 8, background: "rgba(111,214,232,0.07)", border: "1px solid rgba(111,214,232,0.3)" };
+    const avg = C.trips ? (C.stars.reduce((s, n, i) => s + n * (i + 1), 0) / C.trips).toFixed(1) : "–";
+    const pct = nextT ? Math.round(((C.rep - tier.rep) / (nextT.rep - tier.rep)) * 100) : 100;
+    const btn = (on, col) => ({ fontSize: 13, fontWeight: 700, padding: "8px 12px", borderRadius: 6, cursor: on ? "pointer" : "default", border: "1px solid " + (on ? col : "rgba(255,255,255,0.2)"), background: on ? col + "22" : "rgba(255,255,255,0.04)", color: on ? col : "rgba(255,255,255,0.4)" });
+    return (React.createElement("div", { "data-charter-panel": true, style: { position: "absolute", inset: 0, background: "rgba(5,12,16,0.985)", zIndex: 450, overflowY: "auto", padding: 16 } },
+        React.createElement("div", { style: { maxWidth: 580, margin: "0 auto" } },
+            React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 10 } },
+                React.createElement("div", { style: { borderRadius: 10, overflow: "hidden", border: "2px solid " + STORY_ACCENT.dana, flex: "0 0 auto" } },
+                    React.createElement(Portrait, { spec: storyPortraitSpec("dana", qs), mood: "happy", size: 56 })),
+                React.createElement("div", { style: { flex: 1, minWidth: 0 } },
+                    React.createElement("div", { style: { fontSize: 18, fontWeight: 700, color: "#ffd36b" } }, "\uD83C\uDFA3 Charters"),
+                    React.createElement("div", { style: { fontSize: 12, opacity: 0.75 } }, "Dana Reyes takes the bookings. You find the fish, they pay for the day.")),
+                React.createElement("button", { onClick: onClose, style: { fontSize: 13, padding: "5px 12px", borderRadius: 5, cursor: "pointer", border: "1px solid rgba(255,255,255,0.25)", background: "rgba(255,255,255,0.06)", color: "#eaf3f5" } }, "Close")),
+            React.createElement("div", { style: { ...card, marginBottom: 12 } },
+                React.createElement("div", { style: { display: "flex", justifyContent: "space-between", fontSize: 13 } },
+                    React.createElement("b", null, tier.name),
+                    React.createElement("span", { style: { opacity: 0.8 } },
+                        "Reputation ",
+                        Math.round(C.rep))),
+                React.createElement("div", { style: { height: 5, borderRadius: 3, background: "rgba(255,255,255,0.12)", marginTop: 5, overflow: "hidden" } },
+                    React.createElement("div", { style: { width: pct + "%", height: "100%", background: "#ffd36b" } })),
+                React.createElement("div", { style: { fontSize: 11, opacity: 0.7, marginTop: 4 } },
+                    nextT ? "Next rank, " + nextT.name + " at " + nextT.rep + ": parties of " + nextT.party + (nextT.trips.length > tier.trips.length ? ", " + CHARTER_TRIPS[nextT.trips[nextT.trips.length - 1]].name + " trips" : "") + ", pay x" + nextT.pay.toFixed(2) : "Top rank. Pay x" + tier.pay.toFixed(2),
+                    " \u00B7 your boat carries ",
+                    seats)),
+            level < CHARTER_MIN_LEVEL && React.createElement("div", { style: { ...card, color: "#ffb84d" } },
+                "Dana says: \"Come back at level ",
+                CHARTER_MIN_LEVEL,
+                ", Captain. Get a few trips under your belt first.\""),
+            act && (React.createElement("div", { style: { ...card, marginBottom: 12, background: "rgba(255,211,107,0.1)", border: "1px solid rgba(255,211,107,0.5)" } },
+                React.createElement("div", { style: { fontWeight: 700, color: "#ffd36b" } },
+                    "\uD83D\uDC65 ",
+                    act.offer.name,
+                    " (",
+                    act.offer.size,
+                    ") are aboard"),
+                React.createElement("div", { style: { fontSize: 13, marginTop: 4 } },
+                    charterWantText(act.offer.want),
+                    ": ",
+                    React.createElement("b", null,
+                        live ? live.n : charterProgress(act).n,
+                        " / ",
+                        act.offer.want.n)),
+                React.createElement("div", { style: { fontSize: 12, opacity: 0.85, marginTop: 2 } },
+                    (live ? live.over : act.over) ? "⏰ Time is up. Take them back to the dock." : "⏱ " + charterClock(live ? live.left : act.left) + " left (the clock runs while you are away from the dock)",
+                    " \u00B7 Mood ",
+                    charterMoodFace(live ? live.mood : act.mood)),
+                React.createElement("div", { style: { marginTop: 8 } },
+                    React.createElement("button", { disabled: !docked, onClick: () => onEnd(true), style: btn(docked, "#7fe6a8") }, (live ? live.over : act.over) ? "Drop them off" : "Drop them off early"),
+                    !docked && React.createElement("span", { style: { fontSize: 12, opacity: 0.7, marginLeft: 8 } }, "Tie up at the dock first.")))),
+            !act && board.length > 0 && React.createElement("div", { style: { fontSize: 13, fontWeight: 700, marginBottom: 6, opacity: 0.9 } }, "Today's bookings"),
+            !act && React.createElement("div", { style: { display: "grid", gap: 10 } }, board.map((o) => {
+                const trip = CHARTER_TRIPS[o.type], arch = CHARTER_PARTIES.find((x) => x.id === o.arch), done = !!C.done[o.id], tooBig = o.size > seats, can = docked && !done && !tooBig;
+                return (React.createElement("div", { key: o.id, "data-charter-offer": o.id, style: { ...card, opacity: done ? 0.5 : 1 } },
+                    React.createElement("div", { style: { display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" } },
+                        React.createElement("b", null, o.name),
+                        React.createElement("span", { style: { fontSize: 12, opacity: 0.75 } },
+                            "\uD83D\uDC65 ",
+                            o.size,
+                            " \u00B7 ",
+                            trip.icon,
+                            " ",
+                            trip.name,
+                            " \u00B7 \u23F1 ",
+                            Math.round(o.dur / 60),
+                            " min")),
+                    React.createElement("div", { style: { fontSize: 12, fontStyle: "italic", opacity: 0.8, marginTop: 3 } },
+                        "\"",
+                        arch.line,
+                        "\""),
+                    React.createElement("div", { style: { fontSize: 13, marginTop: 5 } },
+                        "\uD83C\uDFAF ",
+                        charterWantText(o.want)),
+                    React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 7, flexWrap: "wrap" } },
+                        React.createElement("span", { style: { fontSize: 13, color: "#8fd97a" } },
+                            "\uD83D\uDCB0 $",
+                            o.fee,
+                            " + tip up to $",
+                            Math.round(o.fee * 0.22 * arch.tip)),
+                        React.createElement("span", null,
+                            done ? React.createElement("span", { style: { fontSize: 12, opacity: 0.8 } }, "Done today") : tooBig ? React.createElement("span", { style: { fontSize: 12, color: "#ffb84d" } },
+                                "Needs a boat for ",
+                                o.size) : !docked ? React.createElement("span", { style: { fontSize: 12, opacity: 0.7 } }, "Tie up at the dock to book") : null,
+                            !done && React.createElement("button", { "data-charter-accept": o.id, disabled: !can, onClick: () => onAccept(o.id), style: { ...btn(can, "#ffd36b"), marginLeft: 8 } }, "Book it")))));
+            })),
+            React.createElement("div", { style: { fontSize: 11, opacity: 0.55, marginTop: 12, lineHeight: 1.5 } },
+                "Trips: ",
+                C.trips,
+                " \u00B7 average ",
+                avg,
+                " stars \u00B7 earned $",
+                Math.round(C.earned),
+                " (tips $",
+                Math.round(C.tips),
+                "). Keep what you catch: the clients pay for the day and you still sell the fish. Reach the wish for the top stars, keep them from getting bored, and be back at the dock when time is up."))));
+}
+function CharterReport({ res, onClose }) {
+    const T = CHARTER_TIERS.find((t) => t.id === res.tierAfter), up = res.tierAfter !== res.tierBefore && CHARTER_TIERS.findIndex((t) => t.id === res.tierAfter) > CHARTER_TIERS.findIndex((t) => t.id === res.tierBefore);
+    return (React.createElement("div", { "data-charter-report": true, style: { position: "absolute", inset: 0, background: "rgba(5,12,16,0.94)", zIndex: 460, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 } },
+        React.createElement("div", { style: { width: "min(420px, 100%)", padding: 16, borderRadius: 12, background: "#0c1a21", border: "1px solid rgba(255,211,107,0.5)", textAlign: "center" } },
+            React.createElement("div", { style: { fontSize: 12, letterSpacing: 2, opacity: 0.6 } }, "CHARTER COMPLETE"),
+            React.createElement("div", { style: { fontSize: 18, fontWeight: 700, marginTop: 4 } }, res.name),
+            React.createElement("div", { style: { fontSize: 30, margin: "6px 0", letterSpacing: 4, color: "#ffd36b" } },
+                "★".repeat(res.stars),
+                React.createElement("span", { style: { opacity: 0.25 } }, "★".repeat(5 - res.stars))),
+            React.createElement("div", { style: { fontSize: 13, fontStyle: "italic", opacity: 0.9 } },
+                "\"",
+                res.quote,
+                "\""),
+            React.createElement("div", { style: { fontSize: 13, marginTop: 10, textAlign: "left", lineHeight: 1.6 } },
+                React.createElement("div", null,
+                    res.goal ? "✅" : "⬜",
+                    " ",
+                    res.want,
+                    ": ",
+                    res.n,
+                    " / ",
+                    res.target),
+                React.createElement("div", null,
+                    "\uD83D\uDC1F ",
+                    res.fish,
+                    " fish landed \u00B7 mood ",
+                    charterMoodFace(res.mood),
+                    res.late ? " · ran late" : "",
+                    res.cutShort ? " · cut short" : ""),
+                React.createElement("div", { style: { color: "#8fd97a" } },
+                    "\uD83D\uDCB0 Fee $",
+                    res.fee,
+                    res.tip ? " + tip $" + res.tip : ""),
+                React.createElement("div", { style: { color: "#f0c674" } },
+                    "\u2B50 +",
+                    res.xpGot !== undefined ? res.xpGot : res.xp,
+                    " XP",
+                    res.levelText ? " · " + res.levelText : ""),
+                React.createElement("div", { style: { color: res.dRep >= 0 ? "#7fe6a8" : "#ffb84d" } },
+                    "\uD83D\uDCC8 Reputation ",
+                    res.dRep >= 0 ? "+" : "",
+                    res.dRep,
+                    " (",
+                    Math.round(res.rep),
+                    ")"),
+                up && React.createElement("div", { style: { color: "#ffd36b", fontWeight: 700 } },
+                    "\uD83C\uDF96\uFE0F New rank: ",
+                    T.name,
+                    "! Bigger parties and better pay.")),
+            React.createElement("button", { onClick: onClose, style: { marginTop: 14, fontSize: 14, fontWeight: 700, padding: "9px 22px", borderRadius: 8, cursor: "pointer", border: "1px solid rgba(255,211,107,0.7)", background: "rgba(255,211,107,0.15)", color: "#ffd36b" } }, "Nice"))));
+}
 function BoostPanel({ qs, onWatch, onClose }) {
     const act = qs.boost ? boostById(qs.boost.type) : null;
     const card = { padding: "10px 12px", borderRadius: 8, background: "rgba(111,214,232,0.07)", border: "1px solid rgba(111,214,232,0.3)" };
