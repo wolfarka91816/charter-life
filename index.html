@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.49", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.50", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "1 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -3038,7 +3038,7 @@ function buildRodPath(tensionPct, stiffness = 1, buttWidth = 4.4) {
 // that only exist once the renderer is running.
 const SPECIES_INFO = [
     { name: "Mangrove Snapper", color: "#6f93b0", description: "One of the most common inshore snappers, recognized by a dark stripe through the eye and a color that deepens from gray to copper with age.", habitat: "Mangrove shorelines, docks, and offshore wrecks — ambushes from structure rather than chasing in open water.", howToCatch: "Live shrimp or small pinfish fished tight to structure. Wary and quick to spit a bait, so a fast hookset helps." },
-    { name: "Red Grouper", color: "#a8672f", description: "A stocky, brown-to-orange bottom dweller with a surprising scarlet-orange mouth lining — a dead giveaway once boated.", habitat: "Rocky or muddy bottom and reef ledges, usually in fairly deep water offshore.", howToCatch: "Live pinfish or squid dropped to the bottom near structure. The first run toward cover is the moment that matters most." },
+    { name: "Strawberry Grouper", color: "#a8672f", description: "Called the strawberry grouper along the Big Bend (the red grouper to everyone else): a stocky, brown-to-orange bottom dweller with a surprising scarlet-orange mouth lining — a dead giveaway once boated.", habitat: "Rocky or muddy bottom and reef ledges, usually in fairly deep water offshore.", howToCatch: "Live pinfish or squid dropped to the bottom near structure. The first run toward cover is the moment that matters most." },
     { name: "Amberjack", color: "#4a5762", description: "A torpedo-shaped brownish-blue jack with a faint amber stripe running from eye to tail.", habitat: "Deep reefs, wrecks, and rock piles well offshore — rarely seen inshore.", howToCatch: "Heavy jigs worked vertically, or live bait near structure. Known for grinding, stubborn fights rather than blistering runs." },
     { name: "Redfish", color: "#b5713a", description: "Copper-bronze with a white belly and one or more black spots at the base of the tail — thought to confuse predators into striking the wrong end.", habitat: "Grass flats, oyster bars, and mud banks in shallow inshore water; larger schooling 'bull reds' roam nearshore in fall.", howToCatch: "Live shrimp, mullet, or crab worked slowly over flats and structure. Sight-casting to tailing fish in skinny water is a classic technique." },
     { name: "Snook", color: "#c9b46a", description: "Golden-olive with a bold black lateral line running gill to tail — a sensory organ as much as a marking, used to detect movement in murky water.", habitat: "Mangrove roots, dock pilings, and passes — almost always tight to cover, in both brackish and full-salt water.", howToCatch: "Precise casts against structure with live bait or lures; a fast, hard hookset is needed to keep it from diving straight back into cover." },
@@ -4616,7 +4616,7 @@ function questSpeciesPool(qs, speciesInfo) {
     });
     return out;
 }
-const REGION_FISH = { shoals: ["Flounder", "Whiting", "Pompano", "Sheepshead"], jetty: ["Sheepshead", "Rock Bass", "Black Sea Bass", "Tautog"], banks: ["Mahi-Mahi", "King Mackerel", "Amberjack", "Cobia", "Gag Grouper", "Red Grouper", "Mutton Snapper", "Mangrove Snapper", "Yellowtail Snapper"] }; // what lives in each region's grounds (checked against SPECIES in the tests)
+const REGION_FISH = { shoals: ["Flounder", "Whiting", "Pompano", "Sheepshead"], jetty: ["Sheepshead", "Rock Bass", "Black Sea Bass", "Tautog"], banks: ["Mahi-Mahi", "King Mackerel", "Amberjack", "Cobia", "Gag Grouper", "Strawberry Grouper", "Mutton Snapper", "Mangrove Snapper", "Yellowtail Snapper"] }; // what lives in each region's grounds (checked against SPECIES in the tests)
 function compassFrom(dx, dz) {
     const a = (Math.atan2(dx, dz) * 180 / Math.PI + 360) % 360;
     return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(a / 45) % 8];
@@ -5627,9 +5627,9 @@ const QUEST_LINES = [
                 intro: [["odell", "Ruth used to anchor under the light on dark nights, before the new lamp. Mutton snapper on the turn of the tide.", "neutral"], ["odell", "Find the light, drop anchor, and fish the way she did.", "neutral"]],
                 goal: [{ type: "mark", id: "lm_lr1" }, { type: "catchIn", region: "lighthouse", species: "Mutton Snapper", n: 3 }],
                 outro: [["odell", "You have her patience. I did not think I would see it again.", "sad"]] },
-            { id: "lighthouse.3", title: "The Keeper's Box", obj: "Land 2 Red Grouper and haul 2 traps at Lighthouse Reef",
+            { id: "lighthouse.3", title: "The Keeper's Box", obj: "Land 2 Strawberry Grouper and haul 2 traps at Lighthouse Reef",
                 intro: [["odell", "There is a box in the lamp room with her name on it. I have never opened it. It is not mine.", "sad"], ["odell", "Grouper from the hole, and a couple of pots hauled off the reef. That is the rent I charge to hand over a dead woman's box.", "neutral"]],
-                goal: [{ type: "catchIn", region: "lighthouse", species: "Red Grouper", n: 2 }, { type: "haul", n: 2 }],
+                goal: [{ type: "catchIn", region: "lighthouse", species: "Strawberry Grouper", n: 2 }, { type: "haul", n: 2 }],
                 outro: [["odell", "Fair enough. The box is yours when the time comes. I will call you on the radio when it is. Take my old coat. The lamp room is cold.", "proud"]] },
         ] },
     { id: "fort", region: "fort", port: "fortPort", who: "vance", title: "Dr. Vance's Survey", prize: "bot.trousers",
@@ -5929,7 +5929,7 @@ function questLoad(speciesInfo) {
     try {
         const raw = typeof localStorage !== "undefined" ? localStorage.getItem(QUEST_SAVE_KEY) : null;
         if (raw) {
-            const p = JSON.parse(raw);
+            const p = JSON.parse(raw.split("Red Grouper").join("Strawberry Grouper")); // a save from before the rename: same fish, its local name
             if (p && p.v === 1 && Number.isFinite(p.xp) && Number.isFinite(p.money) && Array.isArray(p.missions) && p.stats && p.stats.caught) {
                 qs = { ...questFresh(), ...p, stats: { ...questFresh().stats, ...p.stats }, gear: gearSanitize(p.gear), perks: progSanitizePerks(p.perks), travel: travelSanitize(p.travel), homes: homesSanitize(p.homes), wardrobe: wardrobeSanitize(p.wardrobe), traps: trapsSanitize(p.traps), look: lookSanitize(p.look, wardrobeSanitize(p.wardrobe)), story: storySanitize(p.story), lines: qlSanitize(p.lines), track: typeof p.track === "string" ? p.track : "", boost: boostSanitize(p.boost), boats: boatsSanitize(p.boats) };
                 if (!p.skiffRule && (p.xp > 0 || p.stats.totalCaught > 0 || (p.story && p.story.i > 0)))
@@ -6072,7 +6072,7 @@ const GEAR_ITEMS = [
     { id: "line4", slot: "line", tier: 4, name: "80 lb Wind-On Leader", price: 7700, req: { level: 15, species: { name: "Jack Crevalle", count: 10 } }, color: 0xe08a3c, stats: { strength: 1.65 }, blurb: "Heavy leader for the hardest-fighting fish in the water. Jacks will test it, and it lets you take on tarpon." },
     { id: "lure1", slot: "lure", tier: 1, name: "Plain Jig Head", price: 0, req: {}, color: 0xc9c9c9, stats: {}, blurb: "A bare lead head. It works, slowly." },
     { id: "lure2", slot: "lure", tier: 2, name: "Bucktail Jig", price: 60, req: { level: 2 }, color: 0xf2e6c8, stats: { bite: 1.2 }, blurb: "Fish take it everywhere. A good all-round lure." },
-    { id: "lure3", slot: "lure", tier: 3, tag: "REEF LURE", name: "Reef Diver", price: 900, req: { level: 6, species: { name: "Red Grouper", count: 8 } }, color: 0xc4573a, stats: { bite: 1.1 }, affinity: { reef: 1.7 }, blurb: "Dives straight to the structure. Reef fish can't leave it alone." },
+    { id: "lure3", slot: "lure", tier: 3, tag: "REEF LURE", name: "Reef Diver", price: 900, req: { level: 6, species: { name: "Strawberry Grouper", count: 8 } }, color: 0xc4573a, stats: { bite: 1.1 }, affinity: { reef: 1.7 }, blurb: "Dives straight to the structure. Reef fish can't leave it alone." },
     { id: "lure4", slot: "lure", tier: 3, tag: "FLATS LURE", name: "Topwater Plug", price: 900, req: { level: 6, species: { name: "Redfish", count: 8 } }, color: 0xe3c04a, stats: { bite: 1.1 }, affinity: { inshore: 1.7 }, blurb: "Splashes across the surface. Redfish and snook come up hard for it." },
     { id: "lure5", slot: "lure", tier: 3, tag: "WRECK LURE", name: "Wreck Jig", price: 1450, req: { level: 8, species: { name: "Amberjack", count: 5 } }, color: 0x4a5d9a, stats: { bite: 1.1 }, affinity: { wreck: 1.7 }, blurb: "Heavy and fast-sinking, made for fish holding deep on wrecks." },
     { id: "lure6", slot: "lure", tier: 3, tag: "OPEN-WATER LURE", name: "Trolling Skirt", price: 1450, req: { level: 8, species: { name: "Mahi-Mahi", count: 6 } }, color: 0x3fae7a, stats: { bite: 1.1 }, affinity: { openWater: 1.7 }, blurb: "A flashing skirt that looks like a school of baitfish. Pelagics charge it." },
@@ -8380,7 +8380,7 @@ function progCatchXp(info, weight, flags, level) {
 const PROG_SIGHT_XP = { common: 15, uncommon: 30, rare: 60, veryRare: 120 }; // first sighting of a wildlife encounter
 const PROG_SPOT_XP = 60; // first visit to a remote fishing ground
 // ---- selling ----
-const PROG_SELL_PRICE = { "Mangrove Snapper": 2.1, "Yellowtail Snapper": 2.2, "Red Grouper": 2.5, "Gag Grouper": 2.7, "Mutton Snapper": 2.4, Amberjack: 1.7, Cobia: 2.0, "King Mackerel": 1.5, "Mahi-Mahi": 2.1, Redfish: 1.8, Snook: 2.5, Tarpon: 0.8, "Jack Crevalle": 0.6, Flounder: 3.2, Whiting: 1.4, Pompano: 4.0, Sheepshead: 2.0, "Rock Bass": 1.2, "Black Sea Bass": 2.8, Tautog: 2.6 }; // $ per lb
+const PROG_SELL_PRICE = { "Mangrove Snapper": 2.1, "Yellowtail Snapper": 2.2, "Strawberry Grouper": 2.5, "Gag Grouper": 2.7, "Mutton Snapper": 2.4, Amberjack: 1.7, Cobia: 2.0, "King Mackerel": 1.5, "Mahi-Mahi": 2.1, Redfish: 1.8, Snook: 2.5, Tarpon: 0.8, "Jack Crevalle": 0.6, Flounder: 3.2, Whiting: 1.4, Pompano: 4.0, Sheepshead: 2.0, "Rock Bass": 1.2, "Black Sea Bass": 2.8, Tautog: 2.6 }; // $ per lb
 // ======================= THE GAME WARDEN (v35): fishing rules =======================
 // The shark rules follow Florida's state-water rules (one shark per person per day, 54 in fork length minimum on bull, nurse, spinner and blue;
 // lemon, tiger, hammerhead and mako may not be kept). Inches are turned into rough pounds for the game. The slot and release rules for the other
@@ -8391,7 +8391,7 @@ const FISH_REGS = {
     "Bonnethead": { grp: "shark", note: "no minimum size" }, "Atlantic Sharpnose": { grp: "shark", note: "no minimum size" }, "Blacktip Shark": { grp: "shark", note: "no minimum size" },
     "Spinner Shark": { grp: "shark", minLb: 38, unit: "54 in" }, "Nurse Shark": { grp: "shark", minLb: 38, unit: "54 in" }, "Bull Shark": { grp: "shark", minLb: 48, unit: "54 in" }, "Blue Shark": { grp: "shark", minLb: 38, unit: "54 in" },
     "Lemon Shark": { rel: "Protected: it may not be kept" }, "Tiger Shark": { rel: "Protected: it may not be kept" }, "Great Hammerhead": { rel: "Protected: it may not be kept" }, "Shortfin Mako": { rel: "Protected: it may not be kept" },
-    "Tarpon": { rel: "Catch and release only (no tag)" }, "Bonefish": { rel: "Catch and release only" }, "Sailfish": { rel: "A billfish: release it" }, "Blue Marlin": { rel: "A billfish: release it" },
+    "Tarpon": { rel: "Catch and release only (no tag)" }, "Goliath Grouper": { rel: "Protected: harvest is prohibited, release it unharmed" }, "Bonefish": { rel: "Catch and release only" }, "Sailfish": { rel: "A billfish: release it" }, "Blue Marlin": { rel: "A billfish: release it" },
     "Snook": { minLb: 6, maxLb: 11, slot: "28 to 33 in" }, "Redfish": { minLb: 2, maxLb: 7.5, slot: "18 to 27 in" },
     // from the traps (v36)
     "Spiny Lobster": { grp: "lobster", minLb: 1.0, unit: "3 in carapace" }, "Spiny Lobster (berried)": { rel: "Egg-bearing: it must be released" },
@@ -9403,7 +9403,7 @@ const FISH_LOOKS = {
             { kind: "pelvic", t: 0.27, len: 0.1, out: 0.05, drop: 0.09, color: 0xc2553a }, { kind: "tail", style: "fork", lobe: 0.16, span: 0.15, notch: 0.62, color: 0x8b6a55, edge: 0x5a4a40 }],
         eye: { t: 0.09, c: 0.12, r: 0.026, iris: 0xe0a050 }, mouth: { end: 0.1 },
     },
-    "Red Grouper": {
+    "Strawberry Grouper": {
         len: 2.9, seed: 5,
         prof: [[0, 0, 0, 0, 0], [0.04, 0.075, 0.07, 0.05], [0.12, 0.19, 0.18, 0.12], [0.3, 0.255, 0.245, 0.15], [0.5, 0.26, 0.24, 0.155], [0.72, 0.195, 0.17, 0.11], [0.9, 0.105, 0.095, 0.055], [1, 0.085, 0.08, 0.045]],
         pal: { back: 0x7e4328, flank: 0xb2663d, belly: 0xe7b68c },
@@ -9605,7 +9605,7 @@ const FISH_LOOKS = {
 //   jumps: how often it leaps (0 = never)   shake: head-shake rate   lunge: chance of a last charge at the boat   wind: gets a second wind when tired
 const FIGHT_STYLES = {
     "Mangrove Snapper": { kind: "Diver", runLen: 0.8, runInt: 1.05, jumps: 0, shake: 0.5, lunge: 0.25, wind: false, blurb: "bolts for cover in short, sharp dives" },
-    "Red Grouper": { kind: "Diver", runLen: 0.7, runInt: 1.15, jumps: 0, shake: 0.3, lunge: 0.4, wind: false, blurb: "one hard dive for the rocks, then dead weight" },
+    "Strawberry Grouper": { kind: "Diver", runLen: 0.7, runInt: 1.15, jumps: 0, shake: 0.3, lunge: 0.4, wind: false, blurb: "one hard dive for the rocks, then dead weight" },
     "Amberjack": { kind: "Grinder", runLen: 0.8, runInt: 0.9, jumps: 0, shake: 0.9, lunge: 0.5, wind: false, blurb: "long, stubborn, circling grind" },
     "Redfish": { kind: "Runner", runLen: 1.0, runInt: 1.0, jumps: 0, shake: 1.0, lunge: 0.3, wind: false, blurb: "runs, then shakes its head" },
     "Snook": { kind: "Jumper", runLen: 0.8, runInt: 1.05, jumps: 0.8, shake: 0.7, lunge: 0.3, wind: false, blurb: "leaps and dives for the roots" },
@@ -9653,13 +9653,13 @@ const SEA_BANDS = [
 // What the existing grounds hold now. The four home grounds sit right beside the dock, so they only hold small fish.
 const GROUND_RULES = {
     "home-dock": { pool: "Pinfish:4,Pigfish:3,Atlantic Croaker:2,Mangrove Snapper:3,Sheepshead:2,Gafftopsail Catfish:1,Ladyfish:1", size: [0, 0.3] },
-    "home-reef": { pool: "Mangrove Snapper:3,Yellowtail Snapper:3,White Grunt:3,Gray Triggerfish:2,Lane Snapper:2,Pinfish:2,Hogfish:1,Red Grouper:1,Sheepshead:2", size: [0, 0.45] },
+    "home-reef": { pool: "Mangrove Snapper:3,Yellowtail Snapper:3,White Grunt:3,Gray Triggerfish:2,Lane Snapper:2,Pinfish:2,Hogfish:1,Strawberry Grouper:1,Sheepshead:2", size: [0, 0.45] },
     "home-wreck": { pool: "Atlantic Spadefish:3,Gray Triggerfish:3,Mangrove Snapper:3,Sheepshead:3,Lane Snapper:2,Black Sea Bass:1,Blue Runner:2", size: [0, 0.4] },
     "home-inshore": { pool: "Redfish:3,Snook:2,Spotted Seatrout:4,Ladyfish:2,Black Drum:1,Gafftopsail Catfish:2,Mangrove Snapper:2", size: [0, 0.2] },
     "home-open": { pool: "Spanish Mackerel:3,Bluefish:3,Blue Runner:3,Ladyfish:2,Little Tunny:1,Pompano:1", size: [0, 0.28] },
-    rockpile: { pool: "Red Grouper:3,Mutton Snapper:3,Gag Grouper:1,Hogfish:2,Lane Snapper:2,Yellowtail Snapper:2,Gray Triggerfish:2,Mangrove Snapper:1", size: [0.1, 0.75], lv: 1, lm: "rubble" },
+    rockpile: { pool: "Strawberry Grouper:3,Mutton Snapper:3,Gag Grouper:1,Hogfish:2,Lane Snapper:2,Yellowtail Snapper:2,Gray Triggerfish:2,Mangrove Snapper:1", size: [0.1, 0.75], lv: 1, lm: "rubble" },
     weedline: { pool: "Mahi-Mahi:3,Blue Runner:3,Tripletail:3,Spanish Mackerel:1,Bluefish:1,King Mackerel:1", size: [0.1, 0.75], lv: 2, lm: "weed" },
-    coralledge: { pool: "Yellowtail Snapper:3,Mutton Snapper:3,Hogfish:2,Red Grouper:2,White Grunt:2,Gag Grouper:1,Great Barracuda:1", size: [0.1, 0.75], lv: 2, lm: "rubble" },
+    coralledge: { pool: "Yellowtail Snapper:3,Mutton Snapper:3,Hogfish:2,Strawberry Grouper:2,White Grunt:2,Gag Grouper:1,Great Barracuda:1", size: [0.1, 0.75], lv: 2, lm: "rubble" },
     trawler: { pool: "Amberjack:2,Cobia:2,Gag Grouper:2,Atlantic Spadefish:3,Gray Triggerfish:2,Great Barracuda:1", size: [0.1, 0.8], lv: 4, lm: "mast" },
     blueedge: { pool: "Mahi-Mahi:3,King Mackerel:3,Little Tunny:2,Blue Runner:2,Bluefish:1", size: [0.1, 0.8], lv: 4, lm: "foam" },
     snapperbanks: { pool: "Red Snapper:3,Vermilion Snapper:3,Mutton Snapper:2,Gag Grouper:1,Scamp:1,Lane Snapper:2,Gray Triggerfish:1", size: [0.1, 0.75], lv: 5, lm: "whistle" },
@@ -9673,7 +9673,7 @@ const GROUND_RULES = {
 const REGION_POOLS = {
     shoals: { pool: "Flounder:3,Whiting:3,Pompano:3,Sheepshead:1,Permit:1,Bonefish:1,Atlantic Croaker:1,Spanish Mackerel:1,Bluefish:1", size: [0.15, 0.85] },
     jetty: { pool: "Sheepshead:3,Rock Bass:3,Black Sea Bass:3,Tautog:3,Gray Triggerfish:1,Black Drum:1", size: [0.15, 0.85] },
-    banks: { pool: "Mahi-Mahi:3,King Mackerel:2,Amberjack:3,Cobia:2,Gag Grouper:2,Red Grouper:2,Mutton Snapper:2,Mangrove Snapper:1,Yellowtail Snapper:1,Red Snapper:2,Scamp:1,Black Grouper:1,Almaco Jack:1,Yellowfin Tuna:1,Blackfin Tuna:1,Cubera Snapper:1,Great Barracuda:1", size: [0.2, 1.0] },
+    banks: { pool: "Mahi-Mahi:3,King Mackerel:2,Amberjack:3,Cobia:2,Gag Grouper:2,Strawberry Grouper:2,Mutton Snapper:2,Mangrove Snapper:1,Yellowtail Snapper:1,Red Snapper:2,Scamp:1,Black Grouper:1,Almaco Jack:1,Yellowfin Tuna:1,Blackfin Tuna:1,Cubera Snapper:1,Great Barracuda:1", size: [0.2, 1.0] },
 };
 // New grounds. type: the kind of ground (missions, labels, fish depth); lm: the landmark that marks it (see SEA_LANDMARKS).
 const SEA_GROUNDS = [
@@ -9689,21 +9689,22 @@ const SEA_GROUNDS = [
     { id: "oldpilings", name: "Old Bridge Pilings", type: "inshore", b: 132.5, d: 610, lv: 1, xp: 30, fish: 5, lm: "pilings", size: [0.05, 0.5], pool: "Sheepshead:4,Black Drum:3,Redfish:2,Mangrove Snapper:2,Gafftopsail Catfish:1" },
     { id: "crabpotline", name: "Crab Pot Line", type: "openWater", b: 362.5, d: 630, lv: 2, xp: 30, fish: 5, lm: "crabfloats", size: [0.05, 0.5], pool: "Tripletail:4,Blue Runner:3,Spanish Mackerel:2,Bluefish:2,Jack Crevalle:1" },
     { id: "sandbar", name: "Hatteras Sandbar", type: "inshore", b: 195, d: 730, lv: 2, xp: 30, fish: 5, lm: "stakes", size: [0.1, 0.6], pool: "Permit:3,Bonefish:3,Pompano:3,Spotted Seatrout:2,Redfish:2,Flounder:2" },
-    { id: "reefballs", name: "The Reef Ball Field", type: "reef", b: 270, d: 1000, lv: 3, xp: 40, fish: 6, lm: "rubble", size: [0.1, 0.5], pool: "Gag Grouper:2,Mutton Snapper:3,Red Grouper:2,Hogfish:2,Gray Triggerfish:3,White Grunt:3,Lane Snapper:2,Atlantic Spadefish:2" },
-    { id: "hardbottom", name: "Nearshore Hardbottom", type: "reef", b: 320, d: 1100, lv: 4, xp: 40, fish: 6, lm: "whistle", size: [0.1, 0.5], pool: "Red Grouper:3,Gag Grouper:2,Mutton Snapper:2,Lane Snapper:3,Vermilion Snapper:2,Hogfish:2" },
+    { id: "reefballs", name: "The Reef Ball Field", type: "reef", b: 270, d: 1000, lv: 3, xp: 40, fish: 6, lm: "rubble", size: [0.1, 0.5], pool: "Gag Grouper:2,Mutton Snapper:3,Strawberry Grouper:2,Hogfish:2,Gray Triggerfish:3,White Grunt:3,Lane Snapper:2,Atlantic Spadefish:2" },
+    { id: "hardbottom", name: "Nearshore Hardbottom", type: "reef", b: 320, d: 1100, lv: 4, xp: 40, fish: 6, lm: "whistle", size: [0.1, 0.5], pool: "Strawberry Grouper:3,Gag Grouper:2,Mutton Snapper:2,Lane Snapper:3,Vermilion Snapper:2,Hogfish:2" },
     { id: "tarponpass", name: "Tarpon Pass", type: "inshore", b: 30, d: 850, lv: 8, xp: 40, fish: 6, lm: "daybeacon", size: [0, 0.25], pool: "Tarpon:3,Snook:3,Jack Crevalle:3,Redfish:2,Ladyfish:2,Spotted Seatrout:1" },
     { id: "shellbank", name: "Shell Bank", type: "inshore", b: 145, d: 1300, lv: 3, xp: 40, fish: 5, lm: "stakes", size: [0.1, 0.65], pool: "Spotted Seatrout:2,Redfish:2,Black Drum:3,Sheepshead:3,Jack Crevalle:2,Permit:1" },
     // ---- offshore ----
-    { id: "twelvemile", name: "Twelve-Mile Ledge", type: "reef", b: 235, d: 1700, lv: 6, xp: 60, fish: 7, lm: "whistle", size: [0.15, 0.8], pool: "Vermilion Snapper:4,Red Snapper:3,Scamp:2,Red Grouper:3,Gag Grouper:2,Lane Snapper:2,Gray Triggerfish:2,Hogfish:1" },
+    { id: "goliathrock", name: "The Rock Hole", type: "wreck", b: 215, d: 1450, lv: 15, xp: 80, fish: 4, lm: "rubble", size: [0.0, 0.45], pool: "Goliath Grouper:4,Gag Grouper:3,Strawberry Grouper:2,Mangrove Snapper:2,Sheepshead:2,Cobia:1" },
+    { id: "twelvemile", name: "Twelve-Mile Ledge", type: "reef", b: 235, d: 1700, lv: 6, xp: 60, fish: 7, lm: "whistle", size: [0.15, 0.8], pool: "Vermilion Snapper:4,Red Snapper:3,Scamp:2,Strawberry Grouper:3,Gag Grouper:2,Lane Snapper:2,Gray Triggerfish:2,Hogfish:1" },
     { id: "tugboat", name: "Tugboat Wreck", type: "wreck", b: 200, d: 1600, lv: 6, xp: 60, fish: 6, lm: "mast", size: [0.15, 0.8], pool: "Amberjack:3,Gag Grouper:2,Red Snapper:2,Atlantic Spadefish:3,Gray Triggerfish:2,Sheepshead:2,Great Barracuda:2,Cobia:1" },
     { id: "bargepile", name: "Barge Pile", type: "wreck", b: 290, d: 1500, lv: 6, xp: 60, fish: 6, lm: "mast", size: [0.15, 0.8], pool: "Amberjack:2,Atlantic Spadefish:3,Gag Grouper:2,Red Snapper:2,Gray Triggerfish:3,Great Barracuda:2" },
-    { id: "coralshelf", name: "Coral Gardens Shelf", type: "reef", b: 120, d: 1720, lv: 8, xp: 60, fish: 7, lm: "rubble", size: [0.15, 0.85], pool: "Yellowtail Snapper:3,Mutton Snapper:3,Hogfish:2,Red Grouper:2,Black Grouper:1,Gray Triggerfish:2,Lane Snapper:2,Great Barracuda:2" },
+    { id: "coralshelf", name: "Coral Gardens Shelf", type: "reef", b: 120, d: 1720, lv: 8, xp: 60, fish: 7, lm: "rubble", size: [0.15, 0.85], pool: "Yellowtail Snapper:3,Mutton Snapper:3,Hogfish:2,Strawberry Grouper:2,Black Grouper:1,Gray Triggerfish:2,Lane Snapper:2,Great Barracuda:2" },
     { id: "pinnacle", name: "Pinnacle Reef", type: "reef", b: 80, d: 1500, lv: 7, xp: 60, fish: 7, lm: "whistle", size: [0.15, 0.85], pool: "Black Grouper:2,Scamp:2,Red Snapper:3,Mutton Snapper:2,Hogfish:2,Almaco Jack:1" },
     { id: "snapperhump", name: "Snapper Hump", type: "reef", b: 130, d: 2200, lv: 8, xp: 60, fish: 7, lm: "whistle", size: [0.2, 0.9], pool: "Red Snapper:4,Vermilion Snapper:3,Scamp:2,Gag Grouper:2,Mutton Snapper:2,Lane Snapper:2,Almaco Jack:1" },
     { id: "mariner", name: "Mariner Platform", type: "wreck", b: 330, d: 2100, lv: 8, xp: 60, fish: 8, lm: "platform", size: [0.15, 0.9], pool: "Cobia:3,Amberjack:3,Atlantic Spadefish:3,Red Snapper:3,Almaco Jack:2,Great Barracuda:2,Gray Triggerfish:2,Blue Runner:3,Blackfin Tuna:1,Mahi-Mahi:1" },
     { id: "sargasso1", name: "Sargasso Weed Line", type: "openWater", b: 15, d: 2300, lv: 7, xp: 60, fish: 7, lm: "weed", size: [0.15, 0.9], pool: "Mahi-Mahi:4,Tripletail:3,Blue Runner:3,Almaco Jack:1,King Mackerel:2,Little Tunny:2" },
     { id: "whistlerip", name: "Whistle Buoy Rip", type: "openWater", b: 165, d: 1900, lv: 6, xp: 60, fish: 7, lm: "whistle", size: [0.15, 0.85], pool: "King Mackerel:4,Little Tunny:3,Spanish Mackerel:3,Bluefish:2,Mahi-Mahi:2,Blackfin Tuna:2,Cobia:1" },
-    { id: "gatorrock", name: "Gator Rock Ledge", type: "reef", b: 255, d: 2500, lv: 10, xp: 60, fish: 7, lm: "stack", size: [0.2, 0.95], pool: "Black Grouper:2,Gag Grouper:3,Scamp:3,Red Grouper:2,Mutton Snapper:2,Almaco Jack:1" },
+    { id: "gatorrock", name: "Gator Rock Ledge", type: "reef", b: 255, d: 2500, lv: 10, xp: 60, fish: 7, lm: "stack", size: [0.2, 0.95], pool: "Black Grouper:2,Gag Grouper:3,Scamp:3,Strawberry Grouper:2,Mutton Snapper:2,Almaco Jack:1" },
     { id: "tenfathom", name: "Ten Fathom Ledge", type: "reef", b: 55, d: 2400, lv: 10, xp: 60, fish: 7, lm: "whistle", size: [0.2, 0.95], pool: "Scamp:3,Black Grouper:2,Red Snapper:3,Vermilion Snapper:3,Almaco Jack:2,Gray Triggerfish:2" },
     { id: "southerncut", name: "Southern Cut Rip", type: "openWater", b: 185, d: 2800, lv: 9, xp: 60, fish: 7, lm: "foam", size: [0.2, 0.5], pool: "Blackfin Tuna:3,Little Tunny:3,Mahi-Mahi:3,King Mackerel:2,Yellowfin Tuna:1" },
     { id: "trawlerfield", name: "Lost Trawler Field", type: "wreck", b: 215, d: 3000, lv: 11, xp: 60, fish: 7, lm: "mast", size: [0.2, 0.95], pool: "Amberjack:3,Cobia:2,Red Snapper:2,Almaco Jack:3,Black Grouper:2,Great Barracuda:2,Atlantic Spadefish:2" },
@@ -9999,7 +10000,7 @@ const SEA_SPECIES = (() => {
                 eye: { t: 0.1, c: 0.14, r: 0.026, iris: 0xd02a20 }, mouth: { end: 0.11 } } },
         { n: "Scamp", hex: 0x8a6f50, L: 2.2, w: [2, 12], zone: "deepSea", pull: [14, 22], bw: 0.9, dr: 1.0, ri: 1.4, d0: 0.4, cd: [2.2, 3.8], mk: [{ type: "blotches", color: 0x5a4228 }],
             fight: ["Diver", 0.7, 1.15, 0, 0.3, 0.4, false, "explodes for the ledge the moment it is hooked"], px: 4.2,
-            hab: "Rocky ledges and rubble in 100 to 300 ft; a tough, shy grouper found in the same places as gag and red grouper.",
+            hab: "Rocky ledges and rubble in 100 to 300 ft; a tough, shy grouper found in the same places as gag and strawberry (red) grouper.",
             how: "Live bait or a jig worked right on a ledge. It dives for the rock as soon as it feels the hook, so lift hard and early.",
             desc: "A slender brown-bronze grouper with a covering of golden-brown spots and a flared, scalloped tail with extended tips.",
             look: { len: 3.3, seed: 123, prof: FP.stout, pal: { back: 0x7a5f40, flank: 0xa88a64, belly: 0xd8c8a8 },
@@ -10024,6 +10025,15 @@ const SEA_SPECIES = (() => {
                 pat: [fn.bars([0.095], 0.03, -0.1, 0x1f2a2f, 0.9, -0.2), fn.band(0.08, 0.07, 0.14, 0.9, 0xb89a58, 0.22), fn.scl(0.05)],
                 fins: [fn.dor(0.3, 0.4, 0.07, "spiny", 0x3a464c), fn.dor(0.5, 0.74, 0.17, "falcate", 0x3a464c, 0x1c262c), fn.ana(0.58, 0.74, 0.12, "falcate", 0x56646a), fn.pec(0.22, 0.12, 0.05, 0.06, 0x56646a), fn.pel(0.3, 0.08, 0.04, 0.07, 0x6a787e), fn.tail("deep", 0.2, 0.22, 0.4, 0x3a464c, 0x1c262c)],
                 eye: { t: 0.09, c: 0.15, r: 0.02, iris: 0xc8b078 }, mouth: { end: 0.13, c: -0.1 } } },
+        { n: "Goliath Grouper", hex: 0x7d7646, L: 5.2, w: [60, 350], zone: "deepSea", pull: [36, 52], bw: 1.2, dr: 0.55, ri: 2.0, d0: 0.15, cd: [2.0, 3.6], mk: [{ type: "blotches", color: 0x4a4a2c }],
+            fight: ["Diver", 1.0, 1.4, 0, 0.3, 0.6, false, "an engine block with a mouth: it dives for the rocks and does not stop"], px: 1.0,
+            hab: "Wrecks, ledges, bridges, jetties and deep holes from shallow water out to a few hundred feet; it lies in the same hole for years.",
+            how: "A big live bait or a whole fish on very heavy tackle, fished right on the structure. It is protected in Florida: every one goes back, so the fight is the prize. Hook it and it will try to take you into the rocks.",
+            desc: "The biggest grouper of the Atlantic: a huge, mottled olive-brown fish with tiny eyes, a broad flat head, rounded fins and a great mouth that inhales its prey. Protected for decades; it is the old Florida jewfish.",
+            look: { len: 6.8, seed: 140, prof: FP.stout, pal: { back: 0x4f4c30, flank: 0x80794a, belly: 0xc4bb94 },
+                pat: [fn.dots(8, 0.07, 0.2, 0.85, 0.1, 0.9, 0x4a4a2c, 0.4), fn.dots(30, 0.012, 0.1, 0.9, -0.15, 0.9, 0x34341c, 0.5), fn.scl(0.02)],
+                fins: [fn.dor(0.22, 0.52, 0.09, "spiny", 0x625e3a, 0x2a2a18), fn.dor(0.53, 0.8, 0.12, "soft", 0x68643e, 0x2a2a18), fn.ana(0.64, 0.8, 0.1, "lobe", 0x625e3a, 0x2a2a18), fn.pec(0.2, 0.2, 0.1, 0.09, 0x6e6a42), fn.pel(0.28, 0.12, 0.06, 0.09, 0x625e3a), fn.tail("round", 0.18, 0.18, undefined, 0x5a5636, 0x22221a)],
+                eye: { t: 0.1, c: 0.2, r: 0.014, iris: 0x2a2a1a }, mouth: { end: 0.24, c: -0.1 } } },
         { n: "Cubera Snapper", hex: 0x7a7060, L: 3.7, w: [20, 80], zone: "deepSea", pull: [26, 38], bw: 1.2, dr: 0.7, ri: 1.8, d0: 0.2, cd: [2.4, 4.2], mk: [{ type: "stripe", color: 0x5a554a, thickness: 0.06, opacity: 0.4 }],
             fight: ["Diver", 0.9, 1.3, 0, 0.3, 0.5, false, "a bank vault of a fish: one huge dive"], px: 1.6,
             hab: "Deep wrecks, ledges, rigs and rocky drop-offs offshore, a solitary giant that lies close to heavy structure.",
@@ -10246,17 +10256,17 @@ const NEW_AREAS = {
             ["tf5", "Turtle Grass Edge", "inshore", 3500, 1450, "stakes", "Spotted Seatrout:3,Redfish:2,Bonefish:3,Snook:2,Mangrove Snapper:3"],
         ] },
     lighthouse: { size: [0.1, 0.75], fish: 7, spots: [
-            ["lr1", "The Light", "reef", 950, -3200, "lighthouse", "Mutton Snapper:3,Yellowtail Snapper:3,Hogfish:2,Red Grouper:2,White Grunt:3,Great Barracuda:1"],
+            ["lr1", "The Light", "reef", 950, -3200, "lighthouse", "Mutton Snapper:3,Yellowtail Snapper:3,Hogfish:2,Strawberry Grouper:2,White Grunt:3,Great Barracuda:1"],
             ["lr2", "Elkhorn Garden", "reef", 780, -3260, "rubble", "Yellowtail Snapper:4,Lane Snapper:3,Hogfish:3,White Grunt:3,Gray Triggerfish:3,Atlantic Spadefish:2"],
             ["lr3", "Barracuda Alley", "reef", 1070, -3020, "whistle", "Great Barracuda:3,Mutton Snapper:3,Cubera Snapper:1,Black Grouper:1,Almaco Jack:2,Yellowtail Snapper:2"],
-            ["lr4", "Grouper Hole", "reef", 820, -2930, "rubble", "Red Grouper:3,Black Grouper:2,Gag Grouper:2,Scamp:2,Mutton Snapper:2,Hogfish:2"],
+            ["lr4", "Grouper Hole", "reef", 820, -2930, "rubble", "Strawberry Grouper:3,Black Grouper:2,Gag Grouper:2,Scamp:2,Mutton Snapper:2,Hogfish:2"],
             ["lr5", "Drop-Off Wall", "reef", 1010, -3320, "whistle", "Vermilion Snapper:3,Red Snapper:3,Scamp:2,Almaco Jack:3,Amberjack:2,Cubera Snapper:1"],
         ] },
     fort: { size: [0.15, 0.8], fish: 7, spots: [
             ["fb1", "Fort Moat", "reef", -3470, -1100, "", "Sheepshead:3,Mangrove Snapper:3,Black Drum:2,Gray Triggerfish:2,Atlantic Spadefish:3,Hogfish:1"],
             ["fb2", "Galleon Field", "wreck", -3300, -1130, "hulk", "Amberjack:3,Cobia:2,Gag Grouper:2,Great Barracuda:2,Atlantic Spadefish:3,Almaco Jack:2"],
             ["fb3", "Steamer Wreck", "wreck", -3550, -930, "hulk", "Cobia:3,Amberjack:3,Red Snapper:2,Gag Grouper:2,Black Grouper:1,Gray Triggerfish:2"],
-            ["fb4", "Powder Reef", "reef", -3260, -880, "rubble", "Mutton Snapper:3,Hogfish:2,Red Grouper:3,Lane Snapper:3,Yellowtail Snapper:2,Gray Triggerfish:2"],
+            ["fb4", "Powder Reef", "reef", -3260, -880, "rubble", "Mutton Snapper:3,Hogfish:2,Strawberry Grouper:3,Lane Snapper:3,Yellowtail Snapper:2,Gray Triggerfish:2"],
             ["fb5", "Cannon Ledge", "wreck", -3420, -760, "mast", "Gag Grouper:3,Amberjack:2,Scamp:2,Red Snapper:3,Cobia:2,Almaco Jack:2"],
         ] },
     canyon: { size: [0.3, 1.0], fish: 8, spots: [
@@ -10337,7 +10347,36 @@ REGION_MARKS.forEach((m) => { SEA_LANDMARKS.push({ id: m.id, spot: null, name: m
 // Home waters (inside BATHY_HOME_R of the marina) are the old flat 14 ft sound. Beyond that the sea falls away with distance, reaching 100 ft out on
 // the shelf and several hundred feet in the deep blue water, and every ground then shapes the bottom under itself: flats and shoals rise to a few feet,
 // reefs and wrecks sit on the shelf, a named hole drops away. Ports and rock stacks keep a shallow shelf round them.
+// ---------- Tide (v0.50): the Big Bend has a small, steady tide. A pure function of the real clock (a 12 h 25 min cycle), so it is the same every time you look. ----
+const TIDE_PERIOD_H = 12.4206;
+function tideNow(ms) {
+    const ph = (2 * Math.PI * ((ms === undefined ? Date.now() : ms) / 3600000)) / TIDE_PERIOD_H, level = Math.sin(ph), rate = Math.cos(ph), flow = Math.abs(rate);
+    return { level, rate, flow, ft: level * 1.4, label: level > 0.93 ? "slack high" : level < -0.93 ? "slack low" : rate > 0 ? "rising" : "falling", biteMult: 0.85 + 0.35 * flow }; // fish feed hardest when the water is moving
+}
 const BATHY_HOME_R = 1000, BATHY_HOME_DEPTH = 14;
+// The Big Bend shelf: the Gulf here is very shallow and slopes away slowly. The scene bakes the distance to the nearest land into HOME_SHELF; the water is
+// about a foot deep at the waterline and takes BATHY_SHELF_R feet to reach the old 14 ft sound. A dredged basin and channel keep the marina's water deep.
+let HOME_SHELF = null;
+const BATHY_SHELF_R = 450;
+function bathyShelfDepth(x, z) {
+    const S = HOME_SHELF;
+    if (!S)
+        return 1e9;
+    const fx = (x - S.x0) / S.cell, fz = (z - S.z0) / S.cell;
+    if (fx < 0 || fz < 0 || fx >= S.nx - 1 || fz >= S.nz - 1)
+        return 1e9;
+    const ix = Math.floor(fx), iz = Math.floor(fz), ax = fx - ix, az = fz - iz, i = iz * S.nx + ix, nx = S.nx;
+    const D = S.d[i] * (1 - ax) * (1 - az) + S.d[i + 1] * ax * (1 - az) + S.d[i + nx] * (1 - ax) * az + S.d[i + nx + 1] * ax * az;
+    const u = Math.min(1, D / BATHY_SHELF_R), sm = u * u * (3 - 2 * u);
+    let depth = 1.2 + (BATHY_HOME_DEPTH - 1.2) * sm;
+    const B = S.basin;
+    if (B) { // distance to the channel line
+        const ex = B.x2 - B.x1, ez = B.z2 - B.z1, t = Math.max(0, Math.min(1, ((x - B.x1) * ex + (z - B.z1) * ez) / (ex * ex + ez * ez))), dd = Math.hypot(x - (B.x1 + ex * t), z - (B.z1 + ez * t));
+        const v = Math.max(0, Math.min(1, (dd - B.r0) / (B.r1 - B.r0))), w = 1 - v * v * (3 - 2 * v);
+        depth += (BATHY_HOME_DEPTH - depth) * w;
+    }
+    return depth;
+}
 function bathyBase(d) {
     if (d <= BATHY_HOME_R)
         return BATHY_HOME_DEPTH;
@@ -10373,15 +10412,18 @@ const BATHY_FEATS = [];
         const flat = sp.type === "inshore" || sp.type === "sand" || sp.type === "rocks";
         add(sp.x, sp.z, bathyTargetFor(sp), flat ? 150 : sp.type === "openWater" ? 60 : 45, flat ? 330 : sp.type === "openWater" ? 230 : 170);
     });
-    PORTS.forEach((pt) => add(pt.x, pt.z, 13, 60, 150)); // a shallow shelf round each harbor
+    PORTS.forEach((pt) => { if (Math.hypot(pt.x, pt.z) < BATHY_HOME_R)
+        return; add(pt.x, pt.z, 13, 60, 150); }); // a shallow shelf round each harbor
     SEA_MARKS.forEach((m) => { if (m.lm === "stack")
         add(m.x, m.z, 16, 45, 150); }); // rock stacks stand on a shoal
 })();
+[[26, -16, 14, 10, 36], [80, 55, 15, 12, 40], [-110, 70, 6, 14, 50], [-20, -80, 14, 22, 80]].forEach((a) => BATHY_FEATS.push({ x: a[0], z: a[1], depth: a[2], rIn: a[3], rOut: a[4], r2: a[4] * a[4] })); // the home grounds keep their old depths (reef, wreck, mangrove shore, open water)
 const BATHY_REACH = BATHY_FEATS.reduce((m, f) => Math.max(m, Math.hypot(f.x, f.z) + f.rOut), 0);
 let bathyCalm = 0; // 0..1 how much a ground is flattening the bottom at the last point asked (reads back from bathyDepth)
 function bathyDepth(x, z) {
     const d = Math.hypot(x, z);
-    let depth = bathyBase(d), calm = 0, sw = 0, st = 0; // sw: total weight of the grounds around this point, st: their depths times their weights
+    const shelfD = bathyShelfDepth(x, z);
+    let depth = Math.min(bathyBase(d), shelfD), calm = 0, sw = 0, st = 0; // sw: total weight of the grounds around this point, st: their depths times their weights
     for (let i = 0; i < BATHY_FEATS.length; i++) {
         const f = BATHY_FEATS[i], dx = x - f.x;
         if (dx > f.rOut || dx < -f.rOut)
@@ -10400,6 +10442,10 @@ function bathyDepth(x, z) {
     }
     if (sw > 0)
         depth = sw >= 1 ? st / sw : depth * (1 - sw) + st; // (two grounds close together share the bottom between them, each winning near its own centre)
+    if (shelfD < 8 && depth > shelfD) {
+        const k = Math.min(1, (8 - shelfD) / 4) * (1 - calm);
+        depth = depth * (1 - k) + shelfD * k;
+    } // the Big Bend shelf wins close to land: no ground can drop the bottom away at the beach
     bathyCalm = calm;
     return depth;
 }
@@ -10429,7 +10475,7 @@ const FISH_METHODS = [
 ];
 // weight per method; F / S after the cast weight = likes a fast / slow retrieve; after the troll weight = likes a fast / slow troll
 const METHOD_TABLE = {
-    "Mangrove Snapper": "B1 C.4 J.3", "Red Grouper": "B1 J.6", "Yellowtail Snapper": "B.8 C.5 J.4", "Mutton Snapper": "B1 C.3 J.5", "Gag Grouper": "B1 J.5 T.3",
+    "Mangrove Snapper": "B1 C.4 J.3", "Strawberry Grouper": "B1 J.6", "Yellowtail Snapper": "B.8 C.5 J.4", "Mutton Snapper": "B1 C.3 J.5", "Gag Grouper": "B1 J.5 T.3",
     "White Grunt": "B1", "Lane Snapper": "B1 J.3", "Gray Triggerfish": "B1", "Hogfish": "B1", "Great Barracuda": "B.2 C.9F T.9F J.4",
     "Blacktip Shark": "B.6 C.8F T.4", "Spinner Shark": "B.4 C.9F T.4", "Nurse Shark": "B1",
     "Amberjack": "B.3 C.6F T.4 J1.3", "Cobia": "B.6 C1S T.4 J.6", "Atlantic Spadefish": "B1",
@@ -10440,14 +10486,14 @@ const METHOD_TABLE = {
     "Little Tunny": "C1F T1.2F J.4", "Blue Shark": "B.3 C.6 T.6",
     "Flounder": "B1 C.5S", "Whiting": "B1", "Pompano": "B.8 C.8S",
     "Sheepshead": "B1", "Rock Bass": "B1 C.4", "Black Sea Bass": "B1 J.6", "Tautog": "B1",
-    "Vermilion Snapper": "B1 J.5", "Red Snapper": "B1 J.6", "Scamp": "B1 J.6", "Black Grouper": "B1 J.5", "Almaco Jack": "B.2 C.4 T.4 J1", "Cubera Snapper": "B1 J.5",
+    "Vermilion Snapper": "B1 J.5", "Red Snapper": "B1 J.6", "Scamp": "B1 J.6", "Black Grouper": "B1 J.5", "Goliath Grouper": "B1 J.4", "Almaco Jack": "B.2 C.4 T.4 J1", "Cubera Snapper": "B1 J.5",
     "Wahoo": "C.5F T1.4F J.3", "Yellowfin Tuna": "C.7 T1F J.5", "Blackfin Tuna": "C.8F T1F J.5", "Sailfish": "C.4 T1", "Blue Marlin": "T1",
     "Tiger Shark": "B1 T.4", "Great Hammerhead": "B1 T.3", "Shortfin Mako": "C.6F T.9F",
 };
 const METHOD_ZONE_DEFAULT = { reef: "B1 J.4", wreck: "B.5 J1 C.5", inshore: "B1 C.6", openWater: "T1 C.6", sand: "B1", rocks: "B1", deepSea: "B1 J.5" };
 const METHOD_KEYS = { B: "bottom", C: "cast", J: "jig", T: "troll", L: "live" };
 // live bait: how much each species wants a live bait (0 = never), and how big each bait is (fish of a size like a bait of a size)
-const LIVE_WEIGHT = { "Mangrove Snapper": 1, "Mutton Snapper": 1, "Yellowtail Snapper": 0.9, "Gag Grouper": 1.2, "Red Grouper": 1, "Red Snapper": 1, "Black Grouper": 1.2, "Scamp": 0.9, "Cubera Snapper": 1, "Amberjack": 1.2, "Cobia": 1.2, "Snook": 1.4, "Redfish": 1, "Tarpon": 1.3, "Jack Crevalle": 0.7, "Spotted Seatrout": 1.2, "Flounder": 1, "Permit": 0.7, "Great Barracuda": 1, "King Mackerel": 1.4, "Mahi-Mahi": 0.8, "Wahoo": 0.5, "Bluefish": 0.6, "Tripletail": 1, "Sailfish": 1.2, "Yellowfin Tuna": 0.6, "Blue Marlin": 0.5, "Blacktip Shark": 0.8, "Bull Shark": 1, "Lemon Shark": 0.8, "Tiger Shark": 1, "Great Hammerhead": 0.9, "Spinner Shark": 0.5, "Blue Shark": 0.6, "Shortfin Mako": 0.7, "Nurse Shark": 0.5, "Little Tunny": 0.6, "Spanish Mackerel": 0.6, "Almaco Jack": 0.6, "Hogfish": 0.5, "Bonefish": 0.4 };
+const LIVE_WEIGHT = { "Mangrove Snapper": 1, "Mutton Snapper": 1, "Yellowtail Snapper": 0.9, "Gag Grouper": 1.2, "Strawberry Grouper": 1, "Red Snapper": 1, "Black Grouper": 1.2, "Goliath Grouper": 1.5, "Scamp": 0.9, "Cubera Snapper": 1, "Amberjack": 1.2, "Cobia": 1.2, "Snook": 1.4, "Redfish": 1, "Tarpon": 1.3, "Jack Crevalle": 0.7, "Spotted Seatrout": 1.2, "Flounder": 1, "Permit": 0.7, "Great Barracuda": 1, "King Mackerel": 1.4, "Mahi-Mahi": 0.8, "Wahoo": 0.5, "Bluefish": 0.6, "Tripletail": 1, "Sailfish": 1.2, "Yellowfin Tuna": 0.6, "Blue Marlin": 0.5, "Blacktip Shark": 0.8, "Bull Shark": 1, "Lemon Shark": 0.8, "Tiger Shark": 1, "Great Hammerhead": 0.9, "Spinner Shark": 0.5, "Blue Shark": 0.6, "Shortfin Mako": 0.7, "Nurse Shark": 0.5, "Little Tunny": 0.6, "Spanish Mackerel": 0.6, "Almaco Jack": 0.6, "Hogfish": 0.5, "Bonefish": 0.4 };
 const BAIT_SIZE = { "Glass Minnow": 0.25, "Pilchard": 0.45, "Pinfish": 0.6, "Menhaden": 0.75, "Mullet": 0.95 };
 function baitFitFor(baitName, sp) { const bs = BAIT_SIZE[baitName] === undefined ? 0.6 : BAIT_SIZE[baitName], fsz = Math.max(0, Math.min(1, Math.log10(Math.max(2, sp.weightRange[1])) / 2.4)); return 0.75 + 0.5 * Math.max(0, 1 - Math.abs(bs - fsz) * 1.6); }
 const METHOD_PARSED = {};
@@ -12092,9 +12138,13 @@ function DeepWaterPrototype({ onExit, newLook }) {
             return d !== null && d > base ? d : base;
         }
         const ROADS = [
-            { name: "Main Street", w: 3.4, lamps: 17, pts: [[175, 3], [140, 2], [110, 1], [84, 0.5], [62, 0], [44, 0], [30, 0], [20, 0.5], [18.5, 6], [17.5, 11], [15.5, 15.5], [12, 18.9], [8.8, 20.2]] }, // runs down the east lowland and straight onto the stone causeway to the pier
+            { name: "Main Street", w: 3.4, lamps: 17, pts: [[210, 0], [175, 0], [140, 0], [110, 0], [84, 0], [62, 0], [44, 0], [30, 0], [20, 0.5], [18.5, 6], [17.5, 11], [15.5, 15.5], [12, 18.9], [8.8, 20.2]] }, // runs down the east lowland and straight onto the stone causeway to the pier
             { name: "3rd Street", w: 3.0, pts: [[20, 0.5], [13, 1.5], [8, 4], [4.5, 8.5], [2.4, 13.1], [1.2, 14.0], [-0.3, 14.7], [-1.9, 15.9], [-3.4, 17.4]] }, // the old way over the hill to the marina plaza, the houses and the store (one road: it used to be two strips of different widths meeting at a sharp corner)
-            { name: "2nd Street", w: 2.6, lamps: 22, pts: [[16, 1.0], [15.4, -6], [14, -14], [10, -22], [2, -30], [-8, -36], [-20, -40]] }, // north from Harbor Road across the new north shore
+            { name: "Beach Lane", w: 2.6, lamps: 22, pts: [[16, 1.0], [15.4, -6], [14, -14], [10, -22], [2, -30], [-8, -36], [-20, -40]] }, // north from Harbor Road across the new north shore
+            { name: "2nd Street", w: 3.0, lamps: 40, pts: [[90, 26], [90, -20], [90, -62], [90, -108]] }, // the town grid: streets run north and south off Main Street, avenues run east and west (blocks 60 by 44 ft)
+            { name: "1st Street", w: 3.0, lamps: 40, pts: [[150, 26], [150, -20], [150, -62], [150, -108]] },
+            { name: "6th Avenue", w: 3.0, lamps: 40, pts: [[86, -44], [150, -44], [208, -44]] },
+            { name: "5th Avenue", w: 3.0, lamps: 40, pts: [[86, -88], [150, -88], [208, -88]] },
         ];
         function roadDist(offsetX, offsetZ) {
             let best = 1e9;
@@ -12118,6 +12168,12 @@ function DeepWaterPrototype({ onExit, newLook }) {
             { x: 31, z: -15.5, rot: 0.2 }, { x: 40, z: -15, rot: -0.15 }, { x: 31, z: 14, rot: Math.PI - 0.2 }, { x: 40, z: 15, rot: Math.PI + 0.15 }, // two rows facing Harbor Road, and a back row
             { x: 21, z: -14 }, { x: 6.5, z: -17 }, { x: 18, z: -26 }, { x: -3.5, z: -26 }, { x: 8, z: -34 }, { x: -13, z: -32 }, { x: -20, z: -46 }, // along Beach Lane on the new north shore: they turn to face it
         ];
+        // The town grid (v0.50): stilt-house lots in straight rows facing Main Street and 6th Avenue, six to a row; Library Park takes the east block.
+        [[12.5, Math.PI], [-12.5, 0], [-31.5, Math.PI], [-56.5, 0], [-75.5, Math.PI], [-100.5, 0]].forEach(([lz, lr]) => [101, 120, 139, 161, 180, 199].forEach((lx) => {
+            if (lx > 150 && (lz === -12.5 || lz === -31.5))
+                return; // (the park)
+            HOUSE_SPOTS.push({ x: lx, z: lz, rot: lr });
+        }));
         const ROAD_PALMS = [[56, -5.2], [60, 5.5], [72, -5.5], [80, 5.2], [92, -5.4], [100, 5.6], [-3.5, 13.5], [8.5, 15.5]]; // palms planted along the road
         const FIXED_PROPS = [[22.6, 3.6, 0.6], [17.5, -2.8, 0.6], [-24, 17.5, 0.5], [-22, 24.9, 0.4], [-12.5, 24.9, 0.4], [-4.5, 24.9, 0.4], [-20, 24.4, 1.3], [-5.5, 22.2, 1.3]]; // signposts, flagpole, quay lamps, benches
         const ROAD_LAMPS = []; // street lamps (key-local): alternate sides along every lit road, set back from the shoulder
@@ -12136,7 +12192,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         {
             const rd = ROADS[0];
             roadSamples(rd, 15).forEach((p) => {
-                if (p.x > 168 || p.x < 34)
+                if (p.x > 205 || p.x < 34)
                     return;
                 const lx = p.x + (-p.tz) * (rd.w / 2 + 2.9), lz = p.z + p.tx * (rd.w / 2 + 2.9);
                 if (HOUSE_SPOTS.some((h) => Math.hypot(h.x - lx, h.z - lz) < 3.4))
@@ -12194,6 +12250,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 return false; // the dock and its fingers
             if (x > 7 - r && x < 36 + r && z > 22 - r && z < 39 + r)
                 return false; // Horseshoe Beach: the overlook deck and the Shrimp Boat
+            if (x > 152 - r && x < 206 + r && z > -42 - r && z < -2 + r)
+                return false; // Library Park
             for (let i = 0; i < FIXED_PROPS.length; i++)
                 if (Math.hypot(x - FIXED_PROPS[i][0], z - FIXED_PROPS[i][1]) < FIXED_PROPS[i][2] + r + 0.3)
                     return false;
@@ -13953,6 +14011,32 @@ function DeepWaterPrototype({ onExit, newLook }) {
             { name: "Harbor Neck", cx: 62, cz: -31, rx: 10, rz: 8, peak: 0.3, plateau: 2.0, seed: 1.1, trees: 0, harbor: true, cell: 2 }, // fills the little cove between the island, the town strip and the green
             { name: "Harbor Green", cx: 70, cz: -22, rx: 28, rz: 12, peak: 0.4, plateau: 1.9, seed: 3.7, trees: 0, harbor: true, cell: 2 },
         ];
+        { // Big Bend shelf: the distance to the nearest land, on a coarse grid (read by bathyShelfDepth). Baked here, after every terrain function exists and before anything sinks to the sea floor.
+            const cell = 24, x0 = -800, z0 = -700, nx = 76, nz = 52, dist = new Float32Array(nx * nz).fill(1e5);
+            for (let jz = 0; jz < nz; jz++)
+                for (let ix = 0; ix < nx; ix++)
+                    if (isTerrainAt(x0 + ix * cell, z0 + jz * cell))
+                        dist[jz * nx + ix] = 0;
+            const relax = (ix, jz, ox, oz, c) => { const a = dist[jz * nx + ix], b = dist[(jz + oz) * nx + ix + ox] + c; if (b < a)
+                dist[jz * nx + ix] = b; };
+            for (let jz = 1; jz < nz; jz++)
+                for (let ix = 1; ix < nx - 1; ix++) {
+                    relax(ix, jz, -1, 0, 1);
+                    relax(ix, jz, 0, -1, 1);
+                    relax(ix, jz, -1, -1, 1.414);
+                    relax(ix, jz, 1, -1, 1.414);
+                }
+            for (let jz = nz - 2; jz >= 0; jz--)
+                for (let ix = nx - 2; ix >= 1; ix--) {
+                    relax(ix, jz, 1, 0, 1);
+                    relax(ix, jz, 0, 1, 1);
+                    relax(ix, jz, 1, 1, 1.414);
+                    relax(ix, jz, -1, 1, 1.414);
+                }
+            for (let k = 0; k < dist.length; k++)
+                dist[k] *= cell;
+            HOME_SHELF = { x0, z0, cell, nx, nz, d: dist, basin: { x1: keyCenter.x, z1: keyCenter.z + 30, x2: keyCenter.x, z2: keyCenter.z + 100, r0: 20, r1: 38 } };
+        }
         const TOWN = townPlan();
         const WALK_CIRCLES = [], WALK_HOUSES = []; // what the player cannot walk through (world coordinates): round things, and the houses
         const townPalmTrunkGeo = new THREE.CylinderGeometry(0.12, 0.2, 1, 10), townFrondGeo = new THREE.ConeGeometry(0.25, 2.2, 4);
@@ -14582,6 +14666,67 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 buildRibbon(rd.pts, 0.16, 0.17, roadLineMat, 0.8, [3, 3]);
         });
         TOWN.paths.forEach((pa) => buildRibbon(pa.pts, 1.1, 0.10, pathMat, 0.6)); // the paths from each porch to the road
+        // ---------- Library Park and the street signs (v0.50) ----------
+        {
+            const KX = keyCenter.x, KZ = keyCenter.z, M = (c, e) => homeMat(c, e);
+            const place = (g, x, z, rot) => { const gh = townGroundH(x, z); if (gh === null)
+                return null; g.position.set(KX + x, gh, KZ + z); if (rot)
+                g.rotation.y = rot; scene.add(g); return gh; };
+            const addBox = (g, w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new BoatRBox(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
+            const wood = M(0x8a6a44), tin = M(0x8a3b2e), slab = M(0xb9b4a6), post = M(0xe9e2cf), green = M(0x2f6f4a);
+            // the pavilion: a hip-roofed shelter on a slab, with picnic tables under it
+            {
+                const g = new THREE.Group();
+                addBox(g, 8.2, 0.25, 8.2, slab, 0, 0.12, 0);
+                [[-3.4, -3.4], [3.4, -3.4], [-3.4, 3.4], [3.4, 3.4]].forEach(([px, pz]) => addBox(g, 0.34, 3.3, 0.34, post, px, 1.9, pz));
+                addBox(g, 8.4, 0.28, 8.4, wood, 0, 3.6, 0);
+                const roof = new THREE.Mesh(new THREE.ConeGeometry(6.4, 1.9, 4), tin);
+                roof.rotation.y = Math.PI / 4;
+                roof.position.y = 4.7;
+                g.add(roof);
+                [-1.7, 1.7].forEach((tz) => { addBox(g, 3.0, 0.14, 1.1, wood, 0, 1.0, tz); addBox(g, 3.0, 0.1, 0.42, wood, 0, 0.62, tz - 0.95); addBox(g, 3.0, 0.1, 0.42, wood, 0, 0.62, tz + 0.95); });
+                if (place(g, 180, -22) !== null)
+                    [[-3.4, -3.4], [3.4, -3.4], [-3.4, 3.4], [3.4, 3.4]].forEach(([px, pz]) => WALK_CIRCLES.push([KX + 180 + px, KZ - 22 + pz, 0.35]));
+            }
+            // picnic tables on the lawn, a flagpole, and a park sign facing Main Street
+            [[162, -10, 0.4], [196, -12, -0.3], [164, -33, 1.2], [196, -34, 0]].forEach(([x, z, r]) => { const g = new THREE.Group(); addBox(g, 2.4, 0.12, 0.9, wood, 0, 0.8, 0); addBox(g, 2.4, 0.1, 0.34, wood, 0, 0.5, -0.78); addBox(g, 2.4, 0.1, 0.34, wood, 0, 0.5, 0.78); [-0.9, 0.9].forEach((lx) => addBox(g, 0.12, 0.8, 1.9, wood, lx, 0.4, 0)); if (place(g, x, z, r) !== null)
+                WALK_CIRCLES.push([KX + x, KZ + z, 1.1]); });
+            {
+                const g = new THREE.Group();
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 9, 8), M(0xdcdcdc));
+                pole.position.y = 4.5;
+                g.add(pole);
+                const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.2), new THREE.MeshPhongMaterial({ color: 0xc23a3a, side: THREE.DoubleSide }));
+                flag.position.set(1.0, 8.2, 0);
+                g.add(flag);
+                const stripe = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.4), new THREE.MeshPhongMaterial({ color: 0xf4f1e8, side: THREE.DoubleSide }));
+                stripe.position.set(1.0, 8.2, 0.01);
+                g.add(stripe);
+                if (place(g, 158, -6) !== null)
+                    WALK_CIRCLES.push([KX + 158, KZ - 6, 0.3]);
+            }
+            {
+                const g = new THREE.Group();
+                [-1.3, 1.3].forEach((px) => addBox(g, 0.2, 1.8, 0.2, wood, px, 0.9, 0));
+                const tex = makeBoardTex(256, 96, (c, w, h) => { c.fillStyle = "#2f6f4a"; c.fillRect(0, 0, w, h); c.strokeStyle = "#f4f1e8"; c.lineWidth = 5; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = "#f4f1e8"; c.font = "bold 30px sans-serif"; c.textAlign = "center"; c.fillText("LIBRARY PARK", w / 2, 44); c.font = "20px sans-serif"; c.fillText("Horseshoe Beach", w / 2, 74); });
+                const sg = signPlane(3.0, 1.1, tex, 0x2f6f4a);
+                sg.position.y = 1.5;
+                g.add(sg);
+                place(g, 172, -4.6, 0);
+            }
+            // green street-name signs on a post at the corner of each junction
+            [[90, 0, "2ND ST", "MAIN ST"], [150, 0, "1ST ST", "MAIN ST"], [90, -44, "2ND ST", "6TH AVE"], [150, -44, "1ST ST", "6TH AVE"], [90, -88, "2ND ST", "5TH AVE"], [150, -88, "1ST ST", "5TH AVE"]].forEach(([jx, jz, a, b]) => {
+                const g = new THREE.Group(), pl = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.8, 8), M(0x8b8f93));
+                pl.position.y = 1.4;
+                g.add(pl);
+                const tex = makeBoardTex(256, 128, (c, w, h) => { c.fillStyle = "#1f6b3f"; c.fillRect(0, 0, w, h); c.strokeStyle = "#f4f1e8"; c.lineWidth = 4; c.strokeRect(4, 4, w - 8, h - 8); c.fillStyle = "#f4f1e8"; c.font = "bold 38px sans-serif"; c.textAlign = "center"; c.fillText(a, w / 2, 52); c.fillText(b, w / 2, 100); });
+                const sg = signPlane(1.5, 0.75, tex, 0x1f6b3f);
+                sg.position.y = 2.6;
+                g.add(sg);
+                if (place(g, jx + 3.3, jz - 3.3, 0.6) !== null)
+                    WALK_CIRCLES.push([KX + jx + 3.3, KZ + jz - 3.3, 0.2]);
+            });
+        }
         function roadSamples(rd, spacing) {
             const out = [];
             let target = 0, run = 0;
@@ -17532,13 +17677,13 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 description: "One of the most common inshore snappers, recognized by a dark stripe through the eye and a color that deepens from gray to copper with age.",
             },
             {
-                name: "Red Grouper", color: 0xa8672f, scale: 0.9, bodyScale: { x: 1.2, y: 1.0, z: 0.85 }, weightRange: [5, 15], zone: "reef",
+                name: "Strawberry Grouper", color: 0xa8672f, scale: 0.9, bodyScale: { x: 1.2, y: 1.0, z: 0.85 }, weightRange: [5, 15], zone: "reef",
                 biteWindow: 1.0, basePullMin: 17, basePullMax: 25, staminaDrainMult: 0.9,
                 runIntensityMult: 1.6, initialRunDelay: 0.25, runCooldownMin: 2.5, runCooldownMax: 4.5,
                 markings: [{ type: "blotches", color: 0x7a4a1f }],
                 habitat: "Rocky or muddy bottom and reef ledges, usually in fairly deep water offshore.",
                 howToCatch: "Live pinfish or squid dropped to the bottom near structure. The first run toward cover is the moment that matters most.",
-                description: "A stocky, brown-to-orange bottom dweller with a surprising scarlet-orange mouth lining — a dead giveaway once boated.",
+                description: "Called the strawberry grouper along the Big Bend (the red grouper to everyone else): a stocky, brown-to-orange bottom dweller with a surprising scarlet-orange mouth lining — a dead giveaway once boated.",
             },
             {
                 name: "Amberjack", color: 0x4a5762, scale: 1.25, bodyScale: { x: 0.85, y: 0.7, z: 1.15 }, weightRange: [15, 40], zone: "wreck",
@@ -18747,7 +18892,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ===== sea landmarks (end) =====
         if (BUILD.dev)
-            window.__charter = { stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS }; // testing handle (dev build only)
+            window.__charter = { stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS }; // testing handle (dev build only)
         // Pays out XP (with the streak and perk multipliers) and any level rewards.
         function awardXp(base) {
             const res = questAddXp(quest, base);
@@ -21451,7 +21596,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     // The equipped lure speeds up bites, and a specialist lure bites faster still in the kind of water it is made for.
                     const lureMult = gearNow.bite * (nearest && nearest.spot && gearNow.affinity[nearest.spot.type] ? gearNow.affinity[nearest.spot.type] : 1);
                     const methodRate = { bottom: 1, cast: 1.5, jig: 1.3, troll: 1.4, live: 1.15 }[mth] || 1;
-                    const biteChancePerSec = eff > 0 ? (0.05 + eff * 0.12) * lureMult * methodRate : 0;
+                    const biteChancePerSec = eff > 0 ? (0.05 + eff * 0.12) * lureMult * methodRate * tideNow().biteMult : 0;
                     if (Math.random() < biteChancePerSec * dt) {
                         if (nearest) {
                             nearest.hooked = true;
@@ -23890,7 +24035,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         (uiCastOk || (uiMeth.m === "troll" && uiMode !== "idle")) ? (React.createElement("div", { style: { position: "absolute", bottom: 90, left: "50%", transform: "translateX(-50%)", ...panelStyle, minWidth: TOUCH_UI && (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting" || uiMode === "charging") ? 0 : 300, ...(TOUCH_UI && (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting" || uiMode === "charging") ? { maxWidth: 300, padding: "8px 10px" } : {}), textAlign: "center" } },
             (uiMode === "idle" || uiMode === "charging") && (() => {
                 const sel = uiMethodSel, meth = FISH_METHODS.find((x) => x.id === sel) || FISH_METHODS[0];
-                const where = uiAshoreMode ? "Fishing off the dock." : uiDock === "docked" ? "Tied up at the dock." : uiAnchored ? "Anchored." : "Underway.";
+                const where = (uiAshoreMode ? "Fishing off the dock." : uiDock === "docked" ? "Tied up at the dock." : uiAnchored ? "Anchored." : "Underway.") + " Tide " + tideNow().label + (tideNow().flow > 0.6 ? " (fish are feeding)." : ".");
                 const trollBlocked = sel === "troll" && !uiMeth.tr;
                 const bigBtn = { fontSize: 14, padding: "9px 20px", borderRadius: 8, cursor: "pointer", border: "1px solid #ffb84d", background: "rgba(255,184,77,0.16)", color: "#ffb84d", fontWeight: 700, touchAction: "none", userSelect: "none", WebkitUserSelect: "none" };
                 return (React.createElement("div", null,
