@@ -49,8 +49,8 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.56", // shown on the title screen and badges (bump it when a batch of changes ships)
-    build: "2 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
+    version: "0.57", // shown on the title screen and badges (bump it when a batch of changes ships)
+    build: "3 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
 };
@@ -12740,6 +12740,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         const gazeboDeck = new THREE.Mesh(woodBox(4.2, 0.25, 4.2, "dock"), dockMat);
         gazeboDeck.position.set(dockX, dockDeckY, gazeboZ);
         scene.add(gazeboDeck);
+        const gazeboFrom = scene.children.length; // everything built from here on (posts, roof, rails, benches, lantern, flag) hides while it is between the camera and the player
         const gazeboGroundY = keyShoreHeightAt(dockX, gazeboZ);
         [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]].forEach(([px, pz]) => {
             const postHeight = Math.max(0.15, dockDeckY - 0.1 - gazeboGroundY);
@@ -12755,6 +12756,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
         roof.position.set(dockX, dockDeckY + 2.5, gazeboZ);
         roof.rotation.y = Math.PI / 4;
         scene.add(roof);
+        roof.userData.cbNear = false;
+        roof.userData.cbPad = 0.05;
+        camBlockers.push(roof); // the roof is hidden only while it is between the camera and the player (walking out under it), never just because the camera is near
         const gazeboWalkCircles = [];
         {
             // the gazebo finished: a beam frame under the roof, side rails with an open entry and a gap at the seaward end, benches, a lantern and a burgee
@@ -12787,6 +12791,16 @@ function DeepWaterPrototype({ onExit, newLook }) {
             const burgee = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.4), new THREE.MeshPhongMaterial({ color: 0x2f6f78, side: THREE.DoubleSide }));
             burgee.position.set(dockX + 0.37, dockDeckY + 4.25, gazeboZ);
             scene.add(burgee);
+            [finial, mast, burgee].forEach((m) => { m.userData.cbFollow = roof; m.userData.cbNear = false; camBlockers.push(m); });
+            for (let li = gazeboFrom; li < scene.children.length; li++) {
+                const gm = scene.children[li];
+                if (camBlockers.indexOf(gm) >= 0)
+                    continue;
+                gm.userData.cbNear = 1.8;
+                gm.userData.cbPad = 0.1;
+                gm.userData.cbScreen = true;
+                camBlockers.push(gm);
+            }
         }
         // ---------- Small town on the sandy key — houses and a bait shop.
         // Placement height comes from the key's actual dome surface function
@@ -19373,7 +19387,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ===== sea landmarks (end) =====
         if (BUILD.dev)
-            window.__charter = { stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
+            window.__charter = { get camBlockers() { return camBlockers; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
         // Pays out XP (with the streak and perk multipliers) and any level rewards.
         function awardXp(base) {
             const res = questAddXp(quest, base);
@@ -23731,19 +23745,35 @@ function DeepWaterPrototype({ onExit, newLook }) {
                             camera.updateProjectionMatrix();
                         }
                         if (camBlockers.length) {
-                            _cbRay.origin.set(orbitTargetX, orbitTargetY + 0.3, orbitTargetZ);
-                            _cbRay.direction.copy(camera.position).sub(_cbRay.origin);
-                            const cbLen = _cbRay.direction.length();
-                            _cbRay.direction.divideScalar(cbLen || 1);
+                            const cbRays = [0.1, 0.9, 1.7].map((dy) => { const r = new THREE.Ray(new THREE.Vector3(orbitTargetX, orbitTargetY + dy, orbitTargetZ)); r.direction.copy(camera.position).sub(r.origin); r.len = r.direction.length(); r.direction.divideScalar(r.len || 1); return r; }); // feet, chest and head: a beam can cross the line to the feet and miss the chest
+                            const cbLen = cbRays[1].len;
+                            camera.updateMatrixWorld(true);
+                            const cbPl = new THREE.Vector3(orbitTargetX, orbitTargetY + 0.9, orbitTargetZ), cbPlN = cbPl.clone().project(camera), cbPlD = cbPl.distanceTo(camera.position), cbV = new THREE.Vector3();
+                            const cbOnScreen = (box) => {
+                                if (box.distanceToPoint(camera.position) >= cbPlD - 0.3)
+                                    return false;
+                                let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+                                for (let ci = 0; ci < 8; ci++) {
+                                    cbV.set(ci & 1 ? box.max.x : box.min.x, ci & 2 ? box.max.y : box.min.y, ci & 4 ? box.max.z : box.min.z).applyMatrix4(camera.matrixWorldInverse);
+                                    if (cbV.z > -0.1)
+                                        return true;
+                                    cbV.applyMatrix4(camera.projectionMatrix);
+                                    x0 = Math.min(x0, cbV.x);
+                                    x1 = Math.max(x1, cbV.x);
+                                    y0 = Math.min(y0, cbV.y);
+                                    y1 = Math.max(y1, cbV.y);
+                                }
+                                return cbPlN.x > x0 - 0.12 && cbPlN.x < x1 + 0.12 && cbPlN.y > y0 - 0.42 && cbPlN.y < y1 + 0.3;
+                            };
                             for (let i = 0; i < camBlockers.length; i++) {
                                 const bl = camBlockers[i];
                                 if (!bl.userData.cbBox) {
                                     bl.updateMatrixWorld(true);
-                                    bl.userData.cbBox = new THREE.Box3().setFromObject(bl).expandByScalar(0.35);
+                                    bl.userData.cbBox = new THREE.Box3().setFromObject(bl).expandByScalar(bl.userData.cbPad !== undefined ? bl.userData.cbPad : 0.35);
                                     bl.userData.cbVis = bl.visible;
                                 }
-                                const hit = _cbRay.intersectBox(bl.userData.cbBox, _cbHit);
-                                const blocked = !!hit && _cbHit.distanceTo(_cbRay.origin) < cbLen + 0.5 || bl.userData.cbBox.distanceToPoint(camera.position) < 6; // (in the way of the line to the player, or right in the camera's face)
+                                const blocked = bl.userData.cbFollow ? !!bl.userData.cbFollow.userData.cbBlocked : ((bl.userData.cbScreen && cbOnScreen(bl.userData.cbBox)) || cbRays.some((r) => { const h = r.intersectBox(bl.userData.cbBox, _cbHit); return !!h && _cbHit.distanceTo(r.origin) < r.len + 0.5; }) || ((bl.userData.cbNear === undefined ? 6 : (bl.userData.cbNear || 0)) > 0 && bl.userData.cbBox.distanceToPoint(camera.position) < (bl.userData.cbNear === undefined ? 6 : bl.userData.cbNear)));
+                                bl.userData.cbBlocked = blocked; // (in the way of the line to the player, or right in the camera's face)
                                 bl.visible = bl.userData.cbVis && !blocked;
                             }
                         }
