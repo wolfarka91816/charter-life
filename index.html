@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.58", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.59", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "3 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -2968,6 +2968,82 @@ function settingsSave() { try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 }
 catch (e) { /* ignore */ } }
+// Key bindings (desktop). The game still reads the default letters everywhere; every key press is translated through this table first, so a rebound key
+// simply arrives as the action's default key. W/A/S/D have the arrow keys as a second set that always works; the number keys (slots) and Esc are fixed.
+const KEY_ACTIONS = [
+    { id: "reel", def: " ", label: "Reel / set hook / jig / throw net", group: "Fishing" },
+    { id: "cast", def: "f", label: "Cast (hold to charge)", group: "Fishing" },
+    { id: "twitch", def: "x", label: "Twitch the lure", group: "Fishing" },
+    { id: "spool", def: "shift", label: "Hold the spool (live bait)", group: "Fishing" },
+    { id: "rack", def: "t", label: "Tackle rack", group: "Fishing" },
+    { id: "fwd", def: "w", label: "Throttle up / walk forward", group: "Move" },
+    { id: "back", def: "s", label: "Throttle down / walk back", group: "Move" },
+    { id: "left", def: "a", label: "Steer / step left", group: "Move" },
+    { id: "right", def: "d", label: "Steer / step right", group: "Move" },
+    { id: "gear", def: "g", label: "Gear high / low", group: "Move" },
+    { id: "fast", def: "j", label: "Fast sail", group: "Move" },
+    { id: "interact", def: "e", label: "Talk / use / anchor", group: "Around" },
+    { id: "walk", def: "v", label: "Walk the deck", group: "Around" },
+    { id: "dock", def: "k", label: "Dock at the marina", group: "Around" },
+    { id: "ashore", def: "l", label: "Go ashore / board", group: "Around" },
+    { id: "cam", def: "c", label: "First-person view", group: "Around" },
+    { id: "net", def: "n", label: "Cast net", group: "Around" },
+    { id: "chart", def: "m", label: "Chart", group: "Around" },
+    { id: "wheel", def: "q", label: "Action wheel", group: "Around" },
+];
+const KEY_RESERVED = ["escape", "enter", "tab", "arrowup", "arrowdown", "arrowleft", "arrowright", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "dead", "unidentified", "meta", "control", "alt", "capslock", "backspace", "delete"];
+let keyIn = {}; // the key that was pressed -> the default key the game reads ("" = swallowed: that default now belongs to another key)
+function keyOf(id) { const a = KEY_ACTIONS.find((x) => x.id === id); if (!a)
+    return ""; const k = settings.keys && settings.keys[id]; return typeof k === "string" && k ? k : a.def; }
+function keysRebuild() {
+    keyIn = {};
+    const bound = {};
+    KEY_ACTIONS.forEach((a) => { bound[keyOf(a.id)] = true; });
+    KEY_ACTIONS.forEach((a) => { const k = keyOf(a.id); if (k !== a.def)
+        keyIn[k] = a.def; });
+    KEY_ACTIONS.forEach((a) => { if (!bound[a.def])
+        keyIn[a.def] = ""; });
+}
+function keyCanon(k) { return Object.prototype.hasOwnProperty.call(keyIn, k) ? keyIn[k] : k; }
+function keyName(k) { return k === " " ? "SPACE" : k === "shift" ? "SHIFT" : (k || "?").length === 1 ? k.toUpperCase() : k.toUpperCase(); }
+function keyLabel(id) { return keyName(keyOf(id)); }
+function keyIsDefault() { return KEY_ACTIONS.every((a) => keyOf(a.id) === a.def); }
+function keyBind(id, key) {
+    const k = (key || "").toLowerCase();
+    if (!k || KEY_RESERVED.includes(k) || !KEY_ACTIONS.some((a) => a.id === id))
+        return false;
+    const old = keyOf(id);
+    if (k === old)
+        return true;
+    const other = KEY_ACTIONS.find((a) => a.id !== id && keyOf(a.id) === k);
+    settings.keys = settings.keys || {};
+    if (other)
+        settings.keys[other.id] = old;
+    settings.keys[id] = k;
+    KEY_ACTIONS.forEach((a) => { if (settings.keys[a.id] === a.def)
+        delete settings.keys[a.id]; });
+    keysRebuild();
+    settingsSave();
+    return true;
+}
+function keysReset() { settings.keys = {}; keysRebuild(); settingsSave(); }
+try {
+    const o = JSON.parse((typeof localStorage !== "undefined" && localStorage.getItem(SETTINGS_KEY)) || "{}");
+    settings.keys = {};
+    settings.hotkeys = !(o && o.hotkeys === false);
+    if (o && o.keys && typeof o.keys === "object") {
+        const seen = {};
+        KEY_ACTIONS.forEach((a) => { const k = o.keys[a.id]; if (typeof k === "string" && k && k.length < 12 && !KEY_RESERVED.includes(k) && !seen[k]) {
+            seen[k] = true;
+            settings.keys[a.id] = k;
+        } });
+    }
+}
+catch (e) {
+    settings.keys = {};
+    settings.hotkeys = true;
+}
+keysRebuild();
 // Every sky is a mood: colours, sun height and swing, haze, exposure, how the sea takes the light, rain and how dark the corners go.
 // sunEl / sunAz are the sun's height above the horizon and its compass swing (radians); water is what the sea colour is multiplied by.
 const SKY_PRESETS = {
@@ -11736,6 +11812,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
     const [uiToastLog, setUiToastLog] = useState([]); // recent notifications, newest first (shown in the touch drop-down)
     const [uiShowDebug, setUiShowDebug] = useState(BUILD.dev);
     const [uiShowHelp, setUiShowHelp] = useState(false);
+    const [uiKeysOpen, setUiKeysOpen] = useState(false); // the key bindings panel (desktop)
     const [uiWildlifeOpen, setUiWildlifeOpen] = useState(false); // wildlife log panel
     const [uiSpotsOpen, setUiSpotsOpen] = useState(false); // fishing spots panel
     const [uiMarksSeen, setUiMarksSeen] = useState({}); // sea landmark id -> seen (the chart shows the ones the captain has passed)
@@ -20865,16 +20942,18 @@ function DeepWaterPrototype({ onExit, newLook }) {
         function onAnyPress() { fxUnlock(); }
         function onKeyDown(e) {
             fxUnlock();
-            const k = e.key.toLowerCase();
+            const raw = e.key.toLowerCase(), k = keyCanon(raw);
+            if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(raw))
+                e.preventDefault();
+            if (k === "")
+                return; // that key's old job moved to another key
             stateRef.current.keys[k] = true;
             if (k === "q" && !e.repeat)
                 setUiWheelOpen((o) => !o);
-            else if (k === "escape")
+            else if (raw === "escape")
                 setUiWheelOpen(false);
-            if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k))
-                e.preventDefault();
         }
-        function onKeyUp(e) { stateRef.current.keys[e.key.toLowerCase()] = false; }
+        function onKeyUp(e) { const raw = e.key.toLowerCase(); stateRef.current.keys[keyCanon(raw)] = false; stateRef.current.keys[raw] = false; }
         window.addEventListener("keydown", onKeyDown);
         window.addEventListener("pointerdown", onAnyPress);
         window.addEventListener("click", onAnyPress);
@@ -24212,31 +24291,34 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 uiFirstPerson && React.createElement("div", { style: { fontSize: 11, marginTop: 2, color: "#f0c674" } }, "\uD83D\uDC41 FIRST-PERSON \u2014 drag to look"),
                 !TOUCH_UI && uiNearDoor && (React.createElement("div", { style: { fontSize: 11, marginTop: 2, color: "#ffb84d" } },
                     "Press ",
-                    React.createElement("span", { style: { color: "#ffb84d", fontWeight: 700 } }, "E"),
+                    React.createElement("span", { style: { color: "#ffb84d", fontWeight: 700 } }, keyLabel("interact")),
                     " to ",
                     uiDoorOpen ? "close" : "open",
                     " door")),
                 !TOUCH_UI && uiNearSeat && (React.createElement("div", { style: { fontSize: 11, marginTop: 2, color: "#ffb84d" } },
                     "Press ",
-                    React.createElement("span", { style: { color: "#ffb84d", fontWeight: 700 } }, "E"),
+                    React.createElement("span", { style: { color: "#ffb84d", fontWeight: 700 } }, keyLabel("interact")),
                     " to sit")),
                 uiAshoreMode && React.createElement("div", { style: { fontSize: 11, marginTop: 6, color: "#8fd97a" } }, "\uD83C\uDFDD\uFE0F ASHORE"),
                 !TOUCH_UI && uiNearGiver && !uiQuestDialog && (React.createElement("div", { style: { fontSize: 11, marginTop: 2, color: "#ffb84d", borderRadius: 4, ...(hintOn("talk") ? HINT_GLOW : {}) } },
                     "Press ",
-                    React.createElement("span", { style: { fontWeight: 700 } }, "E"),
+                    React.createElement("span", { style: { fontWeight: 700 } }, keyLabel("interact")),
                     " or tap to talk to ",
                     (QUEST_GIVERS.find((g) => g.id === uiNearGiver) || STORY_CAST[uiNearGiver] || {}).name,
                     uiQuest && storyMarkFor(uiQuest, uiNearGiver) ? " ★" : "")),
                 !TOUCH_UI && uiNearShop && !uiShopOpen && !uiNearGiver && (React.createElement("div", { style: { fontSize: 11, marginTop: 2, color: "#ffb84d" } },
                     "Press ",
-                    React.createElement("span", { style: { color: "#ffb84d", fontWeight: 700 } }, "E"),
+                    React.createElement("span", { style: { color: "#ffb84d", fontWeight: 700 } }, keyLabel("interact")),
                     " to enter shop")),
                 uiNearSite && (React.createElement("div", { style: { fontSize: 11, marginTop: 6, color: "#6fd6e8" } },
                     "\uD83C\uDFD7\uFE0F MARINA SITE \u2014 ",
                     uiNearSite,
                     React.createElement("div", { style: { fontSize: 10, opacity: 0.7 } }, "Open lot \u00B7 building isn't unlocked yet"))),
-                !TOUCH_UI && uiSitting && React.createElement("div", { style: { fontSize: 11, marginTop: 2, color: "#8fd97a" } }, "\uD83E\uDE91 SITTING \u2014 press E or move to stand"),
-                uiWalkMode && !uiSitting && (!TOUCH_UI || uiNetEquipped) && (React.createElement("div", { style: { fontSize: 10, marginTop: 4, opacity: 0.6 } }, TOUCH_UI ? "🥅 Net out — tap Throw Net" : uiNetEquipped ? "🥅 Net equipped — SPACE to throw, N to stow" : "Press N for cast net")),
+                !TOUCH_UI && uiSitting && React.createElement("div", { style: { fontSize: 11, marginTop: 2, color: "#8fd97a" } },
+                    "\uD83E\uDE91 SITTING \u2014 press ",
+                    keyLabel("interact"),
+                    " or move to stand"),
+                uiWalkMode && !uiSitting && (!TOUCH_UI || uiNetEquipped) && (React.createElement("div", { style: { fontSize: 10, marginTop: 4, opacity: 0.6 } }, TOUCH_UI ? "🥅 Net out — tap Throw Net" : uiNetEquipped ? "🥅 Net equipped — " + keyLabel("reel") + " to throw, " + keyLabel("net") + " to stow" : "Press " + keyLabel("net") + " for cast net")),
                 uiCarriedCount > 0 && React.createElement("div", { style: { fontSize: 11, marginTop: 2, color: "#6fd6e8" } },
                     "\uD83C\uDFA3 Carrying ",
                     uiCarriedCount,
@@ -24245,7 +24327,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     " \u2014 find a cooler to store"),
                 !TOUCH_UI && uiNearCooler && uiCarriedCount > 0 && (React.createElement("div", { style: { fontSize: 11, marginTop: 2, color: "#ffb84d" } },
                     "Press ",
-                    React.createElement("span", { style: { fontWeight: 700 } }, "E"),
+                    React.createElement("span", { style: { fontWeight: 700 } }, keyLabel("interact")),
                     " to store ",
                     uiCarriedCount,
                     " item",
@@ -24310,7 +24392,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         !uiAshoreMode && uiDock !== "none" && !uiWheelOpen && !uiShopOpen && !uiGearOpen && !uiWardrobeOpen && !uiBoatYardOpen && !uiProgressOpen && !uiStoryOpen && !uiMissionsOpen && (React.createElement("div", { style: { position: "absolute", bottom: 205, left: "50%", transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, zIndex: 60 } },
             uiDock === "docked" && React.createElement("div", { style: { fontSize: 11, color: "#eaf3f5", background: "rgba(14,31,40,0.85)", borderRadius: 5, padding: "3px 9px" } }, TOUCH_UI ? "Tied up" : React.createElement(React.Fragment, null,
                 "Tied up \u00B7 ",
-                React.createElement("b", null, "L"),
+                React.createElement("b", null, keyLabel("ashore")),
                 " step onto the dock")),
             React.createElement("div", { style: { display: "flex", gap: 8 } },
                 (uiDock === "near" || uiDock === "fast" || uiDock === "docking") && (React.createElement("button", { disabled: uiDock !== "near", onClick: () => { stateRef.current.dockToggleRequested = true; }, style: { fontSize: 14, padding: "10px 20px", borderRadius: 8, cursor: uiDock === "near" ? "pointer" : "default", border: "1px solid " + (uiDock === "near" ? "#7fe6a8" : "rgba(255,255,255,0.3)"), background: uiDock === "near" ? "rgba(40,110,70,0.92)" : "rgba(14,31,40,0.9)", color: uiDock === "near" ? "#eafff2" : "rgba(234,243,245,0.6)", fontWeight: 700 } }, uiDock === "near" ? "⚓ Dock boat" : uiDock === "fast" ? "Slow down to dock" : "Docking…")),
@@ -24468,8 +24550,32 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 uiDock === "docked" && (React.createElement("button", { "data-testid": "board-castoff", onClick: () => { stateRef.current.boardRequest = 2; }, style: { fontSize: TOUCH_UI ? 12 : 14, padding: TOUCH_UI ? "8px 12px" : "12px 16px", whiteSpace: "nowrap", borderRadius: TOUCH_UI ? 20 : 10, cursor: "pointer", border: "1px solid #8fd9e6", background: "rgba(14,31,40,0.92)", color: "#8fd9e6", fontWeight: 700 } }, "Board & cast off"))),
             !TOUCH_UI && React.createElement("div", { style: { fontSize: 10, color: "rgba(234,243,245,0.6)", background: "rgba(14,31,40,0.7)", borderRadius: 4, padding: "2px 7px" } },
                 "or press ",
-                React.createElement("b", null, "L")))),
+                React.createElement("b", null, keyLabel("ashore"))))),
         React.createElement("div", { style: { position: "absolute", inset: 0, zIndex: 695, background: "#04101a", opacity: uiBoardFade ? 1 : 0, transition: "opacity 0.3s ease", pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "center", color: "#7fe6a8", fontSize: 18, fontWeight: 700 } }, "\u26F5 Back aboard\u2026"),
+        uiKeysOpen && !TOUCH_UI && React.createElement(KeysPanel, { onClose: () => setUiKeysOpen(false), onChange: () => setSettingsTick((n) => n + 1) }),
+        !TOUCH_UI && settings.hotkeys && !uiKeysOpen && !uiStoryScene && !uiQuestDialog && !uiWheelOpen && (() => {
+            const mv = keyLabel("fwd") + keyLabel("left") + keyLabel("back") + keyLabel("right");
+            let it;
+            if (uiMode === "bite")
+                it = [[keyLabel("reel"), "Set the hook"]];
+            else if (uiMode === "fighting")
+                it = [[keyLabel("reel"), "Reel (hold)"], [keyLabel("spool"), "Spool"], [keyLabel("left") + keyLabel("right"), "Lean"]];
+            else if (uiMode === "charging")
+                it = [[keyLabel("cast"), "Let go to cast"]];
+            else if (uiMode === "dropping" || uiMode === "waiting")
+                it = [[keyLabel("reel"), "Reel / jig"], [keyLabel("twitch"), "Twitch"], [keyLabel("rack"), "Rack"]];
+            else if (uiAshoreMode)
+                it = [[mv, "Move"], [keyLabel("interact"), "Use / talk"], ...(uiCastOk ? [[keyLabel("cast"), "Cast"]] : []), [keyLabel("ashore"), "Board"], [keyLabel("net"), "Net"]];
+            else if (uiWalkMode)
+                it = [[mv, "Move"], [keyLabel("interact"), "Use / talk"], ...(uiCastOk ? [[keyLabel("cast"), "Cast"]] : []), [keyLabel("cam"), "1st person"], [keyLabel("walk"), "Helm"]];
+            else
+                it = [[keyLabel("fwd") + keyLabel("back"), "Throttle"], [keyLabel("left") + keyLabel("right"), "Steer"], ...(uiCastOk ? [[keyLabel("cast"), "Cast"]] : []), [keyLabel("walk"), "Walk"], [keyLabel("dock"), "Dock"], [keyLabel("chart"), "Chart"]];
+            return (React.createElement("div", { "data-testid": "hotkey-bar", onClick: () => setUiKeysOpen(true), title: "Key bindings", style: { position: "absolute", left: 10, bottom: BUILD.dev ? 30 : 8, zIndex: 40, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", maxWidth: "46%", fontSize: 10, color: "rgba(234,243,245,0.8)", background: "rgba(5,12,16,0.5)", padding: "3px 8px", borderRadius: 8, cursor: "pointer" } },
+                it.map((x, i) => (React.createElement("span", { key: i, style: { whiteSpace: "nowrap" } },
+                    React.createElement("span", { style: { fontFamily: "monospace", fontWeight: 700, fontSize: 10, padding: "1px 5px", borderRadius: 4, border: "1px solid rgba(255,255,255,0.35)", background: "rgba(255,255,255,0.1)", marginRight: 4 } }, x[0]),
+                    x[1]))),
+                React.createElement("span", { style: { opacity: 0.6 }, "aria-label": "Edit keys" }, "\u2328 edit")));
+        })(),
         uiProgressOpen && uiQuest && (React.createElement("div", { style: { position: "absolute", inset: 0, background: "rgba(5,12,16,0.985)", zIndex: 450, overflowY: "auto", padding: 16 } },
             React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 } },
                 React.createElement("div", { style: { fontSize: 18, fontWeight: 700, color: "#f0c674" } }, "\u2B50 Captain's Progress"),
@@ -24591,12 +24697,12 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 React.createElement("circle", { r: "12", fill: "none", stroke: "#ffb84d", strokeWidth: "2" }),
                 React.createElement("circle", { r: "3.2", fill: "#ffb84d" }),
                 [0, 1, 2, 3, 4, 5].map((i) => { const [x, y] = wheelPolar(12, i * 60 - 90); const [x2, y2] = wheelPolar(5.5, i * 60 - 90); return React.createElement("line", { key: i, x1: x, y1: y, x2: x2, y2: y2, stroke: "#ffb84d", strokeWidth: "1.6" }); })),
-            !TOUCH_UI && React.createElement("div", { style: { position: "absolute", right: -2, bottom: -2, fontSize: 8, background: "#0e1f28", border: "1px solid rgba(255,184,77,0.4)", borderRadius: 3, padding: "0 3px", color: "#ffb84d" } }, "Q")),
+            !TOUCH_UI && React.createElement("div", { style: { position: "absolute", right: -2, bottom: -2, fontSize: 8, background: "#0e1f28", border: "1px solid rgba(255,184,77,0.4)", borderRadius: 3, padding: "0 3px", color: "#ffb84d" } }, keyLabel("wheel"))),
         wheelHintOn && (React.createElement("button", { onClick: () => setUiWheelOpen(true), "aria-label": "Open the command wheel (boat menu)", style: { position: "absolute", top: (BUILD.dev || BUILD.demo) ? 94 : 68, right: 14, zIndex: 59, cursor: "pointer", padding: "5px 10px", borderRadius: 14, fontSize: 11, lineHeight: 1.2, maxWidth: 150, textAlign: "right",
                 border: "1px solid rgba(255,184,77," + (uiWheelSeen ? "0.35" : "0.7") + ")", background: "rgba(14,31,40," + (uiWheelSeen ? "0.7" : "0.92") + ")", color: "#ffb84d", opacity: uiWheelSeen ? 0.8 : 1 } },
             React.createElement("span", { "aria-hidden": "true" }, "\u25B4"),
             " ",
-            uiWheelSeen ? "Boat menu" : (TOUCH_UI ? "Tap for boat controls" : "Boat controls: click or press Q"))),
+            uiWheelSeen ? "Boat menu" : (TOUCH_UI ? "Tap for boat controls" : "Boat controls: click or press " + keyLabel("wheel")))),
         React.createElement("style", null, "@keyframes hintGlow{0%,100%{box-shadow:0 0 0 0 rgba(255,184,77,0);filter:brightness(1)}50%{box-shadow:0 0 12px 3px rgba(255,184,77,.55);filter:brightness(1.18)}}@keyframes hintBreathe{0%,100%{opacity:.95}50%{opacity:.6}}@keyframes wheelPulse{0%{box-shadow:0 0 0 0 rgba(255,184,77,.65)}70%{box-shadow:0 0 0 12px rgba(255,184,77,0)}100%{box-shadow:0 0 0 0 rgba(255,184,77,0)}}"),
         uiWheelOpen && (() => {
             const rq = (flag) => () => { stateRef.current[flag] = true; };
@@ -24641,6 +24747,10 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 settings: { title: "SETTINGS", items: [
                         { icon: "🔄", label: "Look: " + LOOK_LABELS[settings.look], enabled: true, keepOpen: true, run: () => { settings.look = (settings.look + 1) % 3; settingsSave(); setSettingsTick((n) => n + 1); } },
                         { icon: "↕️", label: settings.invertY ? "Look up/down: Flipped" : "Look up/down: Normal", active: settings.invertY, enabled: true, keepOpen: true, run: () => { settings.invertY = !settings.invertY; settingsSave(); setSettingsTick((n) => n + 1); } },
+                        ...(TOUCH_UI ? [] : [
+                            { icon: "⌨️", label: "Key bindings", enabled: true, run: () => setUiKeysOpen(true) },
+                            { icon: "🔤", label: settings.hotkeys ? "Hotkey bar: On" : "Hotkey bar: Off", active: settings.hotkeys, enabled: true, keepOpen: true, run: () => { settings.hotkeys = !settings.hotkeys; settingsSave(); setSettingsTick((n) => n + 1); } },
+                        ]),
                         { icon: "🖥️", label: "Graphics: " + GFX_LABELS[settings.gfx], enabled: true, keepOpen: true, run: () => { settings.gfx = GFX_MODES[(GFX_MODES.indexOf(settings.gfx) + 1) % 3]; settingsSave(); setSettingsTick((n) => n + 1); } },
                     ] },
                 view: { title: "VIEW", items: [
@@ -24709,7 +24819,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         React.createElement("button", { onClick: seaToggleFast, "aria-pressed": uiFastSail, "aria-label": "Fast sail", style: { position: "absolute", right: 14, bottom: TOUCH_UI ? 64 : 112, zIndex: 56, cursor: "pointer", padding: TOUCH_UI ? "7px 10px" : "6px 10px", borderRadius: 18, border: "1px solid " + (uiFastSail ? (uiFastOk ? "#8fd97a" : "#ffb84d") : "rgba(255,255,255,0.22)"), background: uiFastSail ? (uiFastOk ? "rgba(143,217,122,0.22)" : "rgba(255,184,77,0.18)") : "rgba(14,31,40,0.82)", color: "#eaf3f5", fontSize: 12, fontWeight: 700 } },
             "\u23E9",
             uiFastSail ? (uiFastOk ? " FAST" : " ready") : "",
-            !TOUCH_UI && React.createElement("span", { style: { fontSize: 8, opacity: 0.55, marginLeft: 5 } }, "J")),
+            !TOUCH_UI && React.createElement("span", { style: { fontSize: 8, opacity: 0.55, marginLeft: 5 } }, keyLabel("fast"))),
         uiChartOpen && React.createElement(SeaChart, { getData: getSeaData, onClose: () => setUiChartOpen(false), onWaypoint: seaSetWaypoint, fastSail: uiFastSail, onFastSail: seaToggleFast, fastOk: uiFastOk, topSpeed: BOATS[uiBoatIndex].maxSpeed, touch: TOUCH_UI }),
         React.createElement("div", { onClick: TOUCH_UI ? () => setUiReadoutOpen((o) => !o) : undefined, style: { position: "absolute", bottom: 14, right: 14, ...panelStyle, textAlign: "right", ...(TOUCH_UI ? { padding: "6px 10px", cursor: "pointer" } : {}) } },
             TOUCH_UI && !uiReadoutOpen && React.createElement("div", { style: { ...monoStyle, fontSize: 13, color: "#ffb84d", whiteSpace: "nowrap" } },
@@ -24749,7 +24859,29 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     React.createElement("circle", { cx: "22", cy: "22", r: "18", fill: "none", stroke: "rgba(255,255,255,0.15)", strokeWidth: "2" }),
                     React.createElement("line", { x1: "22", y1: "22", x2: "22", y2: "6", stroke: "#6fd6e8", strokeWidth: "3", strokeLinecap: "round", transform: `rotate(${uiWheel * 80} 22 22)` }),
                     React.createElement("circle", { cx: "22", cy: "22", r: "2.5", fill: "#6fd6e8" }))),
-            uiShowHelp && !TOUCH_UI && React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 6 } }, "W/S click the throttle up and down \u00B7 drag left / right (or A/D) to steer \u00B7 G gear \u00B7 E (or 1-8) anchor \u00B7 K dock at the marina \u00B7 F drop line \u00B7 T tackle rack \u00B7 SPACE hook/reel \u00B7 V walk on deck")),
+            uiShowHelp && !TOUCH_UI && React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 6 } },
+                keyLabel("fwd"),
+                "/",
+                keyLabel("back"),
+                " click the throttle up and down \u00B7 drag left / right (or ",
+                keyLabel("left"),
+                "/",
+                keyLabel("right"),
+                ") to steer \u00B7 ",
+                keyLabel("gear"),
+                " gear \u00B7 ",
+                keyLabel("interact"),
+                " (or 1-8) anchor \u00B7 ",
+                keyLabel("dock"),
+                " dock at the marina \u00B7 ",
+                keyLabel("cast"),
+                " drop line \u00B7 ",
+                keyLabel("rack"),
+                " tackle rack \u00B7 ",
+                keyLabel("reel"),
+                " hook/reel \u00B7 ",
+                keyLabel("walk"),
+                " walk on deck")),
         uiRackOpen && uiCastOk && uiQuest && (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting") && !uiGearOpen && !uiShopOpen && !uiWheelOpen && (React.createElement("div", { style: { position: "absolute", bottom: TOUCH_UI ? 262 : 200, left: "50%", transform: "translateX(-50%)", zIndex: 75 } },
             React.createElement(RackTray, { qs: uiQuest, hullIndex: uiBoatIndex, compact: TOUCH_UI, onClose: () => setUiRackOpen(false), send: (a) => { stateRef.current.questAction = a; } }))),
         (uiCastOk || (uiMeth.m === "troll" && uiMode !== "idle")) ? (React.createElement("div", { style: { position: "absolute", bottom: 90, left: "50%", transform: "translateX(-50%)", ...panelStyle, minWidth: TOUCH_UI && (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting" || uiMode === "charging") ? 0 : 300, ...(TOUCH_UI && (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting" || uiMode === "charging") ? { maxWidth: 300, padding: "8px 10px" } : {}), ...(TOUCH_UI && (uiMode === "idle" || uiMode === "charging") ? { transform: "none", left: 156, right: 56, bottom: 92, background: "transparent", border: "none", padding: 0, maxWidth: "none", minWidth: 0, display: "flex", justifyContent: "center" } : {}), textAlign: "center" } },
@@ -24810,7 +24942,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         TOUCH_UI && uiMode !== "charging" && React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } }, "Aim by dragging the view."))) : (React.createElement("button", { "data-testid": "cast-line", disabled: trollBlocked, onClick: () => { stateRef.current.castRequested = true; }, style: { ...bigBtn, opacity: trollBlocked ? 0.45 : 1, cursor: trollBlocked ? "default" : "pointer", ...(hintOn("cast") ? HINT_GLOW : {}) } }, sel === "troll" ? (trollBlocked ? "Get underway to troll" : "🌊 Put lines out") : sel === "jig" ? "⬇️ Drop the jig" : sel === "live" ? "🐟 Free-line a bait" : "🎣 Drop line")),
                     !TOUCH_UI && sel !== "cast" && React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } },
                         "or press ",
-                        React.createElement("span", { style: { color: "#ffb84d" } }, "F"),
+                        React.createElement("span", { style: { color: "#ffb84d" } }, keyLabel("cast")),
                         uiAshoreMode ? " · face the water, walk away to reel in" : "")));
             })(),
             uiMode === "dropping" && React.createElement("div", { style: { fontSize: 13, opacity: 0.8 } }, uiMeth.m === "cast" ? "Casting..." : uiMeth.m === "troll" ? "Putting lines out..." : uiMeth.m === "live" ? "Sending the bait out..." : "Dropping line..."),
@@ -24833,11 +24965,11 @@ function DeepWaterPrototype({ onExit, newLook }) {
                                     React.createElement("br", null),
                                     "TO RETRIEVE"), testid: "retrieve" }),
                             React.createElement("button", { "data-testid": "twitch", onClick: () => { stateRef.current.twitchRequested = true; }, style: { ...holdBtn, border: "1px solid #ffb84d", background: "rgba(255,184,77,0.14)", color: "#ffb84d" } }, "Twitch")),
-                        React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } }, TOUCH_UI ? "Circle faster = quicker retrieve. Stop to pause. Tap Twitch to dart it." : "Circle the dial (or hold SPACE). X to twitch."))),
+                        React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } }, TOUCH_UI ? "Circle faster = quicker retrieve. Stop to pause. Tap Twitch to dart it." : "Circle the dial (or hold " + keyLabel("reel") + "). " + keyLabel("twitch") + " to twitch."))),
                     m === "jig" && (React.createElement("div", null,
                         React.createElement("div", { style: { fontSize: 11, opacity: 0.7, marginBottom: 3 } }, "Jig action"),
                         bar(uiMeth.act, uiMeth.act < 0.3 ? "#6fd6e8" : uiMeth.act < 0.9 ? "#8fd97a" : "#ffb84d"),
-                        React.createElement(StrokePad, { testid: "jig-tap", label: "JIG: flick up, let it fall", onStroke: () => { stateRef.current.jigTapRequested = true; } }),
+                        React.createElement(StrokePad, { testid: "jig-tap", label: TOUCH_UI ? "JIG: flick up, let it fall" : "JIG: click or flick up, let it fall", onStroke: () => { stateRef.current.jigTapRequested = true; } }),
                         React.createElement("div", { style: { fontSize: 10, opacity: 0.5, marginTop: 4 } }, "About one stroke a second keeps it alive. Frantic flicking does not."))),
                     m === "live" && (React.createElement("div", null,
                         React.createElement("div", { style: { fontSize: 13, fontWeight: 700, marginBottom: 3 } },
@@ -24869,7 +25001,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     React.createElement("div", { style: { height: "100%", width: `${Math.round((1 - uiFight.strike) * 100)}%`, background: uiFight.strike < 0.45 ? "#8fd97a" : uiFight.strike < 0.7 ? "#ffb84d" : "#ff5c5c" } })),
                 React.createElement("div", { style: { fontSize: 10, opacity: 0.55, marginBottom: 8 } }, "The sooner you answer, the cleaner the hookset"),
                 React.createElement("div", { style: hintOn("strike") ? { animation: "hintGlow 0.9s ease-in-out infinite", borderRadius: 12 } : undefined },
-                    React.createElement(StrokePad, { testid: "hook-pad", color: "#ff5c5c", label: "FLICK UP TO SET THE HOOK", hint: TOUCH_UI ? "" : "or press SPACE", onStroke: () => { stateRef.current.hooksetRequested = true; } })))) : (React.createElement("div", null,
+                    React.createElement(StrokePad, { testid: "hook-pad", color: "#ff5c5c", label: TOUCH_UI ? "FLICK UP TO SET THE HOOK" : "CLICK (OR FLICK UP) TO SET THE HOOK", hint: TOUCH_UI ? "" : "or press " + keyLabel("reel"), onStroke: () => { stateRef.current.hooksetRequested = true; } })))) : (React.createElement("div", null,
                 React.createElement("div", { style: { fontSize: 15, fontWeight: 700, color: "#ffb84d", marginBottom: 4 } }, uiFight && uiFight.tug ? "Tug!" : "Something is nibbling..."),
                 React.createElement("div", { style: { fontSize: 11, opacity: 0.65, marginBottom: 8 } }, "Wait for the hard strike. Striking now spooks it."),
                 React.createElement("button", { onClick: () => { stateRef.current.hooksetRequested = true; }, style: { fontSize: 12, padding: "6px 16px", borderRadius: 6, cursor: "pointer", border: "1px solid rgba(255,184,77,0.4)", background: "rgba(255,184,77,0.06)", color: "rgba(255,184,77,0.7)", fontWeight: 600 } }, "Set hook")))),
@@ -24961,7 +25093,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                             React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6, alignItems: "center" } },
                                 React.createElement("div", { style: { fontSize: 10, opacity: 0.65, fontWeight: 700 } }, "LEAN AGAINST THE FISH"),
                                 React.createElement(LeanSlider, { sref: stateRef, width: 150 }),
-                                React.createElement("div", { style: { fontSize: 10, opacity: 0.5, maxWidth: 170, lineHeight: 1.3 } }, TOUCH_UI ? "Circle the dial to reel. Faster = quicker, stop to let it run. Drag the slider away from where the fish is going." : "Circle the dial (or hold SPACE) to reel. Drag the slider (or A / D) away from the fish.")))))));
+                                React.createElement("div", { style: { fontSize: 10, opacity: 0.5, maxWidth: 170, lineHeight: 1.3 } }, TOUCH_UI ? "Circle the dial to reel. Faster = quicker, stop to let it run. Drag the slider away from where the fish is going." : "Circle the dial (or hold " + keyLabel("reel") + ") to reel. Drag the slider (or " + keyLabel("left") + " / " + keyLabel("right") + ") away from the fish.")))))));
             })(),
             uiMode === "result" && (uiResultSuccess && uiCatch ? (React.createElement("div", { style: { display: "flex", gap: 12, alignItems: "center", textAlign: "left" } },
                 React.createElement("div", { style: { width: 118, flexShrink: 0 } },
@@ -24994,7 +25126,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             React.createElement("span", { style: { color: "#7fe6a8" } }, "Dock boat"),
             " button.") : React.createElement(React.Fragment, null,
             "Drive near the reef, wreck, mangrove shoreline, or open water and press ",
-            React.createElement("span", { style: { color: "#ffb84d" } }, "E"),
+            React.createElement("span", { style: { color: "#ffb84d" } }, keyLabel("interact")),
             " to anchor. Pull up to the marina dock for a ",
             React.createElement("span", { style: { color: "#7fe6a8" } }, "Dock boat"),
             " button."))),
@@ -25487,20 +25619,81 @@ function LeanSlider({ sref, width, testid }) {
         React.createElement("div", { style: { position: "absolute", left: "50%", top: 8, bottom: 8, width: 1, background: "rgba(255,211,107,0.4)" } }),
         React.createElement("div", { ref: knob, style: { position: "absolute", left: "50%", top: 4, width: 32, height: 32, marginLeft: -16, borderRadius: "50%", background: "#ffd36b", boxShadow: "0 0 8px #ffd36b", color: "#3a2f10", fontWeight: 900, fontSize: 12, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" } }, "\u25C0\u25B6")));
 }
+// Key bindings (desktop): click an action, press the key you want. A key that is already used swaps places with this one.
+function KeysPanel({ onClose, onChange }) {
+    const [, redraw] = React.useState(0);
+    const [listen, setListen] = React.useState(null);
+    const [note, setNote] = React.useState("");
+    React.useEffect(() => {
+        if (!listen)
+            return undefined;
+        const on = (e) => {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (e.repeat)
+                return;
+            const k = (e.key || "").toLowerCase();
+            if (k === "escape") {
+                setListen(null);
+                setNote("");
+                return;
+            }
+            const a = KEY_ACTIONS.find((x) => x.id === listen), had = KEY_ACTIONS.find((x) => x.id !== listen && keyOf(x.id) === k);
+            if (!keyBind(listen, k)) {
+                setNote("That key can't be used. Arrows, number keys and Esc are fixed.");
+                return;
+            }
+            setNote(had ? keyName(k) + " was on \"" + had.label + "\": the two swapped places." : a.label + " is now " + keyName(k) + ".");
+            setListen(null);
+            redraw((n) => n + 1);
+            if (onChange)
+                onChange();
+        };
+        window.addEventListener("keydown", on, true);
+        return () => window.removeEventListener("keydown", on, true);
+    }, [listen]);
+    const groups = ["Fishing", "Move", "Around"];
+    const btn = { fontSize: 13, padding: "5px 12px", borderRadius: 5, cursor: "pointer", border: "1px solid rgba(255,255,255,0.25)", background: "rgba(255,255,255,0.06)", color: "#eaf3f5" };
+    return (React.createElement("div", { "data-testid": "keys-panel", style: { position: "absolute", inset: 0, background: "rgba(5,12,16,0.985)", zIndex: 460, overflowY: "auto", padding: 16 } },
+        React.createElement("div", { style: { maxWidth: 560, margin: "0 auto" } },
+            React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 } },
+                React.createElement("div", { style: { fontSize: 18, fontWeight: 700, color: "#f0c674" } }, "\u2328\uFE0F Key bindings"),
+                React.createElement("button", { "data-testid": "keys-close", onClick: onClose, style: btn }, "Close")),
+            React.createElement("div", { style: { fontSize: 12, opacity: 0.65, marginBottom: 10 } }, "Click a key, then press the one you want. If it is already in use the two swap. Saved on this device. Arrow keys always work for moving and steering; 1-8 and Esc are fixed."),
+            React.createElement("div", { "data-testid": "keys-note", style: { minHeight: 18, fontSize: 12, color: "#8fd97a", marginBottom: 6 } },
+                listen ? "Press a key for \"" + KEY_ACTIONS.find((x) => x.id === listen).label + "\" (Esc to cancel)" : "",
+                listen && note ? " · " : "",
+                listen && note ? React.createElement("span", { style: { color: "#ffb84d" } }, note) : (!listen ? note : "")),
+            groups.map((g) => (React.createElement("div", { key: g, style: { marginBottom: 12 } },
+                React.createElement("div", { style: { fontSize: 11, letterSpacing: 1.5, opacity: 0.5, marginBottom: 4 } }, g.toUpperCase()),
+                KEY_ACTIONS.filter((a) => a.group === g).map((a) => (React.createElement("div", { key: a.id, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 0", borderBottom: "1px solid rgba(255,255,255,0.06)" } },
+                    React.createElement("div", { style: { fontSize: 13 } }, a.label),
+                    React.createElement("button", { "data-testid": "key-" + a.id, onClick: () => { setNote(""); setListen(a.id); }, style: { ...btn, minWidth: 74, fontFamily: "monospace", fontWeight: 700, borderColor: listen === a.id ? "#f0c674" : keyOf(a.id) !== a.def ? "rgba(143,217,122,0.7)" : "rgba(255,255,255,0.25)", color: listen === a.id ? "#f0c674" : "#eaf3f5" } }, listen === a.id ? "press…" : keyName(keyOf(a.id))))))))),
+            React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 } },
+                React.createElement("button", { "data-testid": "keys-reset", onClick: () => { keysReset(); setListen(null); setNote("Back to the default keys."); redraw((n) => n + 1); if (onChange)
+                        onChange(); }, disabled: keyIsDefault(), style: { ...btn, opacity: keyIsDefault() ? 0.4 : 1 } }, "Reset to defaults"),
+                React.createElement("button", { "data-testid": "keys-hotbar", onClick: () => { settings.hotkeys = !settings.hotkeys; settingsSave(); redraw((n) => n + 1); if (onChange)
+                        onChange(); }, style: btn },
+                    "Hotkey bar: ",
+                    settings.hotkeys ? "On" : "Off")))));
+}
 function StrokePad({ onStroke, label, hint, testid, color }) {
-    const st = React.useRef({ id: null, y0: 0, minY: 0, armed: true });
-    const down = (e) => { e.preventDefault(); try {
+    const st = React.useRef({ id: null, x0: 0, y0: 0, minY: 0, armed: true, fired: false, moved: 0 });
+    const down = (e) => { if (e.pointerType === "mouse" && e.button !== 0)
+        return; e.preventDefault(); try {
         e.currentTarget.setPointerCapture(e.pointerId);
     }
-    catch (er) { /* fine */ } const s = st.current; s.id = e.pointerId; s.y0 = e.clientY; s.minY = e.clientY; s.armed = true; };
+    catch (er) { /* fine */ } const s = st.current; s.id = e.pointerId; s.x0 = e.clientX; s.y0 = e.clientY; s.minY = e.clientY; s.armed = true; s.fired = false; s.moved = 0; };
     const move = (e) => {
         const s = st.current;
         if (s.id !== e.pointerId)
             return;
         e.preventDefault();
+        s.moved = Math.max(s.moved, Math.abs(e.clientY - s.y0), Math.abs(e.clientX - s.x0));
         if (s.armed) {
             if (s.y0 - e.clientY > 34) {
                 s.armed = false;
+                s.fired = true;
                 s.minY = e.clientY;
                 onStroke();
             }
@@ -25514,8 +25707,9 @@ function StrokePad({ onStroke, label, hint, testid, color }) {
             }
         }
     };
-    const up = (e) => { if (st.current.id === e.pointerId)
-        st.current.id = null; };
+    const up = (e) => { const s = st.current; if (s.id !== e.pointerId)
+        return; s.id = null; if (e.pointerType === "mouse" && e.type === "pointerup" && !s.fired && s.moved < 12)
+        onStroke(); }; // a mouse has no flick: a plain click is one stroke (a flick up still works too)
     const c = color || "#ffb84d";
     return (React.createElement("div", { "data-testid": testid || "stroke-pad", onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, style: { height: 92, borderRadius: 12, border: "2px dashed " + c, background: "linear-gradient(0deg, rgba(255,184,77,0.04), rgba(255,184,77,0.16))", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, touchAction: "none", userSelect: "none", WebkitUserSelect: "none", color: c, fontWeight: 800, cursor: "ns-resize" } },
         React.createElement("div", { style: { fontSize: 22, lineHeight: 1 } }, "\u2B06"),
@@ -26811,7 +27005,7 @@ function StoryScene({ scene, qs, onDone }) {
     advRef.current = advance;
     useEffect(() => {
         const onKey = (e) => {
-            const k = (e.key || "").toLowerCase();
+            const k = keyCanon((e.key || "").toLowerCase());
             if (k !== "enter" && k !== " " && k !== "e" && k !== "arrowright")
                 return;
             e.preventDefault();
