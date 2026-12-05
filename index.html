@@ -49,8 +49,8 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.60", // shown on the title screen and badges (bump it when a batch of changes ships)
-    build: "3 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
+    version: "0.61", // shown on the title screen and badges (bump it when a batch of changes ships)
+    build: "5 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
 };
@@ -15674,7 +15674,287 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         return true;
                 }
             }
+            for (let i = 0; i < AUTO_COL.length; i++) {
+                if (colHit(AUTO_COL[i], x, z, 0, 0))
+                    return true;
+            }
             return false;
+        }
+        // ---- One collision system for everything on foot. The player is a circle (PLAYER_R), not a point, so the body can no longer sink into a wall.
+        // Colliders: round things (WALK_CIRCLES), boxes (houses, the store) and AUTO_COL, which is generated from the real scene meshes right after the
+        // world is built (colAutoGenerate), so anything that looks solid is solid. h = height above the ground (a jump clears anything lower than the jump),
+        // b = how far off the ground its underside is (a roof or awning you can walk under is not a collider).
+        const PLAYER_R = 0.28, DECK_R = 0.24, AUTO_COL = [];
+        const COLG = { map: new Map(), n: -1, stamp: 0, cell: 6 };
+        function colHit(c, x, z, rad, feet) {
+            if (c.h <= feet + 0.02 || c.b >= 1.9)
+                return false;
+            const dx = x - c.x, dz = z - c.z;
+            if (c.t === 0) {
+                const R = c.r + rad;
+                return dx * dx + dz * dz < R * R;
+            }
+            const lx = dx * c.c - dz * c.s, lz = dx * c.s + dz * c.c, qx = Math.max(-c.hx, Math.min(c.hx, lx)), qz = Math.max(-c.hz, Math.min(c.hz, lz)), ex = lx - qx, ez = lz - qz;
+            return ex * ex + ez * ez < rad * rad || (rad === 0 && Math.abs(lx) <= c.hx && Math.abs(lz) <= c.hz);
+        }
+        function colGrid() {
+            const total = WALK_CIRCLES.length + WALK_HOUSES.length + AUTO_COL.length;
+            if (COLG.n === total)
+                return COLG.map;
+            const m = new Map(), CELL = COLG.cell, key = (ix, iz) => (ix + 4096) * 8192 + (iz + 4096);
+            const put = (c, x0, x1, z0, z1) => { for (let ix = Math.floor(x0 / CELL); ix <= Math.floor(x1 / CELL); ix++)
+                for (let iz = Math.floor(z0 / CELL); iz <= Math.floor(z1 / CELL); iz++) {
+                    const k = key(ix, iz);
+                    let a = m.get(k);
+                    if (!a) {
+                        a = [];
+                        m.set(k, a);
+                    }
+                    a.push(c);
+                } };
+            WALK_CIRCLES.forEach((o) => { const r = Math.max(0.12, o[2] - 0.12), c = { t: 0, x: o[0], z: o[1], r, h: o[3] === undefined ? 9 : o[3], b: 0, st: 0 }; put(c, c.x - r - 1, c.x + r + 1, c.z - r - 1, c.z + r + 1); });
+            WALK_HOUSES.forEach((h) => { const hx = Math.max(0.3, h.hx - 0.15), hz = Math.max(0.3, h.hz - 0.15), c = { t: 1, x: h.x, z: h.z, hx, hz, c: Math.cos(h.rot), s: Math.sin(h.rot), h: 9, b: 0, st: 0 }, R = Math.hypot(hx, hz) + 1; put(c, c.x - R, c.x + R, c.z - R, c.z + R); });
+            {
+                const hx = (STORE_RECT.x1 - STORE_RECT.x0) / 2 - 0.25, hz = (STORE_RECT.z1 - STORE_RECT.z0) / 2 - 0.25, c = { t: 1, x: (STORE_RECT.x0 + STORE_RECT.x1) / 2, z: (STORE_RECT.z0 + STORE_RECT.z1) / 2, hx, hz, c: 1, s: 0, h: 9, b: 0, st: 0 };
+                put(c, c.x - hx - 1, c.x + hx + 1, c.z - hz - 1, c.z + hz + 1);
+            }
+            AUTO_COL.forEach((c) => { c.st = 0; const R = (c.t === 0 ? c.r : Math.hypot(c.hx, c.hz)) + 1; put(c, c.x - R, c.x + R, c.z - R, c.z + R); });
+            COLG.map = m;
+            COLG.n = total;
+            return m;
+        }
+        function colNear(x, z, rad, fn) {
+            const m = colGrid(), CELL = COLG.cell, st = ++COLG.stamp;
+            for (let ix = Math.floor((x - rad) / CELL); ix <= Math.floor((x + rad) / CELL); ix++)
+                for (let iz = Math.floor((z - rad) / CELL); iz <= Math.floor((z + rad) / CELL); iz++) {
+                    const a = m.get((ix + 4096) * 8192 + (iz + 4096));
+                    if (!a)
+                        continue;
+                    for (let i = 0; i < a.length; i++) {
+                        const c = a[i];
+                        if (c.st === st)
+                            continue;
+                        c.st = st;
+                        fn(c);
+                    }
+                }
+        }
+        const colOut = [0, 0];
+        function camClipFactor(tx, ty, tz, off) {
+            for (let k = 1; k <= 18; k++) {
+                const t = k / 18, px = tx + off.x * t, py = ty + off.y * t, pz = tz + off.z * t, g = groundHeightAt(px, pz);
+                if (g !== null && py < g + 0.3)
+                    return Math.max(0.18, (k - 1) / 18 * 0.95);
+                const yRel = py - (g === null ? 0 : g);
+                let hit = false;
+                colNear(px, pz, 0.4, (c) => { if (hit || c.nocam)
+                    return; if (c.b <= yRel && c.h > yRel && colHit(c, px, pz, 0.18, -1))
+                    hit = true; });
+                if (hit)
+                    return Math.max(0.18, (k - 1) / 18 * 0.95);
+            }
+            return 1;
+        }
+        function colResolve(x, z, rad, feet) {
+            for (let it = 0; it < 4; it++) {
+                let moved = false;
+                colNear(x, z, rad + 1, (c) => {
+                    if (c.h <= feet + 0.02 || c.b >= 1.9)
+                        return;
+                    const dx = x - c.x, dz = z - c.z;
+                    if (c.t === 0) {
+                        const R = c.r + rad, d2 = dx * dx + dz * dz;
+                        if (d2 < R * R) {
+                            const d = Math.sqrt(d2) || 1e-4;
+                            x = c.x + dx / d * R;
+                            z = c.z + dz / d * R;
+                            moved = true;
+                        }
+                        return;
+                    }
+                    const lx = dx * c.c - dz * c.s, lz = dx * c.s + dz * c.c, qx = Math.max(-c.hx, Math.min(c.hx, lx)), qz = Math.max(-c.hz, Math.min(c.hz, lz)), ex = lx - qx, ez = lz - qz, d2 = ex * ex + ez * ez;
+                    if (d2 >= rad * rad)
+                        return;
+                    let nx, nz;
+                    if (d2 > 1e-8) {
+                        const d = Math.sqrt(d2);
+                        nx = qx + ex / d * rad;
+                        nz = qz + ez / d * rad;
+                    }
+                    else {
+                        const px = c.hx - Math.abs(lx), pz = c.hz - Math.abs(lz);
+                        if (px < pz) {
+                            nx = (lx < 0 ? -1 : 1) * (c.hx + rad);
+                            nz = lz;
+                        }
+                        else {
+                            nx = lx;
+                            nz = (lz < 0 ? -1 : 1) * (c.hz + rad);
+                        }
+                    }
+                    x = c.x + nx * c.c + nz * c.s;
+                    z = c.z - nx * c.s + nz * c.c;
+                    moved = true;
+                });
+                // other people standing around (home marina townsfolk) are solid too
+                for (let i = 0; i < npcs.length; i++) {
+                    const e = npcs[i];
+                    if (e.harbor || !e.group || !e.group.visible)
+                        continue;
+                    const dx = x - e.group.position.x, dz = z - e.group.position.z, R = 0.42 + rad, d2 = dx * dx + dz * dz;
+                    if (d2 < R * R && feet < 1.2) {
+                        const d = Math.sqrt(d2) || 1e-4;
+                        x = e.group.position.x + dx / d * R;
+                        z = e.group.position.z + dz / d * R;
+                        moved = true;
+                    }
+                }
+                if (!moved)
+                    break;
+            }
+            colOut[0] = x;
+            colOut[1] = z;
+            return colOut;
+        }
+        function camPiece(o) { for (let p = o; p; p = p.parent)
+            if (p.userData && (p.userData.cbBox || p.userData.cbScreen || p.userData.cbNear !== undefined || p.userData.cbFollow))
+                return true; return false; } // (pieces that already hide themselves when they are in the camera's way)
+        // The boat's own deck: consoles, seats, fish boxes, tower legs and the rest, in the boat's local frame (the boat turns, so these turn with it)
+        function deckColGenerate(group, def) {
+            const list = [], inv = new THREE.Matrix4().copy(group.matrixWorld).invert(), m4 = new THREE.Matrix4(), B = new THREE.Box3(), lc = new THREE.Vector3(), cc = group.userData.cabinCollision;
+            const maxX = def.beam * 0.36, maxZ = def.length * 0.4, ang = group.userData.angler;
+            group.updateMatrixWorld(true);
+            group.traverse((o) => {
+                if (!o.isMesh || !o.geometry || !o.visible || o.userData.noCollide)
+                    return;
+                for (let p = o; p; p = p.parent) {
+                    if (!p.visible || p === ang || p.userData.noCollide)
+                        return;
+                    if (p === group)
+                        break;
+                }
+                if (!o.geometry.boundingBox)
+                    o.geometry.computeBoundingBox();
+                const gb = o.geometry.boundingBox;
+                m4.multiplyMatrices(inv, o.matrixWorld);
+                B.copy(gb).applyMatrix4(m4);
+                const w = B.max.x - B.min.x, d = B.max.z - B.min.z, cx = (B.min.x + B.max.x) / 2, cz = (B.min.z + B.max.z) / 2;
+                if (w > 3.2 || d > 3.2 || Math.abs(cx) > maxX * 1.05 || Math.abs(cz) > maxZ * 1.05)
+                    return;
+                const dy = deckHeightAt(def, cx, cz), top = B.max.y - dy, base = B.min.y - dy;
+                if (top < 0.5 || base > 1.5 || top > 6 || (top - base < 0.2 && base > 0.9))
+                    return; // (thin slabs up at head height are canopies and shelves, not walls)
+                if (Math.min(w, d) < 0.25 && top < 1.0)
+                    return; // (thin low panels - rod racks, trim, lids - are not obstacles)
+                if (cc && isInsideCabinFootprint(cc, cx, cz, -0.35))
+                    return; // the cabin has its own walls, door and furniture rules
+                const e = m4.elements, sx = Math.hypot(e[0], e[1], e[2]) || 1, szz = Math.hypot(e[8], e[9], e[10]) || 1, upright = e[5] / (Math.hypot(e[4], e[5], e[6]) || 1) > 0.97, round = /Cylinder|Sphere|Cone|Circle|Lathe/.test(o.geometry.type);
+                if (round || !upright) {
+                    list.push({ t: 0, x: cx, z: cz, r: Math.max(0.08, Math.min(1.2, Math.max(w, d) / 2) - 0.08), h: top, b: Math.max(0, base), st: 0 });
+                    return;
+                }
+                lc.set((gb.min.x + gb.max.x) / 2, (gb.min.y + gb.max.y) / 2, (gb.min.z + gb.max.z) / 2).applyMatrix4(m4);
+                list.push({ t: 1, x: lc.x, z: lc.z, hx: Math.max(0.08, (gb.max.x - gb.min.x) / 2 * sx - 0.08), hz: Math.max(0.08, (gb.max.z - gb.min.z) / 2 * szz - 0.08), c: e[0] / sx, s: -e[2] / sx, h: top, b: Math.max(0, base), st: 0 });
+            });
+            group.userData.deckCol = list;
+            return list;
+        }
+        function deckResolve(list, x, z, rad, feet) {
+            for (let it = 0; it < 3; it++) {
+                let moved = false;
+                for (let i = 0; i < list.length; i++) {
+                    const c = list[i];
+                    if (c.h <= feet + 0.02)
+                        continue;
+                    const dx = x - c.x, dz = z - c.z;
+                    if (c.t === 0) {
+                        const R = c.r + rad, d2 = dx * dx + dz * dz;
+                        if (d2 < R * R) {
+                            const d = Math.sqrt(d2) || 1e-4;
+                            x = c.x + dx / d * R;
+                            z = c.z + dz / d * R;
+                            moved = true;
+                        }
+                        continue;
+                    }
+                    const lx = dx * c.c - dz * c.s, lz = dx * c.s + dz * c.c, qx = Math.max(-c.hx, Math.min(c.hx, lx)), qz = Math.max(-c.hz, Math.min(c.hz, lz)), ex = lx - qx, ez = lz - qz, d2 = ex * ex + ez * ez;
+                    if (d2 >= rad * rad)
+                        continue;
+                    let nx, nz;
+                    if (d2 > 1e-8) {
+                        const d = Math.sqrt(d2);
+                        nx = qx + ex / d * rad;
+                        nz = qz + ez / d * rad;
+                    }
+                    else {
+                        const px = c.hx - Math.abs(lx), pz = c.hz - Math.abs(lz);
+                        if (px < pz) {
+                            nx = (lx < 0 ? -1 : 1) * (c.hx + rad);
+                            nz = lz;
+                        }
+                        else {
+                            nx = lx;
+                            nz = (lz < 0 ? -1 : 1) * (c.hz + rad);
+                        }
+                    }
+                    x = c.x + nx * c.c + nz * c.s;
+                    z = c.z - nx * c.s + nz * c.c;
+                    moved = true;
+                }
+                if (!moved)
+                    break;
+            }
+            colOut[0] = x;
+            colOut[1] = z;
+            return colOut;
+        }
+        function colAutoGenerate() {
+            const B = new THREE.Box3(), sz = new THREE.Vector3(), ct = new THREE.Vector3(), lc = new THREE.Vector3();
+            AUTO_COL.length = 0;
+            scene.updateMatrixWorld(true);
+            scene.traverse((o) => {
+                if (!o.isMesh || !o.geometry || o.userData.noCollide)
+                    return;
+                for (let p = o; p; p = p.parent)
+                    if (!p.visible || p.userData.noCollide)
+                        return;
+                B.setFromObject(o);
+                if (B.isEmpty())
+                    return;
+                B.getSize(sz);
+                B.getCenter(ct);
+                if (sz.x > 30 || sz.z > 30 || sz.y < 0.55)
+                    return;
+                const g = groundHeightAt(ct.x, ct.z);
+                if (g === null || g === undefined)
+                    return;
+                if (Math.hypot(ct.x - keyCenter.x, ct.z - keyCenter.z) > 260)
+                    return;
+                const top = B.max.y - g, base = B.min.y - g;
+                if (top < 0.5 || base > 1.5 || (top - base < 0.2 && base > 0.9))
+                    return;
+                const w = sz.x, d = sz.z;
+                if (!o.geometry.boundingBox)
+                    o.geometry.computeBoundingBox();
+                const gb = o.geometry.boundingBox, e = o.matrixWorld.elements, sx = Math.hypot(e[0], e[1], e[2]) || 1, szz = Math.hypot(e[8], e[9], e[10]) || 1, upright = Math.hypot(e[4], e[5], e[6]) > 0 && e[5] / (Math.hypot(e[4], e[5], e[6]) || 1) > 0.97;
+                const pts = [[ct.x, ct.z], [B.min.x + w * 0.3, B.min.z + d * 0.3], [B.max.x - w * 0.3, B.min.z + d * 0.3], [B.min.x + w * 0.3, B.max.z - d * 0.3], [B.max.x - w * 0.3, B.max.z - d * 0.3]];
+                if (pts.some((q) => walkBlocked(q[0], q[1])))
+                    return; // (walkBlocked already includes the colliders made so far in this pass: a lamp's five parts become one)
+                const gt = o.geometry.type, round = /Cylinder|Sphere|Cone|Circle|Lathe/.test(gt);
+                if (gt === "BufferGeometry" && Math.max(w, d) > 3.0)
+                    return; // (merged or lofted shapes can be huge and hollow: a dock run, a roof, a whole yard. Boxes and cylinders are trustworthy.)
+                const h = Math.min(top, 8);
+                if (round || !upright) {
+                    const r = Math.max(0.12, Math.min(2.5, round && upright ? Math.max(w, d) / 2 : Math.max(w, d) / 2));
+                    AUTO_COL.push({ t: 0, x: ct.x, z: ct.z, r, h, b: Math.max(0, base), st: 0, nocam: camPiece(o) });
+                    return;
+                }
+                lc.set((gb.min.x + gb.max.x) / 2, (gb.min.y + gb.max.y) / 2, (gb.min.z + gb.max.z) / 2).applyMatrix4(o.matrixWorld);
+                const ax = e[0] / sx, az = e[2] / sx;
+                AUTO_COL.push({ t: 1, x: lc.x, z: lc.z, hx: Math.max(0.1, (gb.max.x - gb.min.x) / 2 * sx), hz: Math.max(0.1, (gb.max.z - gb.min.z) / 2 * szz), c: ax, s: -az, h, b: Math.max(0, base), st: 0, nocam: camPiece(o) });
+            });
+            COLG.n = -1;
+            return AUTO_COL.length;
         }
         const shopWorldPos = new THREE.Vector3(keyCenter.x + STORE.cx, QUAY.y, keyCenter.z + STORE.cz + STORE.d / 2 + 1.5); // stand at the door to trade
         function buildMarinaStore() {
@@ -17553,6 +17833,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         let gear = "high"; // "low" = trolling range, "high" = full speed range
         let wheelAngle = 0; // -1 (full left) .. 1 (full right) — eases back toward center on its own
         let yawRate = 0; // current turning speed, eases toward what the wheel commands
+        colAutoGenerate(); // (the static world is complete: make everything that looks solid solid, before the boat, people and animals are added)
         let currentBoatGroup = null;
         let boatDef = BOATS[stateRef.current.boatIndex];
         let walkMode = false;
@@ -19484,7 +19765,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ===== sea landmarks (end) =====
         if (BUILD.dev)
-            window.__charter = { get camBlockers() { return camBlockers; }, get jumpY() { return jumpY; }, get sprintAmt() { return sprintAmt; }, get walkMode() { return walkMode; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
+            window.__charter = { get camBlockers() { return camBlockers; }, get jumpY() { return jumpY; }, get sprintAmt() { return sprintAmt; }, get walkMode() { return walkMode; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get colResolve() { return colResolve; }, get deckColGenerate() { return deckColGenerate; }, get deckResolve() { return deckResolve; }, get currentBoatGroup() { return currentBoatGroup; }, get walkPos() { return walkPos; }, get boatHeading() { return boatHeading; }, set boatHeading(v) { boatHeading = v; }, get DECK_R() { return DECK_R; }, get hullBlockedAt() { return hullBlockedAt; }, get camClipCur() { return camClipCur; }, get AUTO_COL() { return AUTO_COL; }, PLAYER_R, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
         // Pays out XP (with the streak and perk multipliers) and any level rewards.
         function awardXp(base) {
             const res = questAddXp(quest, base);
@@ -19590,6 +19871,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         function charterVisBuild(a) {
             const group = new THREE.Group();
             group.name = "charterClients";
+            group.userData.noCollide = true;
             const clients = [], rnd = questRng("cl|" + a.offer.seed);
             const shirts = [0xc0504d, 0x4f81bd, 0x9bbb59, 0xf2a93b, 0x8064a2, 0x3fb8af, 0xd4d4d4, 0xe88fb4];
             for (let i = 0; i < a.offer.size; i++) {
@@ -20881,7 +21163,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         };
         let fightUiT = 0, reelClickT = 0, dragSndT = 0, buzzT = 0;
         const _cbRay = new THREE.Ray(), _cbHit = new THREE.Vector3();
-        let camDistCur = 22; // (the camera's current follow distance, easing towards the wanted one)
+        let camDistCur = 22, camClipCur = 1; // (the camera's current follow distance, easing towards the wanted one)
         let boardAnim = null; // quick fade while a far-away "Back to boat" carries the player aboard
         let travelAnim = null, camSnap = 0; // travel fade in progress; frames left in which the camera snaps instead of gliding
         let prevMode = "idle";
@@ -23188,6 +23470,26 @@ function DeepWaterPrototype({ onExit, newLook }) {
                                     }
                                 }
                             }
+                            { // consoles, seats, boxes and tower legs on the deck push the body out and let it slide past
+                                const dl = currentBoatGroup.userData.deckCol || deckColGenerate(currentBoatGroup, boatDef);
+                                if (dl.length) {
+                                    let q = deckResolve(dl, walkPos.x, walkPos.z, DECK_R, jumpY), qx = q[0], qz = q[1];
+                                    const mxX = boatDef.beam * 0.36, mxZ = boatDef.length * 0.4, ee = Math.hypot(qx / mxX, qz / mxZ);
+                                    if (ee > 1) {
+                                        qx /= ee;
+                                        qz /= ee;
+                                    }
+                                    q = deckResolve(dl, qx, qz, DECK_R, jumpY);
+                                    if (Math.hypot(q[0] - qx, q[1] - qz) < 0.02) {
+                                        walkPos.x = q[0];
+                                        walkPos.z = q[1];
+                                    }
+                                    else {
+                                        walkPos.x = prevX;
+                                        walkPos.z = prevZ;
+                                    }
+                                }
+                            }
                             if (!stateRef.current.firstPerson) {
                                 // Third-person: character visibly turns to face the direction
                                 // it's walking — except for near-pure backward movement (S
@@ -23529,17 +23831,23 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         const intendedAX = ashorePos.x + rmx * ASHORE_WALK_SPEED * aSpd * sprintMulA * dt;
                         const intendedAZ = ashorePos.z + rmz * ASHORE_WALK_SPEED * aSpd * sprintMulA * dt;
                         let walkX = intendedAX, walkZ = intendedAZ;
-                        if (walkBlocked(walkX, walkZ) && !walkBlocked(ashorePos.x, ashorePos.z)) { // walls, trunks and posts: slide along them instead of walking through (and a player already inside one can always walk out)
-                            if (!walkBlocked(walkX, ashorePos.z))
+                        {
+                            const rs = colResolve(walkX, walkZ, PLAYER_R, jumpY);
+                            walkX = rs[0];
+                            walkZ = rs[1];
+                        } // walls, trunks, posts, props and people push the body out; moving along them slides
+                        let groundThere = groundHeightAt(walkX, walkZ);
+                        if (groundThere === null) { // pushed toward the water by a wall: stay on the dry side rather than freezing
+                            const gx = groundHeightAt(walkX, ashorePos.z), gz = groundHeightAt(ashorePos.x, walkZ);
+                            if (gx !== null) {
                                 walkZ = ashorePos.z;
-                            else if (!walkBlocked(ashorePos.x, walkZ))
+                                groundThere = gx;
+                            }
+                            else if (gz !== null) {
                                 walkX = ashorePos.x;
-                            else {
-                                walkX = ashorePos.x;
-                                walkZ = ashorePos.z;
+                                groundThere = gz;
                             }
                         }
-                        const groundThere = groundHeightAt(walkX, walkZ);
                         if (groundThere !== null) {
                             ashorePos.x = walkX;
                             ashorePos.z = walkZ;
@@ -23838,6 +24146,21 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     camDistCur += (wantDist - camDistCur) * (camSnap > 0 ? 1 : Math.min(1, dt * 9)); // zoom eases rather than jumping
                     const effectiveDist = camDistCur;
                     const camOffset = new THREE.Vector3(Math.sin(headingRef + s.orbitYaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(headingRef + s.orbitYaw) * Math.cos(camPitch)).multiplyScalar(effectiveDist);
+                    if ((ashoreMode || walkMode) && !(BUILD.dev && s.freeCam)) { // on foot the camera arm shortens instead of passing through walls, trunks and the ground, and eases back out when clear
+                        const want = camClipFactor(orbitTargetX, orbitTargetY, orbitTargetZ, camOffset);
+                        camClipCur += (want - camClipCur) * (want < camClipCur ? Math.min(1, dt * 14) : Math.min(1, dt * 2.2));
+                    }
+                    else
+                        camClipCur += (1 - camClipCur) * Math.min(1, dt * 4);
+                    if (camClipCur < 0.999)
+                        camOffset.multiplyScalar(camClipCur);
+                    {
+                        const hideBody = camClipCur < 0.3;
+                        if (ashoreMode)
+                            ashoreAngler.visible = !hideBody;
+                        else if (angler && walkMode && hideBody)
+                            angler.visible = false;
+                    } // (pressed right up against a wall the camera sits at the character's shoulder, so the body steps out of the shot)
                     const desiredCamPos = new THREE.Vector3(orbitTargetX, orbitTargetY, orbitTargetZ).add(camOffset);
                     camera.position.lerp(desiredCamPos, camSnap > 0 || (drivingNow && !ashoreMode) ? 1 : 1 - Math.pow(0.001, dt)); // (while driving the camera is rigid with the boat: no lag, so they turn together)
                     if (camSnap > 0)
