@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.63", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.63.1", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "5 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -18383,7 +18383,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         // a slow lap of the basin, out to a snapper or grouper ground to fish, with the dolphins riding his bow, then another ground, then home.
         // He is always willing to talk: a button shows within reach (on the boat, or on foot at the dock); he stops while you talk.
         const GP_SPOT_IDS = ["goliathrock", "hardbottom", "twelvemile", "snapperhump", "reefballs", "snapperbanks", "tugboat", "pinnacle"];
-        const GP_LOOK = (() => { const d = BOATS[1], l = boatLookDefault(d); return Object.assign({}, l, { h: boatHexStr(0xf1ede0), a: boatHexStr(0xb3262d), st: "double", dk: "teak", tp: "ttop", nm: "SECOND WIND", pt: "Horseshoe Beach, FL" }); })(); // (a placeholder name: change nm to rename her)
+        const GP_LOOK = (() => { const d = BOATS[1], l = boatLookDefault(d); return Object.assign({}, l, { h: boatHexStr(0xf1ede0), a: boatHexStr(0xb3262d), st: "double", dk: "teak", tp: "ttop", nm: "SECOND WIND", pt: "Horseshoe Beach, FL" }, { tp: "canvas" }); })(); // (a placeholder name: change nm to rename her)
         const gp = { def: BOATS[1], group: null, angler: null, x: 0, z: 0, h: 0, spd: 0, mode: "dock", modeT: 0, step: -1, spot: null, route: [], routeI: 0, stuck: 0, stuckT: 0, replans: 0, hold: 0, near: null, nearAshore: false, dolph: null, bite: { t: 25, u: -1 }, stow: 1, ready: false, spotName: "", line: null, lapPts: null, cruiseC: null, dockSpot: null };
         gp.group = buildBoat(gp.def, GP_LOOK);
         gp.group.visible = false;
@@ -28186,7 +28186,7 @@ function Portrait({ spec, mood, size, lite }) {
 // how = "talk" (face to face) or "radio" (a call, with a crackle frame). Tap, Enter, E or Space moves on; Skip jumps to the next choice.
 const STORY_ACCENT = { you: "#7fd0ea", marlow: "#ffb070", dana: "#6fd6c8", pete: "#e6c27a", gus: "#e0a060", tobe: "#7cc4f4", wren: "#7fe0b8", rainey: "#f0a870", mae: "#a8c4d4", hollis: "#8cd49c", jake: "#ee7a62", tilly: "#f4c860", imani: "#7fd6e6", ruth: "#b8c8d0", narr: "#c8d4d8" };
 STORY_ACCENT.gp = "#e8a46a";
-STORY_CAST.gp = { name: "Captain G.P.", role: "Old salt of Horseshoe Beach", age: 2, brow: "thick", hat: { style: "cap", color: 0x8c2f27 }, look: { skin: "s3", hair: "short", hairColor: "grey", beard: "mustache", build: "stocky", top: { id: "top.fishing", color: 0xc9d3c4 }, bottom: { id: "bot.dock", color: 0xc2b48a } } };
+STORY_CAST.gp = { name: "Captain G.P.", role: "Old salt of Horseshoe Beach", age: 2, brow: "med", hat: { style: "visor", color: 0x8a7f62 }, glasses: { style: "specs", color: 0x8a8f94 }, look: { skin: "s3", face: "long", hair: "slick", hairColor: "grey", beard: "goatee", build: "avg", tat: "bands", tatCol: "black", top: { id: "top.tank", color: 0xf2f0e6 }, bottom: { id: "bot.board", color: 0x2d5f9a, pat: "floral", trim: 0xe9f1f5 } } }; // looks drawn from Wolf's photos of his dad: camo-tan visor, wire glasses, grey stubble beard, white sleeveless tee, blue island-print shorts, forearm tattoo
 // ---- Captain G.P. (v0.63): the one special roaming NPC. His stories go in GP_STORIES, told once each, in order; after that he chats from GP_CHATTER. ----
 // A story is { id, title, lines: [[who, text, mood], ...] } with who = "gp" or "you", and mood one of neutral happy worried proud annoyed surprised smug sad.
 // {spot} in any line becomes the name of the ground he is on right now. The lines below are PLACEHOLDERS (general fishing sense, nothing about his life): swap in the real stories.
