@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.61", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.62", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "5 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -4852,6 +4852,22 @@ const QUEST_GIVERS = [
         say: { offer: "I've got charter guests who want fish on the table tonight. Can you help?", active: "The guests are getting hungry. How's the fishing?", ready: "That's exactly what I needed. Here's your cut.", done: "We're all set today. Check back tomorrow, there's always another booking." } },
     { id: "pete", name: "Old Pete", role: "Retired guide", where: "down by the beach", pool: ["remote", "weight", "species"],
         say: { offer: "The close-in water's picked over. Real fish are out in the blue. Want a challenge?", active: "Don't hug the shore. Go find the birds.", ready: "Ha! Knew you had it in you. Take this.", done: "Enough for today. Rest up, the sea'll still be there tomorrow." } },
+    // Horseshoe Beach (v0.62): people who turn up in town as you level, each paying better than the dock and each with a story of their own (QUEST_LINES, home: true)
+    { id: "rainey", name: "Rainey Pruitt", role: "Cook at The Shrimp Boat", where: "on the overlook deck", level: 3, pay: 1.5, line: "kitchen", tag: "kitchen",
+        only: ["Spotted Seatrout", "Redfish", "Mangrove Snapper", "Yellowtail Snapper", "Strawberry Grouper", "Mutton Snapper", "Gag Grouper", "Hogfish", "Pompano", "Mahi-Mahi", "Cobia", "Flounder", "Snook"], pool: ["species", "any", "species", "zone"],
+        say: { offer: "Dinner rush is in three hours and the walk-in is half empty. Can you stock me?", active: "Ticket's open, captain. Fish don't fry themselves.", ready: "Now THAT is a table-fish order. Chef's kiss. Here's the kitchen's cut.", done: "Kitchen's closed and stocked. Come by tomorrow, I'll have a new ticket." } },
+    { id: "mae", name: "Mae Whitcomb", role: "Buyer at The Fish House", where: "on the quay", level: 5, pay: 1.6, line: "fishhouse", tag: "fishhouse",
+        pool: ["sell", "any", "sell", "zone"],
+        say: { offer: "I buy by the pound and I pay on the spot. Bring me a load and I'll add a bonus.", active: "Scale's warm and the ice is fresh. Bring me fish.", ready: "Good weight, good ice. That's how you earn a standing order.", done: "That's the day's buying. I'll have new numbers tomorrow." } },
+    { id: "hollis", name: "Warden Dale Hollis", role: "Wildlife officer", where: "up by the road", level: 6, pay: 1.4, line: "warden", tag: "warden",
+        pool: ["release", "release", "zone", "any"],
+        say: { offer: "Honest anglers keep this coast alive. I've got work for somebody who knows a slot limit when they see one.", active: "Measure twice, keep once. The ruler doesn't lie.", ready: "Clean and legal. I wish everybody fished like you.", done: "That's all the paperwork for today. See you on the water." } },
+    { id: "jake", name: "Jake Dunning", role: "Owner, Jake's Waterfront Lounge", where: "on the overlook deck", level: 8, pay: 1.5, line: "wall", tag: "wall",
+        only: ["Redfish", "Snook", "Cobia", "Amberjack", "King Mackerel", "Mahi-Mahi", "Gag Grouper", "Black Drum", "Tarpon", "Great Barracuda", "Mutton Snapper"], pool: ["weight", "species", "weight"],
+        say: { offer: "My wall has room for a big one, and a big one earns a free round. You in?", active: "Wall's still bare, captain. Bring me something worth a picture.", ready: "Look at the size of that! Pictures, everybody! Here's your cut.", done: "Wall's full for today. Tomorrow I'm looking for something bigger." } },
+    { id: "tilly", name: "Tilly Boudreau", role: "Boatyard and hoist", where: "by the boat hoist", level: 10, pay: 1.5, line: "yard", tag: "yard",
+        pool: ["haul", "remote", "zone", "haul"],
+        say: { offer: "The yard eats money and bait. I pay for pots hauled and miles run. Interested?", active: "Boats don't fix themselves and neither do my accounts. Go on.", ready: "Pots clean, miles logged. Take your pay and an old yardhand's thanks.", done: "Yard's quiet. I'll have more work tomorrow." } },
     // the harbors (v38): each has a person with a daily job for fishing in their own area
     { id: "wren", name: "Wren Okafor", role: "Trading post", where: "Shoals Landing", region: "shoals", port: "shoalsLanding", pool: ["region", "species", "haul", "ground", "sell"],
         say: { offer: "Orders keep coming and the shelf is bare. Can you fill one?", active: "Tide's turning, so now is the time to fish the bars.", ready: "That is exactly what I asked for. Here is your share.", done: "No more orders today. The book is closed until morning." } },
@@ -4893,6 +4909,11 @@ function questGenerate(giver, dayKey, level, speciesInfo, zones, ctx) {
     const bump = Math.floor((level - 1) / 4); // bigger asks as the player levels up
     const reg = giver.region ? REGIONS.find((r) => r.id === giver.region) : null, rname = reg ? reg.name : "";
     let type = pick(giver.pool), spp = speciesInfo;
+    if (giver.only) {
+        const sub = speciesInfo.filter((s0) => giver.only.indexOf(s0.name) >= 0);
+        if (sub.length)
+            spp = sub;
+    } // a town giver asks for their kind of fish
     if (reg) { // a harbor giver only asks for what their own water holds
         const rp = REGION_POOLS[reg.id], names = rp ? poolParse(rp.pool).map((e) => e.n) : [], sub = speciesInfo.filter((s) => names.indexOf(s.name) >= 0);
         if (sub.length)
@@ -4976,7 +4997,10 @@ function questGenerate(giver, dayKey, level, speciesInfo, zones, ctx) {
         m.desc = "Land " + m.target + " fish at the rich fishing grounds, out beyond the marina's home waters.";
     }
     const mult = 1 + 0.05 * (level - 1);
-    m.reward = { xp: Math.round(points * 15 * mult), money: Math.round(points * 12 * mult) };
+    const pay = (giver.pay || 1) * (giver.line && ctx && ctx.lines && ctx.lines[giver.line] && ctx.lines[giver.line].st === "done" ? 1.2 : 1); // a finished story makes you a regular
+    m.reward = { xp: Math.round(points * 15 * mult), money: Math.round(points * 12 * mult * pay) };
+    if (pay > 1)
+        m.pay = Math.round(pay * 100) / 100;
     return m;
 }
 // ---------- Story: the main storyline (chapters of steps) ----------
@@ -5011,6 +5035,11 @@ const STORY_CAST = {
     odell: { name: "Odell Pruitt", role: "Lamp keeper, Keeper's Dock", age: 2, brow: "thick", acc: "pipe", look: { skin: "s6", hair: "bald", hairColor: "white", beard: "full", build: "stocky", top: { id: "top.coat", color: 0x2a3a52 }, bottom: { id: "bot.trousers", color: 0x38414a } } },
     vance: { name: "Dr. Eleanor Vance", role: "Fort historian and diver", age: 1, brow: "thin", glasses: { style: "specs", color: 0x6a4a2a }, look: { body: "f", skin: "s2", hair: "bun", hairColor: "grey", beard: "none", build: "avg", top: { id: "top.blouse", color: 0x8aa89a }, bottom: { id: "bot.trousers", color: 0x6b5a3a } } },
     bram: { name: "Bram Kowalski", role: "Mason and jetty diver", age: 1, brow: "thick", hat: { style: "cap", color: 0x555b60 }, look: { skin: "s1", hair: "buzz", hairColor: "blond", beard: "stubble", build: "stocky", top: { id: "top.slicker", color: 0xe0b020 }, bottom: { id: "bot.jeans", color: 0x3d5f86 } } },
+    rainey: { name: "Rainey Pruitt", role: "Cook, The Shrimp Boat", age: 1, brow: "med", look: { body: "f", skin: "s4", hair: "bun", hairColor: "black", beard: "none", build: "stocky", top: { id: "top.breton", color: 0xf0eee4, trim: 0x2a4a7a }, bottom: { id: "bot.dock", color: 0xc9b88a }, extra: { id: "ext.apron", color: 0xd8d2c0 } } },
+    mae: { name: "Mae Whitcomb", role: "The Fish House", age: 2, brow: "thin", glasses: { style: "specs", color: 0x6a5a3a }, look: { body: "f", skin: "s2", hair: "short", hairColor: "grey", beard: "none", build: "avg", top: { id: "top.work", color: 0x5a7a8a }, bottom: { id: "bot.bibs", color: 0xb08a3a } } },
+    hollis: { name: "Warden Dale Hollis", role: "Wildlife officer", age: 1, brow: "thick", hat: { style: "cap", color: 0x2f5a3a }, glasses: { style: "shades", color: 0x1f2a24 }, look: { skin: "s5", hair: "buzz", hairColor: "black", beard: "mustache", build: "avg", top: { id: "top.polo", color: 0x3f6a4a }, bottom: { id: "bot.cargo", color: 0x8a7a52 } } },
+    jake: { name: "Jake Dunning", role: "Jake's Waterfront Lounge", age: 1, brow: "med", hat: { style: "cap", color: 0xc4402a }, look: { skin: "s3", hair: "short", hairColor: "auburn", beard: "full", build: "stocky", top: { id: "top.varsity", color: 0xc4402a, trim: 0xf2eee0 }, bottom: { id: "bot.shorts", color: 0x3a4a62 } } },
+    tilly: { name: "Tilly Boudreau", role: "Boatyard and hoist", age: 1, brow: "thick", hat: { style: "cap", color: 0xe0a020 }, look: { body: "f", skin: "s6", hair: "braid", hairColor: "black", beard: "none", build: "stocky", top: { id: "top.work", color: 0xe0a020 }, bottom: { id: "bot.overalls", color: 0x3a4a6a } } },
 };
 const STORY_REGION_NAMES = (() => { const o = { marina: "the marina" }; REGIONS.forEach((r) => { if (r.id !== "marina")
     o[r.id] = r.name; }); return o; })();
@@ -5724,10 +5753,93 @@ const QUEST_LINES = [
                 goal: [{ type: "catchIn", region: "fort", species: "Mutton Snapper", n: 2 }, { type: "catchIn", region: "fort", species: "Gag Grouper", n: 2 }],
                 outro: [["vance", "She did. I have her last entry now, thanks to you. Take these. Archive trousers, built for kneeling in the sand.", "proud"]] },
         ] },
+    // ---- Horseshoe Beach lines (v0.62): people in town, each starts when you reach their level and talk to them; they pay money (pay: per step) as well as XP ----
+    { id: "kitchen", home: true, region: "marina", level: 3, who: "rainey", title: "The Shrimp Boat Special", prize: "top.breton", pay: [150, 300, 650],
+        blurb: "Rainey runs the kitchen at The Shrimp Boat and builds her menu around whatever the boats bring in.",
+        steps: [
+            { id: "kitchen.1", title: "Fry Basket", obj: "Land 5 Spotted Seatrout",
+                intro: [["rainey", "Captain! You the one who's been working the grass flats? Good. Speckled trout is the best fry basket on this coast and I am fresh out.", "happy"], ["rainey", "Five speckled trout and I'll put you on the kitchen's list. Early bird gets the good ice.", "neutral"]],
+                goal: [{ type: "catch", n: 5, species: "Spotted Seatrout" }],
+                outro: [["rainey", "Look at those, clear-eyed and cold. Now my cooks stop complaining.", "happy"]] },
+            { id: "kitchen.2", title: "Snapper Night", obj: "Land 4 Mangrove Snapper and 2 Yellowtail Snapper",
+                intro: [["rainey", "Friday is snapper night. Mangrove for the fried, yellowtail for the grilled. People drive out from Cross City for it.", "neutral"], ["rainey", "Four mangroves, two yellowtail. Fish the reef, and don't let them sit warm.", "neutral"]],
+                goal: [{ type: "catch", n: 4, species: "Mangrove Snapper" }, { type: "catch", n: 2, species: "Yellowtail Snapper" }],
+                outro: [["rainey", "That's a full house tonight. You are officially my favorite supplier. Don't tell Mae.", "happy"]] },
+            { id: "kitchen.3", title: "The Full Menu", obj: "Land 5 different species and sell 6 fish",
+                intro: [["rainey", "Last ticket. I'm redoing the whole menu and I want to see everything the water around here offers.", "neutral"], ["rainey", "Bring me five different kinds of fish, then go sell six at the store so my competitors know the dock's got fish. Business is a long game.", "happy"]],
+                goal: [{ type: "variety", n: 5 }, { type: "sold", n: 6 }],
+                outro: [["rainey", "New menu goes up tomorrow. You get a shirt off the staff rack. Order anything you like, it's on the house. Well. Half on the house.", "proud"]] },
+        ] },
+    { id: "fishhouse", home: true, region: "marina", level: 5, who: "mae", title: "The Fish House Contract", prize: "ext.belt", pay: [200, 350, 850],
+        blurb: "Mae buys wholesale for half the Big Bend. A boat that shows up with steady weight earns a standing order.",
+        steps: [
+            { id: "fishhouse.1", title: "A Load of Fish", obj: "Sell 8 fish",
+                intro: [["mae", "Mae Whitcomb, the Fish House. I've watched you tie up. Nobody can say yet whether you're good or lucky.", "neutral"], ["mae", "Sell me eight fish across the counter and I'll know. Dry ice, scale, cash. I don't do handshakes before the weight.", "neutral"]],
+                goal: [{ type: "sold", n: 8 }],
+                outro: [["mae", "Honest weight, fresh ice. Most captains shave a pound. You didn't.", "happy"]] },
+            { id: "fishhouse.2", title: "Heavy Ice", obj: "Land 12 fish",
+                intro: [["mae", "A standing order means volume. Twelve fish, any kind, before the tide turns. I need to know you can fill a cooler.", "neutral"]],
+                goal: [{ type: "catch", n: 12 }],
+                outro: [["mae", "Twelve. That's a cooler. That's a real boat.", "happy"]] },
+            { id: "fishhouse.3", title: "Regular Supplier", obj: "Finish 3 daily jobs and sell 10 fish",
+                intro: [["mae", "Last one. Do three jobs for the people on this dock and sell me ten more fish. The whole marina has to say your name the same way.", "neutral"]],
+                goal: [{ type: "missions", n: 3 }, { type: "sold", n: 10 }],
+                outro: [["mae", "Standing order, signed. You're on my list now. Wear this. A tackle belt keeps a boat's worth of knives where they belong.", "proud"]] },
+        ] },
+    { id: "warden", home: true, region: "marina", level: 6, who: "hollis", title: "Keep It Legal", prize: "top.camo", pay: [250, 400, 950],
+        blurb: "Warden Hollis patrols the Big Bend coast and would rather praise a good angler than write a ticket.",
+        steps: [
+            { id: "warden.1", title: "Catch and Release", obj: "Release 3 fish",
+                intro: [["hollis", "Dale Hollis, wildlife officer. Relax, captain, I'm not here about you. I'm here because you've got a clean boat and I'd like to keep it that way.", "happy"], ["hollis", "A fish that goes back lives to be caught again. Release three. Hold it by the tail, wet your hands first, and send it home.", "neutral"]],
+                goal: [{ type: "release", n: 3 }],
+                outro: [["hollis", "That's how you do it. Most folks yank and toss. You handled them like they mattered.", "happy"]] },
+            { id: "warden.2", title: "Slot Fish", obj: "Land 3 Redfish and release 2 fish",
+                intro: [["hollis", "Redfish have a slot. Too small, too big, they go back. Bull reds especially, they're the breeders and the whole coast depends on them.", "neutral"], ["hollis", "Land three redfish, and let two fish go. Measure, don't guess.", "neutral"]],
+                goal: [{ type: "catch", n: 3, species: "Redfish" }, { type: "release", n: 2 }],
+                outro: [["hollis", "That's the whole job, right there. I'll sleep better tonight.", "proud"]] },
+            { id: "warden.3", title: "The Honest Cooler", obj: "Land 4 different species and release 5 fish",
+                intro: [["hollis", "Final ticket. I want to see variety and restraint in the same trip. Four different species, and five fish back in the water.", "neutral"]],
+                goal: [{ type: "variety", n: 4 }, { type: "release", n: 5 }],
+                outro: [["hollis", "You're better at this than half my deputies. Here, take a camo shirt off my spares. The marsh grass gets in everything.", "proud"]] },
+        ] },
+    { id: "wall", home: true, region: "marina", level: 8, who: "jake", title: "Wall of Fame", prize: "top.varsity", pay: [350, 600, 1500],
+        blurb: "Jake's Waterfront Lounge has a long wall and it wants pictures of big fish, taken the day they came in.",
+        steps: [
+            { id: "wall.1", title: "Something for the Wall", obj: "Land a Redfish of 12 lb or more",
+                intro: [["jake", "Jake Dunning. Lounge, right up on the deck. You see that wall? Twelve feet of empty paneling and a camera that's tired of sunsets.", "happy"], ["jake", "Bring me a redfish, twelve pounds or better, and your picture goes up with a free round for whoever's on deck.", "neutral"]],
+                goal: [{ type: "weight", species: "Redfish", min: 12 }],
+                outro: [["jake", "That is a respectable fish. Picture's going on the wall, right in the middle.", "happy"]] },
+            { id: "wall.2", title: "Mahi Night", obj: "Land 3 Mahi-Mahi",
+                intro: [["jake", "Mahi, three of them, green and gold. A colorful fish is a good bar photo. They go on the board by the pool table.", "happy"]],
+                goal: [{ type: "catch", n: 3, species: "Mahi-Mahi" }],
+                outro: [["jake", "Look at those colors! Folks will stay an hour longer just to look.", "happy"]] },
+            { id: "wall.3", title: "King of the Wall", obj: "Land a King Mackerel of 30 lb or more",
+                intro: [["jake", "Last spot on the wall. The big one. A king mackerel, thirty pounds or more. They hit like a truck and the old-timers love to argue about the one that got away.", "neutral"]],
+                goal: [{ type: "weight", species: "King Mackerel", min: 30 }],
+                outro: [["jake", "Thirty pounds! Everybody, put the drinks down. Captain, the varsity jacket's yours. It says 'Dunning's' on the back. Wear it to the Fourth of July parade.", "proud"]] },
+        ] },
+    { id: "yard", home: true, region: "marina", level: 10, who: "tilly", title: "Yard Work", prize: "bot.overalls", pay: [400, 700, 1700],
+        blurb: "Tilly runs the hoist and the boatyard, and a boat that works for the yard gets its bills settled in fish.",
+        steps: [
+            { id: "yard.1", title: "Pots for the Yard", obj: "Set 3 traps",
+                intro: [["tilly", "Tilly Boudreau. The hoist is mine, the boatyard is mine, and the bills are entirely mine.", "neutral"], ["tilly", "I pay in pots. Set three traps, any kind, and I'll write it off against your haul bill.", "neutral"]],
+                goal: [{ type: "trapset", n: 3 }],
+                outro: [["tilly", "Three pots in the water. That's a start. Trap lines pay for themselves if you're patient.", "happy"]] },
+            { id: "yard.2", title: "Sea Trials", obj: "Find 3 fishing spots",
+                intro: [["tilly", "Boats I work on get sea trials, and sea trials mean knowing where the bottom comes up. Find me three new spots. Use your sonar, not your luck.", "neutral"]],
+                goal: [{ type: "spots", n: 3 }],
+                outro: [["tilly", "Three more marks for the yard chart. Next customer who asks where to go gets a real answer.", "happy"]] },
+            { id: "yard.3", title: "Haul Day", obj: "Haul 3 traps and sell 5 fish",
+                intro: [["tilly", "Last job. Haul three pots and sell five fish at the store. I want to see a boat that sets, waits, hauls and brings home. The whole loop.", "neutral"]],
+                goal: [{ type: "haul", n: 3 }, { type: "sold", n: 5 }],
+                outro: [["tilly", "Whole loop, no shortcuts. You're paid up, captain. And here, a pair of dungarees. Hydraulic oil gets on everything in this yard.", "proud"]] },
+        ] },
 ];
 function qlLine(id) { return QUEST_LINES.find((l) => l.id === id) || null; }
 function qlPort(line) { return PORTS.find((p) => p.id === line.port) || null; }
 function qlReward(line, k) {
+    if (line.pay)
+        return { xp: Math.round(progNeed(line.level) * (k === line.steps.length - 1 ? 0.9 : 0.45)), money: line.pay[k] }; // a town line says what each step pays
     const r = REGIONS.find((x) => x.id === line.region), lv = (r && r.level) || 1, last = k === line.steps.length - 1;
     return { xp: Math.round(progNeed(lv) * (last ? 0.9 : 0.4)), money: Math.round(lv * (last ? 90 : 40)) };
 }
@@ -5768,8 +5880,8 @@ function qlTick(qs) {
     QUEST_LINES.forEach((line) => {
         let L = qs.lines[line.id];
         if (!L) {
-            if (!qs.story.arrived[line.region])
-                return;
+            if (line.home ? questLevelForXp(qs.xp) < line.level : !qs.story.arrived[line.region])
+                return; // a town line starts at its level, a harbor line on the first visit
             L = qs.lines[line.id] = qlFreshState();
             ev.push({ type: "offer", line, step: line.steps[0], first: true });
             return;
@@ -5799,6 +5911,23 @@ function qlPending(qs, regionId) {
     }
     return null;
 }
+const HOME_NPC_WORLD = {}; // where each town person stands (world x, z): filled when they are placed, read for chart pins
+function qlPendingFor(qs, npcId) {
+    for (let i = 0; i < QUEST_LINES.length; i++) {
+        const line = QUEST_LINES[i], L = qs.lines && qs.lines[line.id];
+        if (!L || !line.home || line.who !== npcId)
+            continue;
+        const step = line.steps[L.i];
+        if (!step)
+            continue;
+        if (L.st === "offer")
+            return { kind: "intro", line, step, who: line.who, how: "talk", lines: step.intro };
+        if (L.st === "ready")
+            return { kind: "outro", line, step, who: line.who, how: "talk", lines: step.outro };
+    }
+    return null;
+}
+function lineMarkFor(qs, npcId) { const p = qlPendingFor(qs, npcId); return p ? (p.kind === "intro" ? "offer" : "ready") : null; } // the ★ over a town person
 function qlApplyScene(qs, lineId, kind, played) {
     const line = qlLine(lineId), L = line && qs.lines[lineId];
     let finish = null;
@@ -5856,23 +5985,25 @@ function qlDoneCount(qs) { return QUEST_LINES.filter((l) => qs.lines && qs.lines
 // What the journal shows for a line: { id, title, who, region, port, state: locked | offer | active | ready | done, stepNo, total, obj, where, lines, pin }
 function qlInfo(qs, line) {
     const L = qs.lines && qs.lines[line.id], r = REGIONS.find((x) => x.id === line.region), port = qlPort(line), who = STORY_CAST[line.who] ? STORY_CAST[line.who].name : "";
-    const base = { id: line.id, title: line.title, blurb: line.blurb, who, whoId: line.who, region: line.region, regionName: r ? r.name : line.region, portName: port ? port.name : "", total: line.steps.length, pinHarbor: port ? { x: port.x, z: port.z, name: port.name } : null, pinArea: r ? { x: r.cx !== undefined ? r.cx : r.x, z: r.cz !== undefined ? r.cz : r.z, name: r.name } : null };
+    const hw = line.home ? HOME_NPC_WORLD[line.who] : null, hn = STORY_CAST[line.who] ? STORY_CAST[line.who].role : "";
+    const base = { id: line.id, title: line.title, blurb: line.blurb, who, whoId: line.who, home: !!line.home, region: line.region, regionName: r ? r.name : line.region, portName: line.home ? hn : port ? port.name : "", total: line.steps.length, pinHarbor: hw ? { x: hw.x, z: hw.z, name: who } : port ? { x: port.x, z: port.z, name: port.name } : null, pinArea: line.home ? null : r ? { x: r.cx !== undefined ? r.cx : r.x, z: r.cz !== undefined ? r.cz : r.z, name: r.name } : null };
     if (!L)
-        return { ...base, state: "locked", stepNo: 0, obj: "Sail to " + base.regionName, where: r && r.level ? "Needs level " + r.level : "", lines: [], pin: base.pinArea };
+        return { ...base, state: "locked", stepNo: 0, obj: line.home ? "Reach level " + line.level : "Sail to " + base.regionName, where: line.home ? "Then talk to " + who + " in town" : r && r.level ? "Needs level " + r.level : "", lines: [], pin: line.home ? null : base.pinArea };
     const step = line.steps[L.i];
     if (L.st === "done" || !step)
         return { ...base, state: "done", stepNo: line.steps.length, obj: "Finished", where: "", lines: [], pin: null };
     const out = { ...base, state: L.st, stepNo: L.i + 1, stepTitle: step.title, obj: step.obj, where: "", lines: [], pin: null };
+    const at = line.home ? "(" + hn + ")" : "at " + base.portName;
     if (L.st === "offer") {
-        out.where = "Talk to " + who + " at " + base.portName;
+        out.where = "Talk to " + who + " " + at;
         out.pin = base.pinHarbor;
     }
     else if (L.st === "active") {
         out.lines = qlGoalLines(qs, line, L);
-        out.pin = base.pinArea;
+        out.pin = line.home ? null : base.pinArea;
     }
     else {
-        out.where = "Report back to " + who + " at " + base.portName;
+        out.where = "Report back to " + who + " " + at;
         out.pin = base.pinHarbor;
     }
     return out;
@@ -5897,13 +6028,14 @@ function questTrackInfo(qs) {
         if (m && g && m.status !== "done") {
             const port = g.port ? PORTS.find((p) => p.id === g.port) : null;
             let where = "", pin = null;
+            const hw = HOME_NPC_WORLD[g.id], homePin = hw ? { x: hw.x, z: hw.z, name: g.name } : null;
             if (m.status === "offered") {
                 where = "Talk to " + g.name + " " + (g.port ? "at " + g.where : g.where);
-                pin = port ? { x: port.x, z: port.z, name: port.name } : null;
+                pin = port ? { x: port.x, z: port.z, name: port.name } : homePin;
             }
             else if (m.status === "ready") {
                 where = "Hand it in to " + g.name + " " + (g.port ? "at " + g.where : g.where);
-                pin = port ? { x: port.x, z: port.z, name: port.name } : null;
+                pin = port ? { x: port.x, z: port.z, name: port.name } : homePin;
             }
             else if (m.region)
                 pin = questRegionPin(m.region);
@@ -5983,7 +6115,7 @@ function questEnsureDay(qs, speciesInfo) {
     const key = questDayKey(qs.dayOffset);
     if (qs.day === key && qs.missions.length === QUEST_GIVERS.length)
         return false;
-    const level = questLevelForXp(qs.xp), old = qs.missions || [], ctx = { found: qs.stats.spotsFound };
+    const level = questLevelForXp(qs.xp), old = qs.missions || [], ctx = { found: qs.stats.spotsFound, lines: qs.lines };
     if (qs.day === key) { // the same day with new givers (an update): keep every job already taken, add the missing ones
         qs.missions = QUEST_GIVERS.map((g) => old.find((m) => m.giver === g.id) || questGenerate(g, key, level, questSpeciesPool(qs, speciesInfo), questOpenZones(qs), ctx));
         return true;
@@ -10778,6 +10910,77 @@ const FISH_METHODS = [
     { id: "live", name: "Live bait", icon: "🐟", short: "Free-line", blurb: "Free-line a live bait from the cooler. When a fish grabs it, hold the spool so it can swallow, then flick to set the hook. Dock or anchored boat." },
     { id: "troll", name: "Troll", icon: "🌊", short: "Lines out", blurb: "Run lines behind the moving boat. Pelagics strike when the speed suits them. Only while underway." },
 ];
+// ---- How to fish each way (v0.62): the guide screen and the one-line coach read from this ----
+// {reel} {cast} {twitch} {spool} {hook} are replaced by the key the player has bound (PC) or by the on-screen control's name (phone).
+const FISH_GUIDE = {
+    bottom: { best: "Reef and bottom fish: snappers, groupers, grunts, sheepshead. The easiest way to start, from the dock or an anchored boat.",
+        steps: [["Drop", "Tap Drop line. The bait sinks straight down to the bottom beside you."], ["Wait", "Little tugs on the rod are nibbles. Let them be: striking on a nibble spooks the fish."], ["Strike", "When the rod slams down and the strike bar appears, set the hook ({hook}) while the bar is still full. Early is a clean hookset, late is risky."], ["Fight", "Hold {reelfight} to reel. When the load bar turns amber, ease off. Lean the rod against the way the fish pulls."]],
+        tip: "No luck? Move to a marked fishing ground. Fish only bite where fish are." },
+    cast: { best: "Fish that chase: jacks, barracuda, mackerel, snook, redfish and cobia. You cover water and choose where the lure goes.",
+        steps: [["Aim", "Look where you want it to land. On foot or on the boat, the ring on the water shows the spot."], ["Cast", "HOLD {cast} to charge, RELEASE to throw. The longer the hold, the longer the cast. The angler turns to face the cast."], ["Retrieve", "Reel the lure back: {retrieve}. Slow keeps it low, fast makes it dart. {twitch} jerks it. Stop to let it sink."], ["Match the fish", "When a fish follows, the panel says faster or slower. Change your pace to match, then set the hook ({hook}) when it strikes."]],
+        tip: "Fast fish chase speed. Ambushers (barracuda, cobia) like a pause, so stop reeling for a moment." },
+    jig: { best: "Hard-fighting reef, wreck and deep fish: amberjack, grouper, cobia. Heavy and fast, with plenty of line.",
+        steps: [["Drop", "Tap Drop jig. It falls to the bottom."], ["Work it", "Stroke the jig: {stroke}, about one a second, then let it fall. The action bar shows how alive it looks."], ["Not too fast", "Frantic flicking just looks like flailing and the fish ignore it."], ["Strike", "Fish hit as it falls. When the strike bar appears, set the hook ({hook})."]],
+        tip: "Keep the action bar in the green. One steady stroke a second is the rhythm." },
+    live: { best: "Big predators: snook, tarpon, kings, grouper, cobia, sailfish. They want a swimming bait, not a lure.",
+        steps: [["Get bait", "Net baitfish from a school, or buy bait at the marina store. You need at least one in the cooler."], ["Free-line", "Tap Free-line. The bait goes on the hook and swims free, drifting with the current."], ["Nervous bait", "When the bait gets nervous and the rod kicks, a fish is circling. Do NOT strike yet."], ["Hold the spool", "When it runs, HOLD {spool} so it can swallow the bait. Fill the meter. Let go too early and it spits the bait."], ["Strike", "When the strike bar appears, set the hook ({hook})."]],
+        tip: "Bigger baits tempt bigger fish. A tired bait bites less, so recast a fresh one." },
+    troll: { best: "Open-water speedsters: mahi, wahoo, mackerel, tuna, billfish. Only while the boat is underway.",
+        steps: [["Get moving", "Run at 4 to 8 knots. Slower and the lures stop working, faster and fish can't catch them."], ["Lines out", "Tap Lines out. The lures trail astern."], ["Hold your speed", "Different fish like different speeds. The panel tells you if a fish looks and you should go faster or slower."], ["Strike", "When a rod goes off, set the hook ({hook})."]],
+        tip: "Fish near weed lines, birds and drop-offs. Troll through them, not away from them." },
+};
+function guideText(str, touch) {
+    const k = (id) => (touch ? "" : keyLabel(id));
+    return str.replace(/\{hook\}/g, touch ? "flick up on the pad" : "click the pad, flick up, or press " + k("reel")).replace(/\{reelfight\}/g, touch ? "the dial (circle your thumb)" : k("reel") + " or the dial")
+        .replace(/\{cast\}/g, touch ? "the Cast button" : "the Cast button or " + k("cast")).replace(/\{retrieve\}/g, touch ? "circle your thumb on the dial" : "circle the dial or hold " + k("reel")).replace(/\{twitch\}/g, touch ? "Twitch" : "Twitch (" + k("twitch") + ")")
+        .replace(/\{spool\}/g, touch ? "the spool pad" : "the spool pad or " + k("spool")).replace(/\{stroke\}/g, touch ? "flick up on the pad" : "click the pad, flick up, or press " + k("reel"));
+}
+function fishCoach(m, mode, ui, touch) {
+    const G = (t) => guideText(t, touch);
+    if (m === "bottom") {
+        if (mode === "idle")
+            return { n: 1, of: 3, text: "Tap Drop line. The bait sinks to the bottom." };
+        if (mode === "dropping")
+            return { n: 1, of: 3, text: "Sinking to the bottom..." };
+        if (mode === "waiting")
+            return { n: 2, of: 3, text: G("Wait. Little tugs are only nibbles: let them be. When it hits hard, set the hook ({hook}).") };
+    }
+    else if (m === "cast") {
+        if (mode === "idle")
+            return { n: 1, of: 3, text: touch ? "HOLD the Cast button, RELEASE to throw. Drag the view to aim: the ring shows where it lands." : G("HOLD {cast}, RELEASE to throw. Turn the camera to aim: the ring shows where it lands.") };
+        if (mode === "charging")
+            return { n: 1, of: 3, text: "Release now! Hold longer to throw farther." };
+        if (mode === "dropping")
+            return { n: 1, of: 3, text: "The lure is on its way..." };
+        if (mode === "waiting")
+            return { n: 2, of: 3, text: G("Reel it back: {retrieve}. Stop to let it sink, {twitch} to dart it. When a fish follows, match the faster or slower tip.") };
+    }
+    else if (m === "jig") {
+        if (mode === "idle")
+            return { n: 1, of: 3, text: "Tap Drop jig. It falls to the bottom." };
+        if (mode === "dropping")
+            return { n: 1, of: 3, text: "Dropping the jig..." };
+        if (mode === "waiting")
+            return { n: 2, of: 3, text: G("Stroke it ({stroke}) about once a second, then let it fall. Fish hit on the fall: set the hook.") };
+    }
+    else if (m === "live") {
+        if (mode === "idle")
+            return ui.bc > 0 ? { n: 1, of: 4, text: "Tap Free-line. A live bait goes on the hook and swims free." } : { n: 1, of: 4, text: "You need live bait first: net baitfish from a school, or buy bait at the marina store." };
+        if (mode === "dropping")
+            return { n: 1, of: 4, text: "Sending the bait out..." };
+        if (mode === "waiting")
+            return ui.cue === "nervous" ? { n: 3, of: 4, text: G("The bait is nervous! Don't strike. When it runs, HOLD {spool} until the meter fills, then set the hook.") } : { n: 2, of: 4, text: "Let the bait swim. When the rod kicks, a fish is circling: wait for it." };
+    }
+    else if (m === "troll") {
+        if (mode === "idle")
+            return ui.tr ? { n: 1, of: 3, text: "Tap Lines out. Keep the boat moving at 4 to 8 knots." } : { n: 1, of: 3, text: "Trolling needs the boat underway: cast off or weigh anchor, then speed up to 4 to 8 knots." };
+        if (mode === "dropping")
+            return { n: 1, of: 3, text: "Putting the lines out..." };
+        if (mode === "waiting")
+            return { n: 2, of: 3, text: G("Hold a steady speed. Different fish like different speeds. When a rod goes off, set the hook ({hook}).") };
+    }
+    return null;
+}
 // weight per method; F / S after the cast weight = likes a fast / slow retrieve; after the troll weight = likes a fast / slow troll
 const METHOD_TABLE = {
     "Mangrove Snapper": "B1 C.4 J.3", "Strawberry Grouper": "B1 J.6", "Yellowtail Snapper": "B.8 C.5 J.4", "Mutton Snapper": "B1 C.3 J.5", "Gag Grouper": "B1 J.5 T.3",
@@ -11066,7 +11269,7 @@ function fightTick(fs, sp, reeling, dt, g, tm, rnd) {
     fs.slip = 0;
     if (reeling) {
         if (fs.tension < 85)
-            fs.lineOut -= 10 * g.speed * (1 - fs.tension / 150) * dt * rr;
+            fs.lineOut -= 8 * g.speed * (1 - fs.tension / 150) * dt * rr; // (was 10)
         else
             fs.lineOut -= 1.5 * dt * rr;
         if (fs.tension > FIGHT_TUNE.slipFrom) {
@@ -11117,7 +11320,7 @@ const HOOKSET_EASE = 2.0; // multiplies every fish's strike window (species bite
 // and goes away for good after a couple of uses, the whole set ends at HINT_UNTIL_LEVEL, and the View menu can switch it off.
 const HINTS_KEY = "deepwater.hints", HINTS_OFF_KEY = "deepwater.hintsOff";
 const HINT_UNTIL_LEVEL = 4;
-const HINT_LIMITS = { cast: 2, strike: 2, reel: 2, rack: 2, talk: 3 };
+const HINT_LIMITS = { cast: 2, strike: 2, reel: 2, rack: 2, talk: 3, m_bottom: 2, m_cast: 3, m_jig: 3, m_live: 3, m_troll: 3 }; // (m_*: the coach line shows until that way of fishing has hooked this many fish)
 function hintsLoad() { try {
     const o = JSON.parse(localStorage.getItem(HINTS_KEY) || "{}");
     return o && typeof o === "object" ? o : {};
@@ -11848,6 +12051,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
     const [uiProgressOpen, setUiProgressOpen] = useState(false); // level / perks screen
     const [uiMissionsOpen, setUiMissionsOpen] = useState(false); // daily missions overview panel
     const [uiBoostOpen, setUiBoostOpen] = useState(false); // the boost panel (watch an ad for a boost)
+    const [uiGuideOpen, setUiGuideOpen] = useState(false); // the how-to-fish guide
     const [uiMethodOpen, setUiMethodOpen] = useState(false); // phones: the fishing-method pop-up above the slim cast bar
     const [uiCharterOpen, setUiCharterOpen] = useState(false); // the charter booking panel (v0.54)
     const [uiCharterLive, setUiCharterLive] = useState(null); // the running trip: time left, mood, progress (refreshed twice a second)
@@ -11921,8 +12125,10 @@ function DeepWaterPrototype({ onExit, newLook }) {
             return;
         if (uiMode === "dropping")
             hintBump("cast");
-        if (was === "bite" && uiMode === "fighting")
+        if (was === "bite" && uiMode === "fighting") {
             hintBump("strike");
+            hintBump("m_" + uiMeth.m);
+        } // (a hooked fish counts toward this way of fishing's coach line)
         if (was === "fighting" && uiMode !== "fighting")
             hintBump("reel");
     }, [uiMode]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -12479,7 +12685,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         // ---------- Town layout (key-local coordinates). One plan decides where the houses stand, which way they face, their paths and yard planting,
         // and where every palm and tree near town may go; nothing is dropped on a road, in a house, on the quay, dock or store, or on another tree.
         // It is plain data from a fixed seed (so the town is the same every time), and the same data feeds the walking collision.
-        const NPC_AT = { gus: [-5.2, 20.2], dana: [-6.6, 7.2], pete: [-19, -2], road: [29.75, 3.0], marlow: [1.0, 33] }; // where the townsfolk stand
+        const NPC_AT = { gus: [-5.2, 20.2], dana: [-6.6, 7.2], pete: [-19, -2], road: [29.75, 3.0], marlow: [1.0, 33], rainey: [22.5, 29.5], mae: [-3.0, 23.0], hollis: [24.0, -1.0], jake: [14.0, 35.5], tilly: [-21.0, 21.0] }; // where the townsfolk stand
         const HOUSE_SPOTS = [
             { x: -12, z: 4.5 }, { x: -4.5, z: -12 }, { x: 12, z: 10.5 }, // on the island: they turn to face the nearest road
             { x: 25, z: -7.2, rot: 0.05 }, { x: 37.5, z: -7.6, rot: -0.04 }, { x: 28, z: 7.4, rot: Math.PI - 0.05 }, { x: 40, z: 7.6, rot: Math.PI + 0.04 }, // one airy row either side of Harbor Road (v0.53: two a side, no back rows)
@@ -18110,6 +18316,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
             { x: NPC_AT.pete[0], z: NPC_AT.pete[1], source: "dome", shirt: 0xc8a848, giver: "pete", cast: "pete" }, // near the beach — quest giver
             { x: NPC_AT.road[0], z: NPC_AT.road[1], source: "ext", shirt: 0x5a7a4a }, // by the road, on the extension
             { x: NPC_AT.marlow[0], z: NPC_AT.marlow[1], source: "dock", shirt: 0x8a4a5a, giver: "marlow", cast: "marlow" }, // on the dock — quest giver
+            // town people who turn up as you level (v0.62): each has a daily job and a story; they stand where their business is
+            ...QUEST_GIVERS.filter((gv) => gv.level && NPC_AT[gv.id]).map((gv) => ({ x: NPC_AT[gv.id][0], z: NPC_AT[gv.id][1], source: "world", shirt: 0x5a6a7a, giver: gv.id, cast: gv.id, minLevel: gv.level })),
         ];
         const npcs = [];
         npcDefs.forEach((def) => {
@@ -18120,6 +18328,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 h = extHeightAt(def.x, def.z);
             else if (def.source === "quay")
                 h = quayHeightAt(def.x, def.z);
+            else if (def.source === "world")
+                h = groundHeightAt(keyCenter.x + def.x, keyCenter.z + def.z); // the overlook deck, the quay, the road: whatever is under their feet
             else
                 h = dockDeckY; // fixed dock deck height, not a terrain function
             if (h === null)
@@ -18133,7 +18343,11 @@ function DeepWaterPrototype({ onExit, newLook }) {
             npc.position.set(keyCenter.x + def.x, h, keyCenter.z + def.z);
             npc.rotation.y = Math.random() * Math.PI * 2;
             scene.add(npc);
-            const entry = { group: npc, swayPhase: Math.random() * 10, giver: def.giver || null, cast: def.cast || null, id: def.giver || def.cast || null, marks: null, smarks: null };
+            if (def.minLevel) {
+                HOME_NPC_WORLD[def.giver] = { x: keyCenter.x + def.x, z: keyCenter.z + def.z };
+                npc.visible = false;
+            } // (shown once the player's level is known, in the frame loop)
+            const entry = { group: npc, swayPhase: Math.random() * 10, giver: def.giver || null, cast: def.cast || null, id: def.giver || def.cast || null, marks: null, smarks: null, minLevel: def.minLevel || 0, shown: null };
             if (def.giver) { // quest givers get status markers over their heads (only one shows at a time)
                 entry.marks = { offered: makeQuestMark("!", "#ffb84d"), active: makeQuestMark("…", "#8fb7c4"), ready: makeQuestMark("?", "#7fe6a8") };
                 Object.values(entry.marks).forEach((mk) => npc.add(mk));
@@ -19078,7 +19292,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             const md = Math.hypot(mx, mz) || 1;
             mx /= md;
             mz /= md;
-            let step = fs.retSpeed * 11 * dt;
+            let step = fs.retSpeed * 6 * dt; // (was 11: the lure came home before a fish could follow it)
             if (stateRef.current.twitchRequested || justPressed("x")) {
                 stateRef.current.twitchRequested = false;
                 fs.act = 1;
@@ -19765,7 +19979,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ===== sea landmarks (end) =====
         if (BUILD.dev)
-            window.__charter = { get camBlockers() { return camBlockers; }, get jumpY() { return jumpY; }, get sprintAmt() { return sprintAmt; }, get walkMode() { return walkMode; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get colResolve() { return colResolve; }, get deckColGenerate() { return deckColGenerate; }, get deckResolve() { return deckResolve; }, get currentBoatGroup() { return currentBoatGroup; }, get walkPos() { return walkPos; }, get boatHeading() { return boatHeading; }, set boatHeading(v) { boatHeading = v; }, get DECK_R() { return DECK_R; }, get hullBlockedAt() { return hullBlockedAt; }, get camClipCur() { return camClipCur; }, get AUTO_COL() { return AUTO_COL; }, PLAYER_R, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
+            window.__charter = { get camBlockers() { return camBlockers; }, get jumpY() { return jumpY; }, get sprintAmt() { return sprintAmt; }, get walkMode() { return walkMode; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get colResolve() { return colResolve; }, get deckColGenerate() { return deckColGenerate; }, get deckResolve() { return deckResolve; }, get currentBoatGroup() { return currentBoatGroup; }, get walkPos() { return walkPos; }, get quest2() { return { QUEST_LINES, QUEST_GIVERS, qlTick, qlPendingFor, qlApplyScene, qlInfo, qlReward, questGenerate, HOME_NPC_WORLD, lineMarkFor, wardrobeItem, STORY_CAST, questLevelForXp, questXpForLevel, storyCondLine, qlGoalLines }; }, get boatHeading() { return boatHeading; }, set boatHeading(v) { boatHeading = v; }, get DECK_R() { return DECK_R; }, get hullBlockedAt() { return hullBlockedAt; }, get camClipCur() { return camClipCur; }, get AUTO_COL() { return AUTO_COL; }, PLAYER_R, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
         // Pays out XP (with the streak and perk multipliers) and any level rewards.
         function awardXp(base) {
             const res = questAddXp(quest, base);
@@ -20100,11 +20314,11 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 msgs.push(t);
             }
             (res.events || []).forEach((e) => {
-                const port = qlPort(e.line), pn = port ? port.name : "";
+                const port = qlPort(e.line), pn = e.line.home ? "the marina" : port ? port.name : "";
                 if (e.type === "offer")
-                    msgs.push("📜 New job at " + pn + ": talk to " + storyCastName(e.line.who) + " (" + e.line.title + ")");
+                    msgs.push("📜 " + (e.line.home ? "New in town: " : "New job at " + pn + ": ") + "talk to " + storyCastName(e.line.who) + " (" + e.line.title + ")");
                 else if (e.type === "ready")
-                    msgs.push("📜 " + e.step.title + " done! Report back to " + storyCastName(e.line.who) + " at " + pn);
+                    msgs.push("📜 " + e.step.title + " done! Report back to " + storyCastName(e.line.who) + (e.line.home ? "" : " at " + pn));
             });
             questSave(quest);
             questPush();
@@ -21374,6 +21588,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         const clock = new THREE.Clock();
         // The rod-hand animation for an angler standing still (casting, bite, fight, landed): used by the captain on the boat and by the one on the dock.
         // The captain at the helm: sits in the chair with both hands on the wheel while the boat is under way, and carries the rod on the back whenever no fishing is going on.
+        let capAimD = 0; // how far the boat angler has turned from side-on toward the cast
         let capRestT = 0, capStow = 0, capSit = 0, walkRestT = 0, walkStow = 0, ashoreRestT = 0, ashoreStow = 0;
         const _capInv = new THREE.Matrix4(), _capV = new THREE.Vector3();
         function wrapAng(a) { while (a > Math.PI)
@@ -21400,7 +21615,13 @@ function DeepWaterPrototype({ onExit, newLook }) {
             if (hp) {
                 const sp = hs ? hs.pos : hp, sy = hs ? hs.top - 0.567 : hp.y;
                 an.position.set(hp.x + (sp.x - hp.x) * capSit, hp.y + (sy - hp.y) * capSit, hp.z + (sp.z - hp.z) * capSit);
-                an.rotation.y = hy + wrapAng(-hy) * capStow; // fishing side-on to the water, driving square to the bow
+                const aimOn = fs.method === "cast" && (fs.mode === "charging" || fs.mode === "casting" || fs.mode === "dropping" || fs.mode === "waiting");
+                const aimDir = aimOn ? (fs.mode === "charging" ? castAimDir() : fs.castDir) : null;
+                const aimTarget = aimDir ? wrapAng(Math.atan2(aimDir.dx, aimDir.dz) - boatHeading - hy) : 0; // the cast direction in the boat's frame, as a turn from side-on
+                capAimD += wrapAng(aimTarget - capAimD) * Math.min(1, dt * 9);
+                if (Math.abs(capAimD) < 0.002)
+                    capAimD = 0;
+                an.rotation.y = hy + wrapAng(-hy) * capStow + capAimD * (1 - capStow); // fishing: side-on to the water, turning to face a cast; driving: square to the bow
             }
             charLegsPose(pr, { sit: capSit, amount: 0, phase: 0 });
             charStowRod(pr, capStow);
@@ -22312,7 +22533,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         if (distToShop < 3.5)
                             candidates.push({ name: "shop", worldPos: shopWorldPos.clone().add(new THREE.Vector3(0, 1.5, 0)) });
                         npcs.forEach((n) => {
-                            if (!n.giver && !(n.id && storyMarkFor(quest, n.id)))
+                            if (n.group && !n.group.visible)
+                                return;
+                            if (!n.giver && !(n.id && (storyMarkFor(quest, n.id) || lineMarkFor(quest, n.id))))
                                 return;
                             if (Math.hypot(ashorePos.x - n.group.position.x, ashorePos.z - n.group.position.z) < 2.8)
                                 candidates.push({ name: "npc:" + n.id, worldPos: n.group.position.clone().add(new THREE.Vector3(0, 1.2, 0)) });
@@ -22476,7 +22699,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 if (fs.mode === "waiting" && fs.method === "troll" && (fs.anchored || fs.docked || ashoreMode || walkMode))
                     methodReelIn("Lines in");
                 if (fs.mode === "casting") {
-                    fs.castProgress += dt / 0.7;
+                    fs.castProgress += dt / 1.05; // (was 0.7)
                     if (fs.castProgress >= 1) {
                         fs.mode = "dropping";
                         fs.dropProgress = 0;
@@ -22556,7 +22779,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 if (fs.mode === "dropping") {
                     if (fs.method === "troll")
                         trollPlace();
-                    fs.dropProgress += dt / (fs.method === "cast" ? 0.75 : 1.2);
+                    fs.dropProgress += dt / (fs.method === "cast" ? 1.15 : 1.6); // (was 0.75 / 1.2)
                     if (fs.dropProgress >= 1) {
                         fs.dropProgress = 1;
                         fs.mode = "waiting";
@@ -23898,7 +24121,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     // Quest givers: the nearest one in reach can be talked to (E, or tap them).
                     let nearGiverNpc = null, nearGiverD = 2.8;
                     npcs.forEach((n) => {
-                        if (!n.giver && !(n.id && storyMarkFor(quest, n.id)))
+                        if (n.group && !n.group.visible)
+                            return;
+                        if (!n.giver && !(n.id && (storyMarkFor(quest, n.id) || lineMarkFor(quest, n.id))))
                             return; // quest givers, and anyone with a story scene waiting (Gus)
                         const d = Math.hypot(ashorePos.x - n.group.position.x, ashorePos.z - n.group.position.z);
                         if (d < nearGiverD) {
@@ -23908,11 +24133,15 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     });
                     const nearGiverId = nearGiverNpc ? nearGiverNpc.id : null;
                     if (nearGiverId && !shopOpen && !storyScene && (interactPressed() || stateRef.current.clickedInteractable === "npc:" + nearGiverId)) {
-                        const sp = storyPending(quest); // a story scene comes before the day's mission
+                        const sp = storyPending(quest), lpn = qlPendingFor(quest, nearGiverId); // a story scene comes before the day's mission
                         if (sp && sp.how === "talk" && sp.who === nearGiverId) {
                             questDialogGiver = null;
                             storyOpenScene(sp);
                         }
+                        else if (lpn) {
+                            questDialogGiver = null;
+                            storyOpenScene(lpn);
+                        } // their own story, if it is their turn
                         else if (nearGiverNpc.giver)
                             questDialogGiver = questDialogGiver === nearGiverId ? null : nearGiverId;
                     }
@@ -24248,6 +24477,17 @@ function DeepWaterPrototype({ onExit, newLook }) {
                             npc.group.rotation.y += dy * Math.min(1, dt * 2.5);
                         }
                     }
+                    if (npc.minLevel) { // town people turn up as you level
+                        const want = questLevelForXp(quest.xp) >= npc.minLevel;
+                        if (npc.shown !== want) {
+                            npc.group.visible = want;
+                            if (npc.shown === false && want)
+                                marineShowToast("👋 New in town: " + ((QUEST_GIVERS.find((g) => g.id === npc.giver) || {}).name || "someone") + " (" + ((QUEST_GIVERS.find((g) => g.id === npc.giver) || {}).where || "") + ")", "#7fe6a8", 6);
+                            npc.shown = want;
+                        }
+                        if (!want)
+                            return;
+                    }
                     if (npc.giver || npc.cast) {
                         if (ashoreMode) { // turn to face the player when they come over
                             const dxp = ashorePos.x - npc.group.position.x, dzp = ashorePos.z - npc.group.position.z;
@@ -24257,7 +24497,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                                 npc.group.rotation.y += dy * Math.min(1, dt * 4);
                             }
                         }
-                        const sm = npc.id ? storyMarkFor(quest, npc.id) : null, bob = 1.65 + Math.sin(t * 3 + npc.swayPhase) * 0.05;
+                        const sm = npc.id ? (storyMarkFor(quest, npc.id) || lineMarkFor(quest, npc.id)) : null, bob = 1.65 + Math.sin(t * 3 + npc.swayPhase) * 0.05;
                         if (npc.marks) {
                             const qm = quest.missions.find((x) => x.giver === npc.giver);
                             const stt = qm ? qm.status : "done";
@@ -24790,6 +25030,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     "/",
                     uiCharterLive.target)),
             React.createElement("div", { style: { opacity: 0.7, marginTop: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, uiCharterLive.goal ? "✅ Wish granted: keep them happy" : uiCharterLive.want))),
+        uiGuideOpen && React.createElement(FishGuidePanel, { start: uiMode === "idle" || uiMode === "charging" ? uiMethodSel : (uiMeth.m || uiMethodSel), touch: TOUCH_UI, onClose: () => setUiGuideOpen(false) }),
         uiBoostOpen && uiQuest && React.createElement(BoostPanel, { qs: uiQuest, onWatch: (id) => { setUiBoostOpen(false); stateRef.current.questAction = { type: "adwatch", boost: id }; }, onClose: () => setUiBoostOpen(false) }),
         uiAd && React.createElement(AdPlaceholder, { boost: boostById(uiAd.boost), onDone: (ok) => { const id = uiAd.boost; setUiAd(null); if (ok)
                 stateRef.current.questAction = { type: "adreward", boost: id }; } }),
@@ -25125,6 +25366,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         ...(BUILD.dev ? [{ icon: "🐞", label: "Debug Bar", active: uiShowDebug, enabled: true, keepOpen: true, run: () => setUiShowDebug((v) => !v) }] : []),
                         { icon: "👁", label: uiFirstPerson ? "Exit 1st" : "1st Person", active: uiFirstPerson, enabled: uiWalkMode, why: "Walk on deck for first-person", run: rq("fpToggleRequested") },
                         { icon: "🎛️", label: "Settings", sub: "settings" },
+                        { icon: "📖", label: "How to fish", enabled: true, run: () => setUiGuideOpen(true) },
                         { icon: "💡", label: "Hints", active: !uiHintsOff, enabled: true, keepOpen: true, run: hintsFlip },
                         { icon: "⭐", label: "Progress", enabled: true, run: () => setUiProgressOpen(true) },
                         { icon: "🎣", label: "Charters", active: !!(uiQuest && uiQuest.charter && uiQuest.charter.active), enabled: !!uiQuest, run: () => setUiCharterOpen(true) },
@@ -25252,6 +25494,19 @@ function DeepWaterPrototype({ onExit, newLook }) {
         uiRackOpen && uiCastOk && uiQuest && (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting") && !uiGearOpen && !uiShopOpen && !uiWheelOpen && (React.createElement("div", { style: { position: "absolute", bottom: TOUCH_UI ? 262 : 200, left: "50%", transform: "translateX(-50%)", zIndex: 75 } },
             React.createElement(RackTray, { qs: uiQuest, hullIndex: uiBoatIndex, compact: TOUCH_UI, onClose: () => setUiRackOpen(false), send: (a) => { stateRef.current.questAction = a; } }))),
         (uiCastOk || (uiMeth.m === "troll" && uiMode !== "idle")) ? (React.createElement("div", { style: { position: "absolute", bottom: 90, left: "50%", transform: "translateX(-50%)", ...panelStyle, minWidth: TOUCH_UI && (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting" || uiMode === "charging") ? 0 : 300, ...(TOUCH_UI && (uiMode === "idle" || uiMode === "dropping" || uiMode === "waiting" || uiMode === "charging") ? { maxWidth: 300, padding: "8px 10px" } : {}), ...(TOUCH_UI && (uiMode === "idle" || uiMode === "charging") ? { transform: "none", left: 156, right: 56, bottom: 92, background: "transparent", border: "none", padding: 0, maxWidth: "none", minWidth: 0, display: "flex", justifyContent: "center" } : {}), textAlign: "center" } },
+            (uiMode === "idle" || uiMode === "charging" || uiMode === "dropping" || uiMode === "waiting") && uiQuest && !uiMethodOpen && (() => {
+                const cm = uiMode === "idle" || uiMode === "charging" ? uiMethodSel : uiMeth.m, coach = !uiHintsOff && (uiHints["m_" + cm] || 0) < HINT_LIMITS["m_" + cm] ? fishCoach(cm, uiMode, uiMeth, TOUCH_UI) : null;
+                if (!coach)
+                    return null;
+                return (React.createElement("div", { "data-testid": "coach", style: { margin: "0 auto 7px", maxWidth: 300, padding: "6px 9px", borderRadius: 8, background: "rgba(20,60,50,0.55)", border: "1px solid rgba(127,230,168,0.4)", textAlign: "left", display: "flex", gap: 8, alignItems: "flex-start" } },
+                    React.createElement("div", { style: { flex: "0 0 auto", fontSize: 9, letterSpacing: 1, color: "#7fe6a8", fontWeight: 700, paddingTop: 2, whiteSpace: "nowrap" } },
+                        "STEP ",
+                        coach.n,
+                        "/",
+                        coach.of),
+                    React.createElement("div", { style: { flex: 1, minWidth: 0, fontSize: 11.5, lineHeight: 1.35, color: "#eafff2" } }, coach.text),
+                    React.createElement("button", { "data-testid": "coach-more", onClick: () => setUiGuideOpen(true), style: { flex: "0 0 auto", fontSize: 10, padding: "2px 7px", borderRadius: 10, cursor: "pointer", border: "1px solid rgba(127,230,168,0.6)", background: "rgba(127,230,168,0.12)", color: "#7fe6a8" } }, "Guide")));
+            })(),
             (uiMode === "idle" || uiMode === "charging") && (() => {
                 const sel = uiMethodSel, meth = FISH_METHODS.find((x) => x.id === sel) || FISH_METHODS[0];
                 const where = (uiAshoreMode ? "Fishing off the dock." : uiDock === "docked" ? "Tied up at the dock." : uiAnchored ? "Anchored." : "Underway.") + " Tide " + tideNow().label + (tideNow().flow > 0.6 ? " (fish are feeding)." : ".");
@@ -25286,7 +25541,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                                     " ",
                                     x.name)))),
                                 React.createElement("div", { style: { fontSize: 11, opacity: 0.72, lineHeight: 1.4 } }, meth.blurb),
-                                sel === "cast" && React.createElement("div", { style: { fontSize: 10, opacity: 0.55, marginTop: 4 } }, "Aim by dragging the view."))))));
+                                sel === "cast" && React.createElement("div", { style: { fontSize: 10, opacity: 0.55, marginTop: 4 } }, "Aim by dragging the view."),
+                                React.createElement("button", { "data-testid": "guide-link", onClick: () => { setUiMethodOpen(false); setUiGuideOpen(true); }, style: { marginTop: 7, fontSize: 11, padding: "5px 12px", borderRadius: 12, cursor: "pointer", border: "1px solid rgba(127,230,168,0.6)", background: "rgba(127,230,168,0.1)", color: "#7fe6a8" } }, "\uD83D\uDCD6 How to fish this way"))))));
                 }
                 return (React.createElement("div", null,
                     React.createElement("div", { style: { fontSize: 12, marginBottom: 6, opacity: 0.85 } }, where),
@@ -25294,7 +25550,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         x.icon,
                         " ",
                         x.name)))),
-                    React.createElement("div", { style: { fontSize: 10, opacity: 0.62, lineHeight: 1.35, margin: "0 auto 7px", maxWidth: 260 } }, meth.blurb),
+                    React.createElement("div", { style: { fontSize: 10, opacity: 0.62, lineHeight: 1.35, margin: "0 auto 4px", maxWidth: 260 } }, meth.blurb),
+                    React.createElement("button", { "data-testid": "guide-link", onClick: () => setUiGuideOpen(true), style: { margin: "0 auto 7px", fontSize: 10, padding: "3px 10px", borderRadius: 12, cursor: "pointer", border: "1px solid rgba(127,230,168,0.5)", background: "rgba(127,230,168,0.08)", color: "#7fe6a8" } }, "\uD83D\uDCD6 How to fish this way"),
                     sel === "live" && React.createElement("div", { style: { fontSize: 12, fontWeight: 700, margin: "0 auto 7px", color: uiMeth.bc > 0 ? "#8fd97a" : "#ffb84d" } }, uiMeth.bc > 0 ? "🐟 " + uiMeth.bc + " live bait ready" : "No live bait. Net some from the bait schools or buy at the shop"),
                     sel === "cast" ? (React.createElement("div", null,
                         uiMode === "charging" && React.createElement("div", { style: { height: 8, background: "rgba(255,255,255,0.12)", borderRadius: 4, overflow: "hidden", margin: "0 auto 6px", maxWidth: 220 } },
@@ -27335,7 +27592,7 @@ function Portrait({ spec, mood, size, lite }) {
 // A scene is a list of lines [who, text, mood, pageId?] and choices {choice:[{text, flag, reply}]}. The player shows a portrait for whoever
 // is speaking (the captain on the right, everyone else on the left), types the text out, and calls onDone(flagsChosen, linesShown) at the end.
 // how = "talk" (face to face) or "radio" (a call, with a crackle frame). Tap, Enter, E or Space moves on; Skip jumps to the next choice.
-const STORY_ACCENT = { you: "#7fd0ea", marlow: "#ffb070", dana: "#6fd6c8", pete: "#e6c27a", gus: "#e0a060", tobe: "#7cc4f4", wren: "#7fe0b8", imani: "#7fd6e6", ruth: "#b8c8d0", narr: "#c8d4d8" };
+const STORY_ACCENT = { you: "#7fd0ea", marlow: "#ffb070", dana: "#6fd6c8", pete: "#e6c27a", gus: "#e0a060", tobe: "#7cc4f4", wren: "#7fe0b8", rainey: "#f0a870", mae: "#a8c4d4", hollis: "#8cd49c", jake: "#ee7a62", tilly: "#f4c860", imani: "#7fd6e6", ruth: "#b8c8d0", narr: "#c8d4d8" };
 function StoryScene({ scene, qs, onDone }) {
     const [lines, setLines] = useState(scene.lines);
     const [idx, setIdx] = useState(0);
@@ -27580,6 +27837,40 @@ function CharterReport({ res, onClose }) {
                     "! Bigger parties and better pay.")),
             React.createElement("button", { onClick: onClose, style: { marginTop: 14, fontSize: 14, fontWeight: 700, padding: "9px 22px", borderRadius: 8, cursor: "pointer", border: "1px solid rgba(255,211,107,0.7)", background: "rgba(255,211,107,0.15)", color: "#ffd36b" } }, "Nice"))));
 }
+function FishGuidePanel({ start, touch, onClose }) {
+    const [sel, setSel] = useState(start || "bottom");
+    const meth = FISH_METHODS.find((x) => x.id === sel) || FISH_METHODS[0], g = FISH_GUIDE[sel];
+    return (React.createElement("div", { "data-testid": "fish-guide", style: { position: "absolute", inset: 0, background: "rgba(5,12,16,0.985)", zIndex: 460, overflowY: "auto", padding: 16 } },
+        React.createElement("div", { style: { maxWidth: 560, margin: "0 auto" } },
+            React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 } },
+                React.createElement("div", { style: { fontSize: 18, fontWeight: 700, color: "#ffb84d" } }, "\uD83D\uDCD6 How to fish"),
+                React.createElement("button", { "data-testid": "fish-guide-close", onClick: onClose, style: { fontSize: 13, padding: "6px 14px", borderRadius: 6, cursor: "pointer", border: "1px solid rgba(255,255,255,0.3)", background: "rgba(255,255,255,0.06)", color: "#eaf3f5" } }, "Close")),
+            React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 } }, FISH_METHODS.map((x) => (React.createElement("button", { key: x.id, "data-testid": "guide-" + x.id, onClick: () => setSel(x.id), style: { fontSize: 13, padding: "7px 12px", borderRadius: 16, cursor: "pointer", border: "1px solid " + (sel === x.id ? "#7fe6a8" : "rgba(255,255,255,0.2)"), background: sel === x.id ? "rgba(127,230,168,0.16)" : "rgba(255,255,255,0.04)", color: sel === x.id ? "#7fe6a8" : "#eaf3f5" } },
+                x.icon,
+                " ",
+                x.name)))),
+            React.createElement("div", { style: { fontSize: 15, fontWeight: 700 } },
+                meth.icon,
+                " ",
+                meth.name,
+                " ",
+                React.createElement("span", { style: { fontSize: 12, fontWeight: 400, opacity: 0.7 } },
+                    "\u00B7 ",
+                    meth.short)),
+            React.createElement("div", { style: { fontSize: 13, opacity: 0.88, margin: "6px 0 12px", lineHeight: 1.45 } },
+                React.createElement("span", { style: { color: "#6fd6e8" } }, "Best for:"),
+                " ",
+                g.best),
+            g.steps.map((st, i) => (React.createElement("div", { key: i, style: { display: "flex", gap: 10, padding: "9px 11px", marginBottom: 7, borderRadius: 8, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)" } },
+                React.createElement("div", { style: { flex: "0 0 auto", width: 24, height: 24, borderRadius: 12, background: "rgba(255,184,77,0.2)", border: "1px solid #ffb84d", color: "#ffb84d", fontWeight: 700, fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" } }, i + 1),
+                React.createElement("div", { style: { minWidth: 0 } },
+                    React.createElement("div", { style: { fontSize: 13, fontWeight: 700 } }, st[0]),
+                    React.createElement("div", { style: { fontSize: 12.5, opacity: 0.9, lineHeight: 1.45, marginTop: 2 } }, guideText(st[1], touch)))))),
+            React.createElement("div", { style: { fontSize: 12.5, marginTop: 8, padding: "9px 11px", borderRadius: 8, background: "rgba(127,230,168,0.08)", border: "1px solid rgba(127,230,168,0.35)", color: "#bff0d2", lineHeight: 1.45 } },
+                "\uD83D\uDCA1 ",
+                g.tip),
+            React.createElement("div", { style: { fontSize: 11.5, opacity: 0.7, marginTop: 14, lineHeight: 1.5 } }, "Every way ends the same: when the strike bar appears, set the hook, then fight the fish. In the fight, reel steadily, lean the rod against its run, and let the drag slip when the load bar is red. Big fish are netted or gaffed at the boat."))));
+}
 function BoostPanel({ qs, onWatch, onClose }) {
     const act = qs.boost ? boostById(qs.boost.type) : null;
     const card = { padding: "10px 12px", borderRadius: 8, background: "rgba(111,214,232,0.07)", border: "1px solid rgba(111,214,232,0.3)" };
@@ -27652,7 +27943,7 @@ function LinesPanel({ qs, send, showTesting }) {
     const chip = { locked: ["Not found yet", "#8a9aa0"], offer: ["New: talk to them", "#ffb84d"], active: ["In progress", "#6fd6e8"], ready: ["Ready: report back", "#7fe6a8"], done: ["Finished", "#8a9aa0"] };
     return (React.createElement("div", { style: { maxWidth: 560, margin: "0 auto" } },
         React.createElement("div", { style: { fontSize: 11, opacity: 0.7, marginBottom: 10 } },
-            "Every harbor has somebody who needs a hand. Their story starts the first time you sail there; talk to them at the harbor (the \u2605 button), do the job anywhere in their water, and report back. ",
+            "Every harbor has somebody who needs a hand, and so does the marina. A harbor story starts the first time you sail there (talk to them at the harbor with the \u2605 button, do the job in their water, report back). People in town turn up as you level: look for the \u2605 over their head. ",
             qlDoneCount(qs),
             " of ",
             QUEST_LINES.length,
@@ -27661,13 +27952,13 @@ function LinesPanel({ qs, send, showTesting }) {
             const i = qlInfo(qs, line), c = chip[i.state], cast = STORY_CAST[line.who], r = REGIONS.find((x) => x.id === line.region), locked = i.state === "locked", demoLocked = BUILD.demo && BUILD.demoRegions.indexOf(line.region) < 0;
             return (React.createElement("div", { key: line.id, style: { ...card, opacity: locked || i.state === "done" ? 0.75 : 1, border: "1px solid " + (i.state === "ready" || i.state === "offer" ? "rgba(127,230,168,0.5)" : "rgba(255,255,255,0.1)") } },
                 React.createElement("div", { style: { display: "flex", gap: 10 } },
-                    React.createElement("div", { style: { flex: "0 0 auto", borderRadius: 8, overflow: "hidden", border: "2px solid " + (STORY_ACCENT[line.who] || "#ffb84d") } }, locked ? React.createElement("div", { style: { width: 52, height: 62, background: "rgba(255,255,255,0.05)", display: "flex", alignItems: "center", justifyContent: "center", opacity: 0.5, fontSize: 20 } }, r ? r.icon : "?") : React.createElement(Portrait, { spec: storyPortraitSpec(line.who, qs), mood: "neutral", size: 52 })),
+                    React.createElement("div", { style: { flex: "0 0 auto", borderRadius: 8, overflow: "hidden", border: "2px solid " + (STORY_ACCENT[line.who] || "#ffb84d") } }, locked ? React.createElement("div", { style: { width: 52, height: 62, background: "rgba(255,255,255,0.05)", display: "flex", alignItems: "center", justifyContent: "center", opacity: 0.5, fontSize: 20 } }, line.home ? "🏠" : r ? r.icon : "?") : React.createElement(Portrait, { spec: storyPortraitSpec(line.who, qs), mood: "neutral", size: 52 })),
                     React.createElement("div", { style: { flex: 1, minWidth: 0 } },
                         React.createElement("div", { style: { display: "flex", justifyContent: "space-between", gap: 8 } },
                             React.createElement("div", { style: { fontSize: 14, fontWeight: 700 } }, line.title),
                             React.createElement("div", { style: { fontSize: 10, color: c[1], whiteSpace: "nowrap" } }, demoLocked ? "🔒 Full game" : c[0])),
-                        React.createElement("div", { style: { fontSize: 10, opacity: 0.6 } }, locked ? i.regionName : cast.name + " · " + i.portName),
-                        React.createElement("div", { style: { fontSize: 12, opacity: 0.85, marginTop: 4 } }, locked ? "Sail to " + i.regionName + (r && r.level ? " (level " + r.level + ")" : "") + " to meet them." : line.blurb))),
+                        React.createElement("div", { style: { fontSize: 10, opacity: 0.6 } }, locked ? (line.home ? "Horseshoe Beach Marina" : i.regionName) : cast.name + " · " + i.portName),
+                        React.createElement("div", { style: { fontSize: 12, opacity: 0.85, marginTop: 4 } }, locked ? (line.home ? "Somebody new turns up in town at level " + line.level + "." : "Sail to " + i.regionName + (r && r.level ? " (level " + r.level + ")" : "") + " to meet them.") : line.blurb))),
                 !locked && i.state !== "done" && (React.createElement("div", { style: { marginTop: 8 } },
                     React.createElement("div", { style: { fontSize: 10, letterSpacing: 1.2, color: "#ffb84d" } },
                         "STEP ",
@@ -27694,9 +27985,9 @@ function LinesPanel({ qs, send, showTesting }) {
             React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 } }, [["Unlock all lines", { type: "testline", op: "unlock" }], ["Finish current steps", { type: "testline", op: "skip" }], ["Reset lines", { type: "testline", op: "reset" }]].map(([label, a]) => (React.createElement("button", { key: label, onClick: () => send(a), style: { fontSize: 12, padding: "6px 12px", borderRadius: 5, cursor: "pointer", border: "1px solid rgba(255,184,77,0.6)", background: "rgba(255,255,255,0.05)", color: "#ffb84d" } }, label))))))));
 }
 function JobsPanel({ qs, send, showTesting }) {
-    const lvl = questLevelForXp(qs.xp), shown = qs.missions.filter((m) => { const g = QUEST_GIVERS.find((x) => x.id === m.giver); return g && (!g.region || (qs.story && qs.story.arrived[g.region])); });
+    const lvl = questLevelForXp(qs.xp), shown = qs.missions.filter((m) => { const g = QUEST_GIVERS.find((x) => x.id === m.giver); return g && (!g.region || (qs.story && qs.story.arrived[g.region])) && (!g.level || lvl >= g.level); });
     const groups = [{ name: "Marina", list: shown.filter((m) => !(QUEST_GIVERS.find((x) => x.id === m.giver) || {}).region) }].concat(REGIONS.filter((r) => !r.home).map((r) => ({ name: r.name, list: shown.filter((m) => m.region === r.id) }))).filter((g) => g.list.length);
-    const hidden = QUEST_GIVERS.length - shown.length;
+    const hidden = QUEST_GIVERS.length - shown.length, hiddenTown = QUEST_GIVERS.filter((g) => g.level && lvl < g.level && !g.region).length, nextTown = QUEST_GIVERS.filter((g) => g.level && lvl < g.level && !g.region).sort((a, b) => a.level - b.level)[0];
     return (React.createElement("div", { style: { maxWidth: 560, margin: "0 auto" } },
         React.createElement("div", { style: { fontSize: 11, opacity: 0.65, marginBottom: 12 } },
             "Level ",
@@ -27721,11 +28012,17 @@ function JobsPanel({ qs, send, showTesting }) {
                     m.status !== "done" && React.createElement("div", { style: { margin: "-2px 0 10px", textAlign: "right" } },
                         React.createElement(TrackButton, { qs: qs, k: "mission:" + m.giver, send: send }))));
             })))),
-        hidden > 0 && React.createElement("div", { style: { fontSize: 11, opacity: 0.55, marginTop: 10 } },
-            hidden,
+        hidden - hiddenTown > 0 && React.createElement("div", { style: { fontSize: 11, opacity: 0.55, marginTop: 10 } },
+            hidden - hiddenTown,
             " more ",
-            hidden === 1 ? "person has" : "people have",
+            hidden - hiddenTown === 1 ? "person has" : "people have",
             " daily jobs at harbors you have not sailed to yet."),
+        nextTown && React.createElement("div", { style: { fontSize: 11, opacity: 0.55, marginTop: 6 } },
+            "More people turn up in town as you level. Next: ",
+            nextTown.name,
+            " at level ",
+            nextTown.level,
+            "."),
         showTesting && React.createElement("button", { onClick: () => send({ type: "nextday" }), style: { marginTop: 10, fontSize: 11, padding: "6px 12px", borderRadius: 5, cursor: "pointer", border: "1px solid rgba(255,184,77,0.4)", background: "rgba(255,184,77,0.08)", color: "#ffb84d" } }, "Skip to next day (testing)")));
 }
 function StoryPanel({ qs, send, showTesting }) {
