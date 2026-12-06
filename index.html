@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.63.1", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.63.2", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "5 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -8118,7 +8118,7 @@ function charSetHat(pr, style, color) {
         pr.hatMat.color.setHex(color);
     if (style && pr.hats[style])
         pr.hats[style].traverse((m) => { if (m.userData && m.userData.hatTint && m.material !== pr.hatMat)
-            m.material.color.setHex(style === "sunhat" ? 0xe3c97a : 0xf2f0e6); });
+            m.material.color.setHex(style === "sunhat" ? 0xe3c97a : style === "visor" && color !== undefined ? color : 0xf2f0e6); });
 }
 // Dresses a townsperson from the story cast (the same data the portraits use): look, hat, glasses, and what they wear on the head or face.
 function npcCastApply(pr, spec) {
@@ -27106,8 +27106,9 @@ function CharacterPreview({ look, gear, height }) {
                 React.createElement("path", { d: "M" + (cx - 24) + " 38 Q" + (cx - 22) + " 14 " + cx + " 14 Q" + (cx + 22) + " 14 " + (cx + 24) + " 38 Z", fill: hexCss(g.hat.color) }),
                 React.createElement("ellipse", { cx: cx, cy: "38", rx: "48", ry: "8", fill: shadeCss(g.hat.color, 0.9) })),
             g.hat && g.hat.style === "visor" && React.createElement("g", null,
-                React.createElement("rect", { x: cx - 27, y: "30", width: "54", height: "9", rx: "3", fill: hexCss(g.hat.color) }),
-                React.createElement("rect", { x: cx - 4, y: "38", width: "36", height: "5", rx: "2", fill: shadeCss(g.hat.color, 0.8) })),
+                React.createElement("path", { d: "M" + (cx - 27) + " 42 Q" + (cx - 27) + " 31 " + cx + " 30 Q" + (cx + 27) + " 31 " + (cx + 27) + " 42 Q" + cx + " 38 " + (cx - 27) + " 42 Z", fill: hexCss(g.hat.color) }),
+                React.createElement("path", { d: "M" + (cx - 30) + " 42 Q" + cx + " 54 " + (cx + 30) + " 42 Q" + cx + " 43 " + (cx - 30) + " 42 Z", fill: shadeCss(g.hat.color, 0.74) }),
+                React.createElement("path", { d: "M" + (cx - 25) + " 36.5 Q" + cx + " 33.5 " + (cx + 25) + " 36.5", stroke: shadeCss(g.hat.color, 1.25), strokeWidth: "1.2", fill: "none", opacity: "0.6" })),
             !g.hat && hdS.hat && flatHat(hdS.hat, cx, 25, look.head.color, look.head.trim, 30, 40),
             g.hat && g.hat.style === "captain" && React.createElement("g", null,
                 React.createElement("path", { d: "M" + (cx - 28) + " 38 L" + (cx - 24) + " 14 Q" + cx + " 6 " + (cx + 24) + " 14 L" + (cx + 28) + " 38 Z", fill: hexCss(g.hat.color) }),
@@ -28038,6 +28039,11 @@ function Portrait({ spec, mood, size, lite }) {
                 React.createElement("ellipse", { cx: cx, cy: "72", rx: jw + 34, ry: "12", fill: hatD }),
                 React.createElement("ellipse", { cx: cx, cy: "70", rx: jw + 30, ry: "9", fill: hatC }),
                 React.createElement("rect", { x: cx - jw, y: "62", width: jw * 2, height: "6", fill: hatD, opacity: "0.55" }));
+        if (st === "visor")
+            return React.createElement("g", null,
+                React.createElement("path", { d: P("M", cx - jw - 2, 75, "C", cx - jw - 3, 58, cx - 18, 52, cx, 52, "C", cx + 18, 52, cx + jw + 3, 58, cx + jw + 2, 75, "C", cx + 14, 69, cx - 14, 69, cx - jw - 2, 75, "Z"), fill: hatC }),
+                React.createElement("path", { d: P("M", cx - jw, 75, "Q", cx, 93, cx + jw, 75, "Q", cx, 79, cx - jw, 75, "Z"), fill: hatD }),
+                React.createElement("path", { d: P("M", cx - jw + 2, 60, "Q", cx, 55, cx + jw - 2, 60), stroke: mixCss(g.hat.color, 0xffffff, 0.3), strokeWidth: "1.6", fill: "none", opacity: "0.55" }));
         return React.createElement("g", null,
             React.createElement("rect", { x: cx - jw - 2, y: "62", width: (jw + 2) * 2, height: "12", rx: "4", fill: hatC }),
             React.createElement("path", { d: P("M", cx - jw, 72, "Q", cx, 82, cx + jw + 24, 78, "L", cx + jw + 20, 70, "Q", cx, 74, cx - jw, 66, "Z"), fill: hatD }));
@@ -28186,7 +28192,7 @@ function Portrait({ spec, mood, size, lite }) {
 // how = "talk" (face to face) or "radio" (a call, with a crackle frame). Tap, Enter, E or Space moves on; Skip jumps to the next choice.
 const STORY_ACCENT = { you: "#7fd0ea", marlow: "#ffb070", dana: "#6fd6c8", pete: "#e6c27a", gus: "#e0a060", tobe: "#7cc4f4", wren: "#7fe0b8", rainey: "#f0a870", mae: "#a8c4d4", hollis: "#8cd49c", jake: "#ee7a62", tilly: "#f4c860", imani: "#7fd6e6", ruth: "#b8c8d0", narr: "#c8d4d8" };
 STORY_ACCENT.gp = "#e8a46a";
-STORY_CAST.gp = { name: "Captain G.P.", role: "Old salt of Horseshoe Beach", age: 2, brow: "med", hat: { style: "visor", color: 0x8a7f62 }, glasses: { style: "specs", color: 0x8a8f94 }, look: { skin: "s3", face: "long", hair: "slick", hairColor: "grey", beard: "goatee", build: "avg", tat: "bands", tatCol: "black", top: { id: "top.tank", color: 0xf2f0e6 }, bottom: { id: "bot.board", color: 0x2d5f9a, pat: "floral", trim: 0xe9f1f5 } } }; // looks drawn from Wolf's photos of his dad: camo-tan visor, wire glasses, grey stubble beard, white sleeveless tee, blue island-print shorts, forearm tattoo
+STORY_CAST.gp = { name: "Captain G.P.", role: "Old salt of Horseshoe Beach", age: 2, brow: "med", hat: { style: "visor", color: 0x8a7f62 }, glasses: { style: "specs", color: 0x8a8f94 }, look: { skin: "s3", face: "long", hair: "slick", hairColor: "grey", beard: "goatee", build: "avg", top: { id: "top.tank", color: 0xf2f0e6 }, bottom: { id: "bot.board", color: 0x2d5f9a, pat: "floral", trim: 0xe9f1f5 } } }; // looks drawn from Wolf's photos of his dad: camo-tan visor, wire glasses, grey stubble beard, white sleeveless tee, blue island-print shorts, forearm tattoo
 // ---- Captain G.P. (v0.63): the one special roaming NPC. His stories go in GP_STORIES, told once each, in order; after that he chats from GP_CHATTER. ----
 // A story is { id, title, lines: [[who, text, mood], ...] } with who = "gp" or "you", and mood one of neutral happy worried proud annoyed surprised smug sad.
 // {spot} in any line becomes the name of the ground he is on right now. The lines below are PLACEHOLDERS (general fishing sense, nothing about his life): swap in the real stories.
