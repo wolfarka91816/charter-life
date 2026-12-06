@@ -49,8 +49,8 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.63.2", // shown on the title screen and badges (bump it when a batch of changes ships)
-    build: "5 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
+    version: "0.64.0", // shown on the title screen and badges (bump it when a batch of changes ships)
+    build: "6 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
 };
@@ -18393,6 +18393,22 @@ function DeepWaterPrototype({ onExit, newLook }) {
             npcCastApply(gp.angler.userData.parts, storyPortraitSpec("gp", null));
         }
         gp.hc = hullCapsule(gp.def.length, gp.def.beam);
+        // His fleet: he does not always take the same boat. Between trips, while he is tied up and out of sight, he may step across to another of his boats
+        // (gpSwapBoat). The first is the Horizon he started in. Boat names and colours are placeholders: change nm / h / a to suit. spots = how many of the nearest
+        // grounds that boat will go to (avoid: grounds in water too tight for its hull to work out of); deep = how far (ft) it will go to cruise with the dolphins.
+        const GP_FLEET_SPECS = [
+            { boat: 1, look: null, spots: 8, deep: 1080 },
+            { boat: 0, look: { h: "#d3c298", a: "#14335c", st: "boot", nm: "EASY DOES IT" }, spots: 3, deep: 650 },
+            { boat: 3, look: { h: "#f4f4ef", a: "#1d8785", st: "cove", nm: "SLOW BITE" }, spots: 4, deep: 800 },
+            { boat: 4, look: { h: "#f1ede0", a: "#14335c", st: "double", nm: "TIME WELL SPENT" }, spots: 6, deep: 1000 },
+            { boat: 2, look: { h: "#f1ede0", a: "#21523b", st: "double", dk: "teak", nm: "FAIR WINDS" }, spots: 8, deep: 1080, avoid: ["goliathrock", "reefballs", "tugboat"] },
+            { boat: 5, look: { h: "#f4f4ef", a: "#363c43", st: "cove", nm: "ROLLING EASY" }, spots: 8, deep: 1080, avoid: ["goliathrock", "tugboat"] },
+        ];
+        gp.fleet = GP_FLEET_SPECS.map((sp, i) => { const d = BOATS[sp.boat]; return { def: d, spec: sp, look: i === 0 ? GP_LOOK : Object.assign({}, boatLookDefault(d), sp.look, { pt: "Horseshoe Beach, FL" }), group: i === 0 ? gp.group : null, angler: i === 0 ? gp.angler : null, hc: i === 0 ? gp.hc : hullCapsule(d.length, d.beam), dockSpot: null, bad: false }; });
+        gp.fi = 0;
+        gp.swapWant = true;
+        gp.prepT = 4;
+        gp.swaps = 0;
         {
             const lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, -1, 0)]);
             gp.line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xe8e8e0, transparent: true, opacity: 0.8 }));
@@ -18464,8 +18480,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         return [via].concat(yield* gpPlanGen(via, to));
                 }
             }
-            if (gpSegClear(from, to, 8))
-                return [to];
+            if (gpSegClear(from, to, 3))
+                return [to]; // (fine steps: a big hull can clip a thin post between coarse samples)
             const key = Math.round(from.x / 2) + "," + Math.round(from.z / 2) + ">" + Math.round(to.x / 2) + "," + Math.round(to.z / 2);
             if (gpRouteCache[key])
                 return gpRouteCache[key].map((q) => ({ x: q.x, z: q.z }));
@@ -18576,20 +18592,74 @@ function DeepWaterPrototype({ onExit, newLook }) {
             return out;
         }
         function gpGoTo(pt) { gp.job = gpPlanGen({ x: gp.x, z: gp.z }, { x: pt.x, z: pt.z }); gp.route = []; gp.routeI = 0; gp.stuck = 0; gp.stuckT = 0; } // the route is worked out a few ms per frame (gp.job) while he idles
-        function gpDeepPoint() {
+        function gpDeepPoint(maxD) {
             for (let i = 0; i < 60; i++) {
-                const b = Math.random() * 360, d = 380 + Math.random() * 700, p = seaPoint(b, d);
+                const b = Math.random() * 360, d = 380 + Math.random() * (Math.max(420, maxD || 1080) - 380), p = seaPoint(b, d);
                 if (-marineBottomAt(p.x, p.z) >= 12 && gpClearAny(p.x, p.z, 0) && gpClearAny(p.x + 40, p.z, 0) && gpClearAny(p.x, p.z + 40, 0))
                     return p;
             }
             const sp = gpSpotList();
             return sp.length ? gpFishPoint(sp[0]) : { x: gp.x + 200, z: gp.z };
         }
+        function gpFleetPrep(dt) {
+            gp.prepT -= dt;
+            if (gp.prepT > 0)
+                return;
+            gp.prepT = 2.5;
+            const f = gp.fleet.find((q) => !q.group && !q.bad);
+            if (!f)
+                return;
+            try {
+                f.group = buildBoat(f.def, f.look);
+                f.group.visible = false;
+                scene.add(f.group);
+                f.angler = f.group.userData.angler;
+                if (f.angler)
+                    npcCastApply(f.angler.userData.parts, storyPortraitSpec("gp", null));
+            }
+            catch (e) {
+                if (f.group)
+                    scene.remove(f.group);
+                f.group = null;
+                f.bad = true;
+            }
+        }
+        function gpPickBoat() { const ok = gp.fleet.map((q, i) => (q.group && i !== gp.fi ? i : -1)).filter((i) => i >= 0); return ok.length ? ok[Math.floor(Math.random() * ok.length)] : -1; }
+        function gpSwapBoat(i) {
+            const f = gp.fleet[i];
+            if (!f || !f.group || i === gp.fi)
+                return false;
+            gp.fleet[gp.fi].dockSpot = gp.dockSpot;
+            gp.group.visible = false;
+            gp.fi = i;
+            gp.def = f.def;
+            gp.group = f.group;
+            gp.angler = f.angler;
+            gp.hc = f.hc;
+            gp.dockSpot = f.dockSpot || null;
+            Object.keys(gpRouteCache).forEach((k) => { delete gpRouteCache[k]; }); // (routes depend on the hull)
+            const d = gpDockSpot();
+            f.dockSpot = d;
+            gp.x = d.x;
+            gp.z = d.z;
+            gp.h = 0;
+            gp.spd = 0;
+            gp.stow = 1;
+            gp.swaps++;
+            gp.line.visible = false;
+            return true;
+        }
+        function gpOffScreen() {
+            const v = new THREE.Vector3(gp.x, 1, gp.z).project(camera);
+            return v.z > 1 || Math.abs(v.x) > 1.5 || Math.abs(v.y) > 1.6;
+        }
         function gpNextStep() {
             gp.step++;
             const k = gp.step % 6, list = gpSpotList();
-            const pickSpot = (avoid) => { const opts = list.filter((q) => !avoid || q.id !== avoid.id); return opts[Math.floor(Math.random() * opts.length)] || list[0]; };
+            const reach = list.filter((q) => !(gp.fleet[gp.fi].spec.avoid || []).includes(q.id)).sort((a, b) => Math.hypot(a.x - dockX, a.z - dockStartZ) - Math.hypot(b.x - dockX, b.z - dockStartZ)).slice(0, gp.fleet[gp.fi].spec.spots);
+            const pickSpot = (avoid) => { const opts = reach.filter((q) => !avoid || q.id !== avoid.id); return opts[Math.floor(Math.random() * opts.length)] || list[0]; };
             if (k === 0) {
+                gp.swapWant = true;
                 gp.mode = "go";
                 gp.after = { mode: "dock", dur: 75 };
                 gp.spot = null;
@@ -18623,11 +18693,12 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 gp.after = { mode: "dolphins", dur: 85 + Math.random() * 40 };
                 gp.spot = null;
                 gp.spotName = "";
-                const p = gpDeepPoint();
+                const p = gpDeepPoint(gp.fleet[gp.fi].spec.deep);
                 gp.cruiseC = p;
                 gpGoTo(p);
             }
             else {
+                gp.swapWant = true;
                 gp.mode = "go";
                 gp.after = { mode: "dock", dur: 75 };
                 gp.spot = null;
@@ -18707,6 +18778,12 @@ function DeepWaterPrototype({ onExit, newLook }) {
             const pd = Math.hypot(gp.x - px, gp.z - pz), far = pd > 700;
             gp.talkHold = Math.max(0, gp.talkHold - dt);
             const talking = gp.talkHold > 0 || !!storyScene && storyScene.gp;
+            gpFleetPrep(dt);
+            if (gp.swapWant && gp.mode === "dock" && !talking && gp.modeT > 3 && (!gp.group.visible || pd > 600 || gpOffScreen())) {
+                const i = gpPickBoat();
+                if (i >= 0 && gpSwapBoat(i))
+                    gp.swapWant = false;
+            }
             // ---- where he goes next
             if (gp.mode === "go" && gp.job) { // still planning: idle in place, a slice of the search per frame
                 gp.spd *= 1 - dt * 1.2;
@@ -18735,7 +18812,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         while (dh < -Math.PI)
                             dh += 6.2832;
                         gp.h += Math.max(-tr, Math.min(tr, dh));
-                        const cruise = gp.after && gp.after.mode === "dock" && d < 40 ? 2.4 : 9, sp = Math.min(cruise, d * 0.6 + 1.5);
+                        const cruise = gp.after && gp.after.mode === "dock" && d < 40 ? 2.4 : gp.def.maxSpeed * 0.64, sp = Math.min(cruise, d * 0.6 + 1.5);
                         gp.spd += (sp - gp.spd) * Math.min(1, dt * 0.8);
                         const step = gp.spd * dt * (far ? 4 : 1), nx = gp.x + Math.sin(gp.h) * step, nz = gp.z + Math.cos(gp.h) * step;
                         if (far || gpClear(nx, nz, gp.h)) {
@@ -18848,12 +18925,16 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 gpDolphins(wantDolph, t);
             const vis = pd < 1400;
             gp.group.visible = vis;
-            GP_DISCS[0].x = gp.x + Math.sin(gp.h) * 4.2;
-            GP_DISCS[0].z = gp.z + Math.cos(gp.h) * 4.2;
-            GP_DISCS[1].x = gp.x;
-            GP_DISCS[1].z = gp.z;
-            GP_DISCS[2].x = gp.x - Math.sin(gp.h) * 4.2;
-            GP_DISCS[2].z = gp.z - Math.cos(gp.h) * 4.2;
+            {
+                const off = gp.def.length * 0.25, dr = gp.def.beam * 0.5;
+                GP_DISCS.forEach((q) => { q.r = dr; });
+                GP_DISCS[0].x = gp.x + Math.sin(gp.h) * off;
+                GP_DISCS[0].z = gp.z + Math.cos(gp.h) * off;
+                GP_DISCS[1].x = gp.x;
+                GP_DISCS[1].z = gp.z;
+                GP_DISCS[2].x = gp.x - Math.sin(gp.h) * off;
+                GP_DISCS[2].z = gp.z - Math.cos(gp.h) * off;
+            }
             if (vis) {
                 const half = gp.def.length / 2, fx = Math.sin(gp.h) * half, fzz = Math.cos(gp.h) * half, rx = Math.cos(gp.h) * gp.def.beam / 2, rz = -Math.sin(gp.h) * gp.def.beam / 2;
                 const bowY = surfaceAt(gp.x + fx, gp.z + fzz), sternY = surfaceAt(gp.x - fx, gp.z - fzz), portY = surfaceAt(gp.x - rx, gp.z - rz), stbdY = surfaceAt(gp.x + rx, gp.z + rz), cy = (bowY + sternY + portY + stbdY) / 4;
@@ -20561,7 +20642,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ===== sea landmarks (end) =====
         if (BUILD.dev)
-            window.__charter = { get gp() { return gp; }, gpTools: { gpPlan, gpFishPoint, gpSpotList, gpClearAny, gpDockSpot, gpDeepPoint, gpSegClear, gpNextStep, gpModeLabel }, get GP_DISCS() { return GP_DISCS; }, gpPickTalk, GP_STORIES, GP_CHATTER, get camBlockers() { return camBlockers; }, get jumpY() { return jumpY; }, get sprintAmt() { return sprintAmt; }, get walkMode() { return walkMode; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get colResolve() { return colResolve; }, get deckColGenerate() { return deckColGenerate; }, get deckResolve() { return deckResolve; }, get currentBoatGroup() { return currentBoatGroup; }, get walkPos() { return walkPos; }, get quest2() { return { QUEST_LINES, QUEST_GIVERS, qlTick, qlPendingFor, qlApplyScene, qlInfo, qlReward, questGenerate, HOME_NPC_WORLD, lineMarkFor, wardrobeItem, STORY_CAST, questLevelForXp, questXpForLevel, storyCondLine, qlGoalLines }; }, get boatHeading() { return boatHeading; }, set boatHeading(v) { boatHeading = v; }, get DECK_R() { return DECK_R; }, get hullBlockedAt() { return hullBlockedAt; }, get camClipCur() { return camClipCur; }, get AUTO_COL() { return AUTO_COL; }, PLAYER_R, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
+            window.__charter = { get gp() { return gp; }, gpTools: { gpSwapBoat, gpPickBoat, gpOffScreen, gpPlan, gpFishPoint, gpSpotList, gpClearAny, gpDockSpot, gpDeepPoint, gpSegClear, gpNextStep, gpModeLabel }, get GP_DISCS() { return GP_DISCS; }, gpPickTalk, GP_STORIES, GP_CHATTER, GP_CHEER, GP_INTRO, GP_GREET, get camBlockers() { return camBlockers; }, get jumpY() { return jumpY; }, get sprintAmt() { return sprintAmt; }, get walkMode() { return walkMode; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get colResolve() { return colResolve; }, get deckColGenerate() { return deckColGenerate; }, get deckResolve() { return deckResolve; }, get currentBoatGroup() { return currentBoatGroup; }, get walkPos() { return walkPos; }, get quest2() { return { QUEST_LINES, QUEST_GIVERS, qlTick, qlPendingFor, qlApplyScene, qlInfo, qlReward, questGenerate, HOME_NPC_WORLD, lineMarkFor, wardrobeItem, STORY_CAST, questLevelForXp, questXpForLevel, storyCondLine, qlGoalLines }; }, get boatHeading() { return boatHeading; }, set boatHeading(v) { boatHeading = v; }, get DECK_R() { return DECK_R; }, get hullBlockedAt() { return hullBlockedAt; }, get camClipCur() { return camClipCur; }, get AUTO_COL() { return AUTO_COL; }, PLAYER_R, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
         // Pays out XP (with the streak and perk multipliers) and any level rewards.
         function awardXp(base) {
             const res = questAddXp(quest, base);
@@ -28196,30 +28277,59 @@ STORY_CAST.gp = { name: "Captain G.P.", role: "Old salt of Horseshoe Beach", age
 // ---- Captain G.P. (v0.63): the one special roaming NPC. His stories go in GP_STORIES, told once each, in order; after that he chats from GP_CHATTER. ----
 // A story is { id, title, lines: [[who, text, mood], ...] } with who = "gp" or "you", and mood one of neutral happy worried proud annoyed surprised smug sad.
 // {spot} in any line becomes the name of the ground he is on right now. The lines below are PLACEHOLDERS (general fishing sense, nothing about his life): swap in the real stories.
+// Two kinds of story go here once Wolf has written them: kind "father" (his father taking him fishing) and kind "son" (him taking his son out fishing). Each is
+// { id, kind, title, lines: [[who, text, mood], ...] }, told once each, in the order listed. Nothing is invented here: the list stays empty until the real ones arrive.
 const GP_STORIES = [];
+// His voice: a friendly, generous angler who is always encouraging. His heart is that the time spent out here, exploring, matters more than what ends up in the cooler. He is just another NPC for now; his standing (the game's all-star captain) and his end-game questline come later, so nothing here hints at that yet.
 const GP_INTRO = [
-    ["gp", "Well, look at that. A new captain on my water.", "happy"],
-    ["gp", "They call me G.P. I've been working this coast out of Horseshoe Beach a good long while.", "neutral"],
-    ["gp", "I'm out here most days. Wave me down any time you want to talk fish. I never mind the company.", "happy"],
+    ["gp", "Well, look at that. A new captain on my water. Welcome, welcome.", "happy"],
+    ["gp", "They call me G.P. I'm out here most days, one spot or another.", "neutral"],
+    ["gp", "Only rule I've got: it's not about what ends up in the cooler. It's about the time you spend out here.", "proud"],
+    ["gp", "Pull up and ask me anything, any time. I'll toss you a tip whenever I've got one.", "happy"],
 ];
 const GP_GREET = {
-    dock: ["Morning, captain. Tied up and taking it easy, or heading out?", "Nice day for it. The marina is always better with somebody to talk to."],
-    lap: ["Just stretching her legs around the basin. Come on over."],
-    go: ["Heading out to {spot}, if the fish are in the mood."],
-    fish: ["I'm sitting on {spot}. Keep your voice down, the fish are listening.", "Fish are on at {spot} today. Pull up easy and I'll tell you what's working."],
-    dolphins: ["Look at them. They ride the bow like they own it. Best company on the water."],
+    dock: ["Morning, captain! Heading out, or just soaking in the marina? Both are good plans.", "Good to see you. No hurry on the water, you know. It'll be there."],
+    lap: ["Just a slow lap of the basin. Best way to say good morning to the harbor.", "Easy does it. I like to stretch her legs before the day gets going."],
+    go: ["Heading out to {spot}. Come along, or find your own water. Either way is right.", "On my way to {spot}. Plenty of room out there for everybody."],
+    fish: ["I'm sitting on {spot}. Pull up easy, there's room for company.", "Fish are down around {spot} somewhere. I'm not in any rush to find out where."],
+    dolphins: ["Look at them play. Nobody's catching anything out here and nobody minds.", "Best company on the water. Cut the throttle and let them have a look at you."],
 };
 const GP_CHATTER = [
-    { id: "tide", lines: [["gp", "Watch the tide. When the water's moving, the fish are feeding. At slack water, go have a sandwich.", "neutral"]] },
-    { id: "nibble", lines: [["gp", "Little tugs are the fish tasting your bait. Hit it too early and you'll spook him.", "neutral"], ["gp", "Wait for the rod to slam down. Then you set the hook.", "proud"]] },
+    { id: "tide", lines: [["gp", "Watch the tide. When the water's moving, the fish are feeding. At slack water, have a sandwich.", "neutral"]] },
+    { id: "nibble", lines: [["gp", "Little tugs are the fish tasting your bait. Hit it too early and you'll spook him.", "neutral"], ["gp", "Wait for the rod to slam down, then set the hook. Everybody loses a few learning that.", "happy"]] },
+    { id: "hookset", lines: [["gp", "When the strike comes, don't sleep on it. The quicker the hookset, the better he's pinned.", "neutral"]] },
     { id: "grouper", lines: [["gp", "Gags and strawberries live in the rocks. Locals call the red ones strawberries, by the way.", "happy"], ["gp", "Once they're hooked they run straight for the hole. Rod up, don't give an inch.", "neutral"]] },
-    { id: "snapper", lines: [["gp", "Big red snapper like hard bottom, out past the Twelve-Mile Ledge and up on Snapper Hump.", "neutral"], ["gp", "They'll hit a live bait or a jig that's falling. Don't hurry either one.", "neutral"]] },
-    { id: "goliath", lines: [["gp", "That Rock Hole holds goliaths. Protected fish, you know. You catch one, say hello, and let it go.", "proud"]] },
-    { id: "bait", lines: [["gp", "Pinfish on a free line is hard to beat for the big ones.", "happy"], ["gp", "When he runs with it, hold the spool and count. Pull too soon and he spits it out.", "neutral"]] },
-    { id: "jig", lines: [["gp", "A jig works when it looks alive. One stroke a second, then let it fall. Frantic flicking just scares them.", "neutral"]] },
+    { id: "snapper", lines: [["gp", "Big red snapper like hard bottom. Try Twelve Mile and up on Snapper Hump.", "neutral"], ["gp", "A live bait or a jig that's falling. Don't hurry either one.", "neutral"]] },
+    { id: "goliath", lines: [["gp", "That Rock Hole holds goliaths. Protected fish, you know. Say hello and let him go.", "proud"]] },
+    { id: "bait", lines: [["gp", "A pinfish on a free line is hard to beat for the big ones.", "happy"], ["gp", "When he runs with it, hold the spool and count. Pull too soon and he spits it out.", "neutral"]] },
+    { id: "jig", lines: [["gp", "A jig works when it looks alive. One stroke, then let it fall. Frantic flicking just scares them.", "neutral"]] },
     { id: "retrieve", lines: [["gp", "Slow down your retrieve. A fish can't catch a lure that looks like it's running away.", "smug"]] },
+    { id: "lean", lines: [["gp", "When a fish swings one way, lean the rod with him, then bring him back. Don't fight every move he makes.", "neutral"]] },
+    { id: "red", lines: [["gp", "Watch the line when it climbs into the red. Ease off and let him run. A tired fish is a landed fish.", "neutral"]] },
+    { id: "net", lines: [["gp", "For the big ones, don't chase them with the net. Put it where he's going and hold steady.", "neutral"]] },
+    { id: "sharks", lines: [["gp", "Hook a few fish and the sharks show up. Don't be sore at them. They just have good timing.", "smug"]] },
+    { id: "release", lines: [["gp", "A fish you let go is a fish for the next angler. And he still counts in your journal.", "proud"]] },
+    { id: "weather", lines: [["gp", "Gray day, foggy morning, a little rain. The fish don't mind. Go anyway.", "happy"]] },
+    { id: "dock", lines: [["gp", "Don't sleep on fishing off the dock. Small fish, big smiles.", "happy"]] },
+    { id: "pots", lines: [["gp", "A fresh bait in the pot and a little patience. That's most of trapping.", "neutral"]] },
+    { id: "sounder", lines: [["gp", "Keep an eye on the sounder. When the bottom changes, something's down there worth knowing about.", "neutral"]] },
     { id: "dolphins", lines: [["gp", "Dolphins on the bow means a good day. I'm not sure why. I just never argue with it.", "happy"]] },
     { id: "sunset", lines: [["gp", "The best hour on the water is the last one. Stay out for the sunset sometime.", "neutral"]] },
+];
+// Every talk ends on one of these: the thing he most wants the player to hear.
+const GP_CHEER = [
+    "Whatever you bring home, you spent the day on the water. That's the real catch.",
+    "No pressure on the count, captain. The time out here is the point.",
+    "You're doing fine. Keep showing up and the rest sorts itself out.",
+    "Skunked or stacked, it was a good day if you were out here.",
+    "Take your time. The water isn't going anywhere.",
+    "The fish will come. Enjoy the ride in between.",
+    "Every trip teaches you something. That makes it a good trip.",
+    "Count your days by sunrises, not by fish.",
+    "Slow day or fast day, I'm glad you stopped to say hello.",
+    "Look around once in a while. This is the good part.",
+    "You've got the right attitude. The rest is just practice.",
+    "Go explore. Find a spot of your own. That's half the fun.",
 ];
 function gpFresh() { return { met: false, heard: {}, talks: 0, last: "" }; }
 function gpSanitize(g) { const o = g && typeof g === "object" ? g : {}, h = {}; if (o.heard && typeof o.heard === "object")
@@ -28233,7 +28343,7 @@ function gpPickTalk(gpSave, mode, spotName, rnd) {
     if (st)
         return { id: st.id, story: true, lines: fill(st.lines) };
     const gr = GP_GREET[mode] || GP_GREET.dock, opts = GP_CHATTER.filter((c) => c.id !== gpSave.last), pick = opts[Math.floor(rnd() * opts.length)] || GP_CHATTER[0];
-    return { id: pick.id, story: false, lines: fill([["gp", gr[Math.floor(rnd() * gr.length)], "neutral"]].concat(pick.lines)) };
+    return { id: pick.id, story: false, lines: fill([["gp", gr[Math.floor(rnd() * gr.length)], "happy"]].concat(pick.lines, [["gp", GP_CHEER[Math.floor(rnd() * GP_CHEER.length)], "proud"]])) };
 }
 function StoryScene({ scene, qs, onDone }) {
     const [lines, setLines] = useState(scene.lines);
