@@ -49,8 +49,8 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.64.0", // shown on the title screen and badges (bump it when a batch of changes ships)
-    build: "6 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
+    version: "0.65.0", // shown on the title screen and badges (bump it when a batch of changes ships)
+    build: "12 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
 };
@@ -6109,7 +6109,7 @@ function adNativeShow() {
     });
 }
 function questFresh() {
-    return { v: 1, xp: 0, money: 0, dayOffset: 0, day: "", missions: [], perks: {}, stats: { totalCaught: 0, missionsDone: 0, caught: {}, biggest: {}, spotsFound: {}, marksSeen: {}, sightings: {}, playSeconds: 0, streak: 0, bestStreak: 0, lastDay: "", fishSold: 0, earned: 0, released: 0, trapsSet: 0, adsWatched: 0 }, gear: gearDefaults(), travel: { unlocked: {} }, homes: homesFresh(), look: lookFresh(), wardrobe: wardrobeFresh(), story: storyFresh(), lines: {}, track: "", boost: null, boats: boatsFresh(), skiffRule: 1, warden: { strikes: 0, checks: 0, clean: 0, fines: 0, seized: 0, day: "", sold: {} }, traps: trapsFresh(), charter: charterFresh(), gp: gpFresh() };
+    return { v: 1, xp: 0, money: 0, dayOffset: 0, day: "", missions: [], perks: {}, stats: { totalCaught: 0, missionsDone: 0, caught: {}, biggest: {}, spotsFound: {}, marksSeen: {}, sightings: {}, playSeconds: 0, streak: 0, bestStreak: 0, lastDay: "", fishSold: 0, earned: 0, released: 0, trapsSet: 0, adsWatched: 0 }, gear: gearDefaults(), travel: { unlocked: {} }, homes: homesFresh(), look: lookFresh(), wardrobe: wardrobeFresh(), story: storyFresh(), lines: {}, track: "", boost: null, boats: boatsFresh(), skiffRule: 1, warden: { strikes: 0, checks: 0, clean: 0, fines: 0, seized: 0, day: "", sold: {} }, traps: trapsFresh(), charter: charterFresh(), gp: gpFresh(), jk: jkFresh() };
 }
 function questEnsureDay(qs, speciesInfo) {
     const key = questDayKey(qs.dayOffset);
@@ -6139,7 +6139,7 @@ function questLoad(speciesInfo) {
         if (raw) {
             const p = JSON.parse(raw.split("Red Grouper").join("Strawberry Grouper")); // a save from before the rename: same fish, its local name
             if (p && p.v === 1 && Number.isFinite(p.xp) && Number.isFinite(p.money) && Array.isArray(p.missions) && p.stats && p.stats.caught) {
-                qs = { ...questFresh(), ...p, stats: { ...questFresh().stats, ...p.stats }, gear: gearSanitize(p.gear), perks: progSanitizePerks(p.perks), travel: travelSanitize(p.travel), homes: homesSanitize(p.homes), wardrobe: wardrobeSanitize(p.wardrobe), traps: trapsSanitize(p.traps), look: lookSanitize(p.look, wardrobeSanitize(p.wardrobe)), story: storySanitize(p.story), lines: qlSanitize(p.lines), track: typeof p.track === "string" ? p.track : "", boost: boostSanitize(p.boost), boats: boatsSanitize(p.boats), charter: charterSanitize(p.charter), gp: gpSanitize(p.gp) };
+                qs = { ...questFresh(), ...p, stats: { ...questFresh().stats, ...p.stats }, gear: gearSanitize(p.gear), perks: progSanitizePerks(p.perks), travel: travelSanitize(p.travel), homes: homesSanitize(p.homes), wardrobe: wardrobeSanitize(p.wardrobe), traps: trapsSanitize(p.traps), look: lookSanitize(p.look, wardrobeSanitize(p.wardrobe)), story: storySanitize(p.story), lines: qlSanitize(p.lines), track: typeof p.track === "string" ? p.track : "", boost: boostSanitize(p.boost), boats: boatsSanitize(p.boats), charter: charterSanitize(p.charter), gp: gpSanitize(p.gp), jk: jkSanitize(p.jk) };
                 if (!p.skiffRule && (p.xp > 0 || p.stats.totalCaught > 0 || (p.story && p.story.i > 0)))
                     qs.story.flags.skiff = true; // a save from before the dock start already has the skiff
                 qs.skiffRule = 1;
@@ -8736,6 +8736,8 @@ function playStats(qs) {
     const g = gearStats(qs), p = perkStats(qs), out = { ...g };
     Object.keys(p).forEach((k) => { out[k] = k === "trophy" ? p.trophy : (typeof g[k] === "number" ? g[k] : 1) * p[k]; });
     out.rock = Math.max(0.25, out.rock); // boots, stabilizers and perks stack, but the deck never goes completely still
+    if (qs.jk)
+        out.window = out.window * (1 + jkBuffNow(qs).win); // Landlubber J.K.'s lucky charm lengthens the strike window
     return out;
 }
 function progPointsFree(qs) { let spent = 0; Object.keys(qs.perks || {}).forEach((k) => { spent += qs.perks[k]; }); return progPointsEarned(questLevelForXp(qs.xp)) - spent; }
@@ -8782,7 +8784,7 @@ function progTouchDay(qs, key) {
     st.lastDay = key;
 }
 function progStreakMult(qs) { return 1 + Math.min(0.25, 0.05 * Math.max(0, (qs.stats.streak || 1) - 1)); }
-function progXpMult(qs) { return playStats(qs).xpMult * progStreakMult(qs) * (homeRestLeft(qs) > 0 ? 1 + HOME_REST_XP : 1); }
+function progXpMult(qs) { return playStats(qs).xpMult * progStreakMult(qs) * (homeRestLeft(qs) > 0 ? 1 + HOME_REST_XP : 1) * (1 + jkBuffNow(qs).xp); }
 // ---- XP ----
 // base = XP before bonuses. Returns what was gained and any level rewards paid out on the way.
 function questAddXp(qs, base) {
@@ -9007,7 +9009,7 @@ function trapHaulResult(trap, now, ctx) {
     return res;
 }
 function trapWaitText(soak) { const m = Math.round(soak); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min"; }
-function progSellValue(qs, name, weight) { return Math.max(3, Math.round(weight * (PROG_SELL_PRICE[name] || 1.5) * playStats(qs).sellMult)); }
+function progSellValue(qs, name, weight) { return Math.max(3, Math.round(weight * (PROG_SELL_PRICE[name] || 1.5) * playStats(qs).sellMult * (1 + jkBuffNow(qs).sell))); }
 // What reaching each level opens up, for the "coming up" list.
 function progUnlocksAt(level) {
     const out = [];
@@ -12150,6 +12152,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
     const [uiTravelOpen, setUiTravelOpen] = useState(false); // the travel screen
     const [uiTravel, setUiTravel] = useState({ show: false, text: "", icon: "⛵" }); // the fade-to-black while sailing between regions
     const [uiRegion, setUiRegion] = useState("marina"); // which region the boat is in
+    const [uiJK, setUiJK] = useState(null); // Landlubber J.K. is within reach on foot: { news }
     const [uiGP, setUiGP] = useState(null); // Captain G.P. is within reach to talk to: { ashore, fast, label }
     const [uiPort, setUiPort] = useState(null); // the far harbor the boat is in range of (null at the marina or out at sea)
     useEffect(() => { stateRef.current.boatIndex = uiBoatIndex; }, [uiBoatIndex]);
@@ -19039,6 +19042,307 @@ function DeepWaterPrototype({ onExit, newLook }) {
             questSave(quest);
             questPush();
         }
+        // ---------- Landlubber J.K. (v0.65) ----------
+        // She stays on land and walks a slow loop round the marina, stopping to fish at four places: the end of the dock, the side of the dock, the edge of the Shrimp Boat's
+        // overlook deck and the east shore. At each she gets the odd bite and now and then holds up an oversized little fish. Talk to her on foot (button or E, within 5.5 ft).
+        // Positions are world coordinates (checked reachable with the same collision the player uses); routes are polylines between the stops, A->B->E->D->A.
+        const JK_STOPS = [
+            { id: "dockend", x: 46.0, z: 10.4, h: 0 }, { id: "dockside", x: 45.4, z: -12.0, h: 4.712 }, { id: "deck", x: 56.6, z: -10.5, h: 4.712 }, { id: "shore", x: 75.0, z: -2.0, h: 0 },
+        ];
+        const JK_LEGS = [
+            [[46, 10.4], [45.4, -12]],
+            [[45.4, -12], [46.4, -19], [49.4, -21], [51.9, -19.5], [54.9, -19.2], [58.3, -19.2], [58.3, -16.5], [56.9, -16], [56.7, -12], [56.6, -10.5]],
+            [[56.6, -10.5], [62.6, -15.5], [63.6, -15.5], [78.1, -18], [78.6, -17.5], [79.1, -17], [80.6, -15.5], [80.6, -3.5], [80.1, -3], [75, -2]],
+            [[75, -2], [80, -3], [80.5, -3.5], [80.5, -15.5], [79, -17], [78.5, -17.5], [78, -18], [49.5, -21], [49, -20.5], [48.5, -20], [48, -20], [47, -19.5], [46.5, -19], [46, -16.5], [46, 10.4]],
+        ];
+        let uiJKPrev = false;
+        const jk = { group: null, parts: null, x: 0, z: 0, h: 0, mode: "fish", si: 0, ri: 0, leg: null, modeT: 0, modeDur: 40, walkPhase: 0, walkAmt: 0, stow: 0, talkHold: 0, bite: { t: 12, u: -1, land: false, n: 0 }, fish: null, line: null, float: null, mark: null, near: false, nearKey: "", ready: false, stuckT: 0, pick: null, newsT: 0, news: false, pathSkips: 0 };
+        jk.group = buildAngler(0xd9a3a0);
+        jk.group.visible = false;
+        scene.add(jk.group);
+        jk.parts = jk.group.userData.parts;
+        npcCastApply(jk.parts, storyPortraitSpec("jk", null));
+        {
+            const lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, -1, 0)]);
+            jk.line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xe8e8e0, transparent: true, opacity: 0.8 }));
+            jk.line.frustumCulled = false;
+            jk.line.visible = false;
+            scene.add(jk.line);
+            jk.float = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshPhongMaterial({ color: 0xd8372b }));
+            jk.float.visible = false;
+            scene.add(jk.float);
+            jk.mark = makeQuestMark("!", "#ffd36b");
+            jk.mark.scale.set(0.5, 0.5, 1);
+            jk.mark.position.y = 2.7;
+            jk.group.add(jk.mark);
+        }
+        function jkGround(x, z) { const g = groundHeightAt(x, z); if (g !== null)
+            jk.lastY = g; return g === null ? (jk.lastY || 0) : g; }
+        function jkStart(i) {
+            const s = JK_STOPS[i];
+            jk.si = i;
+            jk.mode = "fish";
+            jk.modeT = 0;
+            jk.modeDur = 70 + Math.random() * 40;
+            jk.bite.t = 6 + Math.random() * 8;
+            jk.bite.u = -1;
+            jk.bite.n = 0;
+        }
+        function jkLeave() { jk.mode = "walk"; jk.leg = JK_LEGS[jk.si % JK_LEGS.length]; jk.ri = 1; jk.modeT = 0; jk.stuckT = 0; }
+        function jkBucketNow() { return jkBucket(quest, questDayKey(quest.dayOffset)); }
+        function jkNews() {
+            const j = quest.jk || jkFresh(), K = jkKnowledge(quest), day = questDayKey(quest.dayOffset);
+            if (!j.met)
+                return true;
+            if (Math.max(j.rank, jkRankFor(K.frac)) >= 1 && j.buffDay !== day)
+                return true;
+            return jkBucketNow().some((n) => jkLessonPay(quest, n).to > (j.taught[n] || 0));
+        }
+        function jkUpdate(dt, t, surfaceAt) {
+            dt = Math.min(dt, 0.1);
+            if (!jk.ready) {
+                const s = JK_STOPS[0];
+                jk.x = s.x;
+                jk.z = s.z;
+                jk.h = s.h;
+                jk.ready = true;
+                jkStart(0);
+                jk.modeT = 20;
+            }
+            const px = ashoreMode ? ashorePos.x : boatPos.x, pz = ashoreMode ? ashorePos.z : boatPos.z, pd = Math.hypot(jk.x - px, jk.z - pz), far = pd > 260;
+            jk.talkHold = Math.max(0, jk.talkHold - dt);
+            const talking = jk.talkHold > 0 || (!!storyScene && storyScene.jk);
+            // ---- her day: fish for a while, then stroll to the next place
+            if (jk.mode === "fish") {
+                jk.modeT += dt;
+                const s = JK_STOPS[jk.si];
+                if (!talking) {
+                    let dh = s.h - jk.h;
+                    while (dh > Math.PI)
+                        dh -= 6.2832;
+                    while (dh < -Math.PI)
+                        dh += 6.2832;
+                    jk.h += dh * Math.min(1, dt * 3);
+                }
+                if (!talking)
+                    jk.bite.t -= dt;
+                if (jk.bite.t <= 0 && jk.bite.u < 0 && !jk.fish) {
+                    jk.bite.u = 0;
+                    jk.bite.land = jk.bite.n % 3 !== 2;
+                } // two catches out of three; the third gets away
+                if (jk.bite.u >= 0) {
+                    jk.bite.u += dt / 4.2;
+                    if (jk.bite.u >= 1) {
+                        jk.bite.u = -1;
+                        jk.bite.t = 14 + Math.random() * 16;
+                        jk.bite.n++;
+                        if (jk.bite.land)
+                            jkHoldUp();
+                    }
+                }
+                if (jk.modeT > jk.modeDur && !talking && !jk.fish)
+                    jkLeave();
+            }
+            else if (!talking) {
+                const leg = jk.leg, wp = leg && leg[jk.ri];
+                if (!wp) {
+                    const ni = (jk.si + 1) % JK_STOPS.length;
+                    jk.x = JK_STOPS[ni].x;
+                    jk.z = JK_STOPS[ni].z;
+                    jkStart(ni);
+                }
+                else {
+                    const dx = wp[0] - jk.x, dz = wp[1] - jk.z, d = Math.hypot(dx, dz);
+                    if (d < 0.35)
+                        jk.ri++;
+                    else {
+                        const want = Math.atan2(dx, dz);
+                        let dh = want - jk.h;
+                        while (dh > Math.PI)
+                            dh -= 6.2832;
+                        while (dh < -Math.PI)
+                            dh += 6.2832;
+                        jk.h += dh * Math.min(1, dt * 6);
+                        const sp = (far ? 7 : 1.35) * dt;
+                        let nx = jk.x + Math.sin(jk.h) * Math.min(sp, d), nz = jk.z + Math.cos(jk.h) * Math.min(sp, d);
+                        if (!far) {
+                            const q = colResolve(nx, nz, PLAYER_R, 0);
+                            nx = q[0];
+                            nz = q[1];
+                            if (groundHeightAt(nx, nz) === null && groundHeightAt(nx + Math.sin(jk.h) * 0.5, nz + Math.cos(jk.h) * 0.5) === null) {
+                                nx = jk.x;
+                                nz = jk.z;
+                            }
+                        } // (a hairline gap in the ground is stepped over; real water ahead stops her)
+                        const moved = Math.hypot(nx - jk.x, nz - jk.z);
+                        jk.x = nx;
+                        jk.z = nz;
+                        if (moved < sp * 0.25) {
+                            jk.stuckT += dt;
+                            if (jk.stuckT > 5) {
+                                jk.stuckT = 0;
+                                jk.pathSkips++;
+                                if (BUILD.dev)
+                                    (jk.skipLog || (jk.skipLog = [])).push([+jk.x.toFixed(2), +jk.z.toFixed(2), jk.ri, jk.si]);
+                                jk.x = wp[0];
+                                jk.z = wp[1];
+                                jk.ri++;
+                            }
+                        }
+                        else
+                            jk.stuckT = Math.max(0, jk.stuckT - dt);
+                    }
+                }
+            }
+            else { // talking: turn to face the player
+                let dh = Math.atan2(px - jk.x, pz - jk.z) - jk.h;
+                while (dh > Math.PI)
+                    dh -= 6.2832;
+                while (dh < -Math.PI)
+                    dh += 6.2832;
+                jk.h += dh * Math.min(1, dt * 5);
+            }
+            const walking = jk.mode === "walk" && !talking;
+            jk.walkAmt += ((walking ? 1 : 0) - jk.walkAmt) * Math.min(1, dt * 8);
+            if (walking)
+                jk.walkPhase += dt * 5.2;
+            const vis = pd < 240;
+            jk.group.visible = vis;
+            // ---- can the player talk to her?
+            const nearNow = ashoreMode && pd < 5.5;
+            jk.near = nearNow;
+            if (nearNow !== !!uiJKPrev) {
+                uiJKPrev = nearNow;
+                setUiJK(nearNow ? { news: jk.news } : null);
+            }
+            if (stateRef.current.jkTalkRequested) {
+                stateRef.current.jkTalkRequested = false;
+                if (nearNow && !storyScene && !shopOpen && fishingState.mode === "idle") {
+                    if (!quest.jk)
+                        quest.jk = jkFresh();
+                    const pick = jkPickTalk(quest, questDayKey(quest.dayOffset), Math.random);
+                    jk.talkHold = 8;
+                    jk.pick = pick;
+                    storyOpenScene({ kind: "jk", jk: true, who: "jk", how: "talk", lines: pick.lines });
+                }
+            }
+            if (!vis) {
+                jk.line.visible = false;
+                jk.float.visible = false;
+                return;
+            }
+            jk.newsT -= dt;
+            if (jk.newsT <= 0) {
+                jk.newsT = 1.5;
+                jk.news = jkNews();
+            }
+            jk.mark.visible = jk.news && !talking && !storyScene;
+            const g = jk.group, gy = jkGround(jk.x, jk.z);
+            g.position.set(jk.x, gy + (jk.walkAmt > 0.01 ? Math.abs(Math.sin(jk.walkPhase)) * 0.04 : 0), jk.z);
+            g.rotation.set(0, jk.h, 0);
+            const pr = jk.parts, fishing = jk.mode === "fish" && !talking;
+            jk.stow += ((fishing ? 0 : 1) - jk.stow) * Math.min(1, dt * (fishing ? 3 : 5));
+            if (jk.stow < 0.003)
+                jk.stow = 0;
+            else if (jk.stow > 0.997)
+                jk.stow = 1;
+            if (pr && pr.legs)
+                charLegsPose(pr, { sit: 0, amount: jk.walkAmt, phase: jk.walkPhase });
+            if (pr && pr.gearRoot) {
+                carryPose(pr, jk.stow, Math.sin(jk.walkPhase) * 0.5 * jk.walkAmt, 0);
+                const bu = jk.bite.u >= 0 ? Math.sin(Math.min(1, jk.bite.u) * Math.PI) : 0;
+                if (bu > 0.001 && fishing)
+                    pr.gearRoot.rotateX(bu * 0.4 * (0.75 + 0.25 * Math.sin(t * 9))); // a bite: the rod bows
+            }
+            // ---- her line and float (off the end of the rod, a few feet out over the water)
+            const bu2 = jk.bite.u >= 0 ? Math.sin(Math.min(1, jk.bite.u) * Math.PI) : 0, on = fishing && pr && pr.rodTipAnchor && jk.stow < 0.3;
+            jk.line.visible = !!on;
+            jk.float.visible = !!on;
+            if (on) {
+                const tip = new THREE.Vector3();
+                pr.rodTipAnchor.getWorldPosition(tip);
+                const out = 6.5, fx = jk.x + Math.sin(jk.h) * out, fz = jk.z + Math.cos(jk.h) * out, fy = surfaceAt(fx, fz) + 0.05 - bu2 * 0.22 + Math.sin(t * 1.7) * 0.03;
+                jk.float.position.set(fx, fy, fz);
+                const pos = jk.line.geometry.attributes.position;
+                pos.setXYZ(0, tip.x, tip.y, tip.z);
+                pos.setXYZ(1, fx, fy, fz);
+                pos.needsUpdate = true;
+            }
+            // ---- a catch held up for a moment
+            if (jk.fish) {
+                const f = jk.fish;
+                f.t += dt;
+                const m = f.mesh;
+                if (f.t >= f.dur || !vis) {
+                    scene.remove(m);
+                    jk.fish = null;
+                }
+                else {
+                    const rise = Math.min(1, f.t / 0.4), dx = camera.position.x - jk.x, dz = camera.position.z - jk.z, dl = Math.hypot(dx, dz) || 1, ux = dx / dl, uz = dz / dl;
+                    m.position.set(jk.x + ux * 0.45, gy + 1.1 + 1.4 * rise + Math.sin(f.t * 3.2) * 0.1, jk.z + uz * 0.45);
+                    m.lookAt(m.position.x - uz, m.position.y + 0.4, m.position.z + ux);
+                    fishSwimAnim(m, dt, f.t < 1.2 ? 0.9 : 0.3);
+                    m.scale.copy(f.s0).multiplyScalar(f.k * (f.t > f.dur - 0.35 ? Math.max(0.01, (f.dur - f.t) / 0.35) : 1));
+                    if (!m.parent)
+                        scene.add(m);
+                }
+            }
+        }
+        function jkHoldUp() {
+            const b = jkBucketNow(), name = b[jk.bite.n % b.length], sp = SPECIES.find((q) => q.name === name);
+            if (!sp)
+                return;
+            const mesh = buildSpeciesFish(sp);
+            if (!mesh)
+                return;
+            mesh.scale.setScalar(sp.scale);
+            const box = new THREE.Box3().setFromObject(mesh), sz = new THREE.Vector3();
+            box.getSize(sz);
+            const len = Math.max(0.1, sz.x, sz.y, sz.z), k = Math.max(0.12, Math.min(1.3, 1.5 / len));
+            jk.fish = { mesh, t: 0, dur: 4, k, s0: mesh.scale.clone(), name };
+        }
+        function jkTalkDone() {
+            const j = quest.jk || (quest.jk = jkFresh()), pk = jk.pick;
+            jk.talkHold = 3;
+            if (!pk)
+                return;
+            const day = questDayKey(quest.dayOffset);
+            j.met = true;
+            j.talks++;
+            pk.lessons.forEach((l) => { j.taught[l.name] = Math.max(j.taught[l.name] || 0, l.to); j.lessons += l.to - l.from; });
+            let money = pk.pay.money, xp = pk.pay.xp, parts = [];
+            if (pk.first)
+                xp += 40;
+            if (pk.rankUp) {
+                j.rank = pk.rankUp;
+                money += 40 * pk.rankUp;
+                xp += 60 * pk.rankUp;
+            }
+            quest.money += money;
+            quest.stats.earned += money;
+            const xr = awardXp(xp);
+            if (pk.lessons.length)
+                parts.push(pk.lessons.length + " lesson" + (pk.lessons.length === 1 ? "" : "s") + " taught");
+            if (money)
+                parts.push("+$" + money);
+            if (xr.gained)
+                parts.push("+" + xr.gained + " XP");
+            if (pk.rankUp)
+                parts.push("\u{1F4D3} J.K. is now \"" + JK_RANKS[pk.rankUp].name + "\"");
+            if (pk.buff) {
+                j.buffDay = day;
+                j.buff = { xp: pk.buff.xp, sell: pk.buff.sell, win: pk.buff.win, until: (quest.stats.playSeconds || 0) + pk.buff.secs };
+                parts.push("\u{1F340} " + jkBuffText(j.buff) + " for " + Math.round(pk.buff.secs / 60) + " min");
+            }
+            if (xr.rewards.length)
+                parts.push(progLevelUpText(xr));
+            if (parts.length)
+                marineShowToast("\u{1F3A3} Landlubber J.K.: " + parts.join(" · "), "#e8b4c8", 8);
+            jk.news = false;
+            jk.pick = null;
+            questSave(quest);
+            questPush();
+        }
         // ---------- Fish ----------
         const baitGeo = new THREE.SphereGeometry(0.35, 8, 6);
         baitGeo.scale(1, 0.5, 2.2);
@@ -20642,7 +20946,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ===== sea landmarks (end) =====
         if (BUILD.dev)
-            window.__charter = { get gp() { return gp; }, gpTools: { gpSwapBoat, gpPickBoat, gpOffScreen, gpPlan, gpFishPoint, gpSpotList, gpClearAny, gpDockSpot, gpDeepPoint, gpSegClear, gpNextStep, gpModeLabel }, get GP_DISCS() { return GP_DISCS; }, gpPickTalk, GP_STORIES, GP_CHATTER, GP_CHEER, GP_INTRO, GP_GREET, get camBlockers() { return camBlockers; }, get jumpY() { return jumpY; }, get sprintAmt() { return sprintAmt; }, get walkMode() { return walkMode; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get colResolve() { return colResolve; }, get deckColGenerate() { return deckColGenerate; }, get deckResolve() { return deckResolve; }, get currentBoatGroup() { return currentBoatGroup; }, get walkPos() { return walkPos; }, get quest2() { return { QUEST_LINES, QUEST_GIVERS, qlTick, qlPendingFor, qlApplyScene, qlInfo, qlReward, questGenerate, HOME_NPC_WORLD, lineMarkFor, wardrobeItem, STORY_CAST, questLevelForXp, questXpForLevel, storyCondLine, qlGoalLines }; }, get boatHeading() { return boatHeading; }, set boatHeading(v) { boatHeading = v; }, get DECK_R() { return DECK_R; }, get hullBlockedAt() { return hullBlockedAt; }, get camClipCur() { return camClipCur; }, get AUTO_COL() { return AUTO_COL; }, PLAYER_R, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
+            window.__charter = { get gp() { return gp; }, get jk() { return jk; }, jkTools: { jkUpdate, jkNews, jkBucketNow, jkHoldUp, JK_STOPS, JK_LEGS }, JKD: { questAddXp, progSellValue, playStats, progXpMult, jkPickTalk, jkBucket, jkKnowledge, jkLessonPay, jkRankFor, jkBuffNow, jkTier, jkSanitize, jkFresh, JK_FISH, JK_RANKS, JK_BUFFS, jkCatchWeight, jkBuffText }, gpTools: { gpSwapBoat, gpPickBoat, gpOffScreen, gpPlan, gpFishPoint, gpSpotList, gpClearAny, gpDockSpot, gpDeepPoint, gpSegClear, gpNextStep, gpModeLabel }, get GP_DISCS() { return GP_DISCS; }, gpPickTalk, GP_STORIES, GP_CHATTER, GP_CHEER, GP_INTRO, GP_GREET, get camBlockers() { return camBlockers; }, get jumpY() { return jumpY; }, get sprintAmt() { return sprintAmt; }, get walkMode() { return walkMode; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get colResolve() { return colResolve; }, get deckColGenerate() { return deckColGenerate; }, get deckResolve() { return deckResolve; }, get currentBoatGroup() { return currentBoatGroup; }, get walkPos() { return walkPos; }, get quest2() { return { QUEST_LINES, QUEST_GIVERS, qlTick, qlPendingFor, qlApplyScene, qlInfo, qlReward, questGenerate, HOME_NPC_WORLD, lineMarkFor, wardrobeItem, STORY_CAST, questLevelForXp, questXpForLevel, storyCondLine, qlGoalLines }; }, get boatHeading() { return boatHeading; }, set boatHeading(v) { boatHeading = v; }, get DECK_R() { return DECK_R; }, get hullBlockedAt() { return hullBlockedAt; }, get camClipCur() { return camClipCur; }, get AUTO_COL() { return AUTO_COL; }, PLAYER_R, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
         // Pays out XP (with the streak and perk multipliers) and any level rewards.
         function awardXp(base) {
             const res = questAddXp(quest, base);
@@ -21394,6 +21698,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 setUiStoryScene(null);
                 if (sc && sc.gp)
                     gpTalkDone();
+                else if (sc && sc.jk)
+                    jkTalkDone();
                 else if (sc && sc.line)
                     qlHandle(qlApplyScene(quest, sc.line.id, sc.kind, a.played || []));
                 else if (sc)
@@ -24831,6 +25137,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     const nearShop = distToShop < 3.5;
                     if (nearShop && !nearGiverId && (interactPressed() || stateRef.current.clickedInteractable === "shop"))
                         shopOpen = !shopOpen;
+                    else if (!nearShop && !nearGiverId && !storyScene && jk.near && interactPressed())
+                        stateRef.current.jkTalkRequested = true;
                     else if (!nearShop && !nearGiverId && !storyScene && gp.nearAshore && interactPressed())
                         stateRef.current.gpTalkRequested = true;
                     if (stateRef.current.shopCloseRequested) {
@@ -25214,7 +25522,11 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 gamefish.forEach((g) => { if (!g.hooked)
                     fishStep(g, dt); });
                 marineUpdate(dt, t, (x, z) => waveHeight(x, z, t, waveMult * shelterDamping(x, z)));
-                gpUpdate(dt, t, (x, z) => waveHeight(x, z, t, waveMult * shelterDamping(x, z)));
+                {
+                    const sfn = (x, z) => waveHeight(x, z, t, waveMult * shelterDamping(x, z));
+                    gpUpdate(dt, t, sfn);
+                    jkUpdate(dt, t, sfn);
+                }
                 skyDome.position.set(camera.position.x, 0, camera.position.z);
                 sunDisc.position.set(camera.position.x + sunDir.x * 560, camera.position.y + sunDir.y * 560, camera.position.z + sunDir.z * 560);
                 { // the sun's shadow box follows the player, snapped to the shadow map's texels so the edges do not crawl
@@ -25528,6 +25840,12 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         (() => {
                             const bo = uiQuest.boost ? boostById(uiQuest.boost.type) : null;
                             return (React.createElement("div", { onClick: (e) => { e.stopPropagation(); setUiBoostOpen(true); }, style: { fontSize: 11, marginTop: 4, padding: "3px 6px", borderRadius: 4, cursor: "pointer", color: bo ? "#ffd36b" : "#8fd9e6", background: bo ? "rgba(255,211,107,0.12)" : "rgba(111,214,232,0.08)", border: "1px solid " + (bo ? "rgba(255,211,107,0.5)" : "rgba(111,214,232,0.35)") } }, bo ? bo.icon + " " + bo.name + " · " + uiQuest.boost.left + " cast" + (uiQuest.boost.left === 1 ? "" : "s") + " left" : "🎬 Watch an ad for a boost"));
+                        })(),
+                        (() => {
+                            const jb = uiQuest.jk && uiQuest.jk.buff && (uiQuest.stats.playSeconds || 0) < uiQuest.jk.buff.until ? uiQuest.jk.buff : null;
+                            return jb ? React.createElement("div", { "data-testid": "jk-buff", style: { fontSize: 11, marginTop: 4, padding: "3px 6px", borderRadius: 4, color: "#f0cfdb", background: "rgba(232,180,200,0.12)", border: "1px solid rgba(232,180,200,0.45)" } },
+                                "\uD83C\uDF40 ",
+                                jkBuffText(jb)) : null;
                         })()));
                 })(),
                 uiQuest && (() => {
@@ -25641,6 +25959,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 sonarSpec.showsBaitfish || (uiQuest && playStats(uiQuest).flags.baitfish) ? " · bait + game" : " · game only"),
             uiSpotHint && React.createElement("div", { style: { fontSize: 9, color: "#7fe6a8", marginTop: 2 } }, uiSpotHint)),
         uiNetEquipped && uiWalkMode && !uiWheelOpen && (React.createElement("button", { onClick: () => { stateRef.current.netThrowButtonRequested = true; }, style: { position: "absolute", bottom: 150, left: "50%", transform: "translateX(-50%)", fontSize: 13, padding: "8px 18px", borderRadius: 6, cursor: "pointer", border: "1px solid #8fd97a", background: "rgba(14,31,40,0.9)", color: "#8fd97a", fontWeight: 600, zIndex: 60 } }, "\uD83E\uDD45 Throw Net")),
+        uiJK && !uiStoryScene && !uiQuestDialog && uiMode === "idle" && !uiWheelOpen && !uiShopOpen && !uiHomeOpen && !uiGearOpen && !uiWardrobeOpen && !uiBoatYardOpen && !uiProgressOpen && !uiStoryOpen && !uiMissionsOpen && !uiTravelOpen && !uiCoolerOpen && !uiGuideOpen && (React.createElement("div", { style: { position: "absolute", top: (TOUCH_UI ? 262 : 92) + (uiGP ? 66 : 0), left: "50%", transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 5, zIndex: 62 } },
+            React.createElement("div", { style: { fontSize: 11, color: "#eaf3f5", background: "rgba(14,31,40,0.85)", borderRadius: 5, padding: "3px 9px" } }, "\uD83C\uDFA3 Landlubber J.K."),
+            React.createElement("button", { "data-testid": "jk-talk", onClick: () => { stateRef.current.jkTalkRequested = true; }, style: { fontSize: 13, padding: "9px 14px", borderRadius: 8, cursor: "pointer", border: "1px solid #e8b4c8", background: "rgba(14,31,40,0.92)", color: "#e8b4c8", fontWeight: 600 } }, "💬 Talk to J.K." + (!TOUCH_UI ? " (" + keyLabel("interact") + ")" : "")))),
         uiGP && !uiStoryScene && !uiQuestDialog && uiMode === "idle" && !uiWheelOpen && !uiShopOpen && !uiHomeOpen && !uiGearOpen && !uiWardrobeOpen && !uiBoatYardOpen && !uiProgressOpen && !uiStoryOpen && !uiMissionsOpen && !uiTravelOpen && !uiCoolerOpen && !uiGuideOpen && (React.createElement("div", { style: { position: "absolute", top: TOUCH_UI ? 262 : 92, left: "50%", transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 5, zIndex: 61 } },
             React.createElement("div", { style: { fontSize: 11, color: "#eaf3f5", background: "rgba(14,31,40,0.85)", borderRadius: 5, padding: "3px 9px" } },
                 "\u2693 Captain G.P. \u00B7 ",
@@ -26436,6 +26757,24 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 " of ",
                 SPECIES_INFO.length,
                 " species discovered"),
+            uiQuest && uiQuest.jk && (() => {
+                const K = jkKnowledge(uiQuest), j = uiQuest.jk, rk = Math.max(j.rank, jkRankFor(K.frac)), nx = JK_RANKS[rk + 1];
+                return (React.createElement("div", { "data-testid": "jk-journal", style: { fontSize: 11, margin: "-6px 0 14px", padding: "7px 10px", borderRadius: 6, border: "1px solid rgba(232,180,200,0.4)", background: "rgba(232,180,200,0.07)", color: "#f0cfdb" } },
+                    "\uD83D\uDCD3 Landlubber J.K. reads your journal: ",
+                    React.createElement("b", null, JK_RANKS[rk].name),
+                    " \u00B7 ",
+                    K.kp,
+                    " of ",
+                    K.max,
+                    " journal points",
+                    j.lessons ? " · " + j.lessons + " lesson" + (j.lessons === 1 ? "" : "s") + " taught" : "",
+                    nx ? React.createElement("div", { style: { opacity: 0.65, marginTop: 2 } },
+                        "Next: \"",
+                        nx.name,
+                        "\" at ",
+                        Math.ceil(nx.at * K.max),
+                        " points. Each fish you learn about pays her lessons and raises her lucky charm.") : React.createElement("div", { style: { opacity: 0.65, marginTop: 2 } }, "She has learned everything you can teach.")));
+            })(),
             SPECIES_INFO.map((sp) => {
                 const entry = uiJournalData[sp.name];
                 const count = entry ? entry.count : 0;
@@ -26453,7 +26792,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                                 count,
                                 "\u00D7 \u00B7 best ",
                                 entry.biggestWeight.toFixed(1),
-                                " lb")),
+                                " lb",
+                                uiQuest && uiQuest.jk && uiQuest.jk.taught[sp.name] ? " · 📓 J.K. knows " + uiQuest.jk.taught[sp.name] + "/3" : "")),
                         discovered && React.createElement("div", { style: { fontSize: 11, opacity: 0.5 } }, expanded ? "▲" : "▼")),
                     expanded && discovered && (React.createElement("div", { style: { padding: "0 12px 12px 12px", fontSize: 12 } },
                         React.createElement("div", { style: { display: "flex", justifyContent: "center", margin: "2px 0 10px" } },
@@ -28345,6 +28685,162 @@ function gpPickTalk(gpSave, mode, spotName, rnd) {
     const gr = GP_GREET[mode] || GP_GREET.dock, opts = GP_CHATTER.filter((c) => c.id !== gpSave.last), pick = opts[Math.floor(rnd() * opts.length)] || GP_CHATTER[0];
     return { id: pick.id, story: false, lines: fill([["gp", gr[Math.floor(rnd() * gr.length)], "happy"]].concat(pick.lines, [["gp", GP_CHEER[Math.floor(rnd() * GP_CHEER.length)], "proud"]])) };
 }
+// ======================= Landlubber J.K. (v0.65) =======================
+// A land-bound newcomer who fishes the dock and shore at Horseshoe Beach. She knows next to nothing, keeps at it, and now and then lands an oversized little fish.
+// Her side of the game lives on the player's Fish Journal: tell her what the journal has taught you about the fish in her bucket and she pays you for the lesson
+// (money and XP, once for each step of the journal a species has opened), and the more of the journal is filled in overall, the better her standing and the
+// bigger the daily lucky charm she hands over (timed buffs: XP, fish prices, a longer strike window). Nothing here reads the 3D scene; it is all pure data and rules.
+const JK_FISH = [
+    { n: "Pinfish", lo: 0.1, hi: 0.6 }, { n: "Pigfish", lo: 0.2, hi: 1.2 }, { n: "Atlantic Croaker", lo: 0.3, hi: 2.5 }, { n: "Gafftopsail Catfish", lo: 1, hi: 5 },
+    { n: "Ladyfish", lo: 0.5, hi: 3 }, { n: "Spotted Seatrout", lo: 1, hi: 6 }, { n: "Sheepshead", lo: 2, hi: 12 }, { n: "Mangrove Snapper", lo: 1, hi: 4 },
+    { n: "White Grunt", lo: 0.5, hi: 2.5 }, { n: "Whiting", lo: 0.5, hi: 2 }, { n: "Pompano", lo: 1, hi: 6 }, { n: "Flounder", lo: 1, hi: 8 },
+    { n: "Lane Snapper", lo: 0.5, hi: 3 }, { n: "Blue Runner", lo: 0.5, hi: 4 },
+];
+// Her standing is set by how much of the Fish Journal the player has filled in (every species is worth 3: seen, its habitat, how to target it).
+const JK_RANKS = [
+    { name: "Never held a rod", at: 0 }, { name: "Bait on the hook", at: 0.03 }, { name: "First real bite", at: 0.10 }, { name: "Knows a few knots", at: 0.22 },
+    { name: "Regular at the rail", at: 0.38 }, { name: "Local angler", at: 0.58 }, { name: "Proper fisherwoman", at: 0.80 },
+];
+// The lucky charm she hands over once a (game) day, by rank. xp = extra XP on everything, sell = extra on fish sold, win = longer strike window.
+const JK_BUFFS = [null, { xp: 0.05, sell: 0, win: 0 }, { xp: 0.08, sell: 0.03, win: 0 }, { xp: 0.10, sell: 0.05, win: 0.05 }, { xp: 0.14, sell: 0.07, win: 0.08 }, { xp: 0.18, sell: 0.10, win: 0.12 }, { xp: 0.25, sell: 0.15, win: 0.18 }];
+const JK_LESSON = { money: [0, 12, 30, 65], xp: [0, 20, 50, 110] }; // pay for teaching her tier 1 (seen), 2 (habitat), 3 (how to target it); each tier pays once per species
+function jkFresh() { return { met: false, rank: 0, taught: {}, talks: 0, lessons: 0, buffDay: "", buff: null, last: "" }; }
+function jkSanitize(j) {
+    const o = j && typeof j === "object" ? j : {}, t = {};
+    if (o.taught && typeof o.taught === "object")
+        JK_FISH.forEach((f) => { const v = Math.floor(+o.taught[f.n]); if (v >= 1)
+            t[f.n] = Math.min(3, v); });
+    const b = o.buff && typeof o.buff === "object" ? { xp: Math.max(0, Math.min(0.5, +o.buff.xp || 0)), sell: Math.max(0, Math.min(0.5, +o.buff.sell || 0)), win: Math.max(0, Math.min(0.5, +o.buff.win || 0)), until: Number.isFinite(+o.buff.until) ? +o.buff.until : 0 } : null;
+    return { met: !!o.met, rank: Math.max(0, Math.min(JK_RANKS.length - 1, Math.floor(+o.rank) || 0)), taught: t, talks: Math.max(0, Math.min(99999, Math.floor(+o.talks) || 0)), lessons: Math.max(0, Math.min(99999, Math.floor(+o.lessons) || 0)), buffDay: typeof o.buffDay === "string" ? o.buffDay.slice(0, 12) : "", buff: b, last: typeof o.last === "string" ? o.last.slice(0, 40) : "" };
+}
+function jkTier(qs, name) { const n = (qs.stats && qs.stats.caught && qs.stats.caught[name]) || 0; return n >= JOURNAL_LEVELS.howTo ? 3 : n >= JOURNAL_LEVELS.habitat ? 2 : n >= JOURNAL_LEVELS.discover ? 1 : 0; }
+function jkKnowledge(qs) {
+    let kp = 0, seen = 0;
+    SPECIES_INFO.forEach((sp) => { const t = jkTier(qs, sp.name); kp += t; if (t > 0)
+        seen++; });
+    const max = Math.max(1, SPECIES_INFO.length * 3);
+    return { kp, max, frac: kp / max, seen, total: SPECIES_INFO.length };
+}
+function jkRankFor(frac) { let r = 0; JK_RANKS.forEach((k, i) => { if (frac >= k.at)
+    r = i; }); return r; }
+function jkBuffNow(qs) {
+    const j = qs.jk, b = j && j.buff;
+    if (!b || (qs.stats.playSeconds || 0) >= b.until)
+        return { xp: 0, sell: 0, win: 0, left: 0 };
+    return { xp: b.xp, sell: b.sell, win: b.win, left: b.until - (qs.stats.playSeconds || 0) };
+}
+function jkBuffText(b) { const o = []; if (b.xp)
+    o.push("+" + Math.round(b.xp * 100) + "% XP"); if (b.sell)
+    o.push("+" + Math.round(b.sell * 100) + "% fish prices"); if (b.win)
+    o.push("+" + Math.round(b.win * 100) + "% strike window"); return "J.K.'s Lucky Charm (" + o.join(", ") + ")"; }
+function jkHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+} return h >>> 0; }
+function jkBucket(qs, dayKey) {
+    const taught = (qs.jk && qs.jk.taught) || {}, order = JK_FISH.map((f) => f.n).map((n) => [jkHash(dayKey + n), n]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    const learnable = order.filter((n) => jkTier(qs, n) > (taught[n] || 0)), out = [];
+    if (learnable.length)
+        out.push(learnable[jkHash(dayKey + "L") % learnable.length]);
+    order.forEach((n) => { if (out.length < 3 && out.indexOf(n) < 0)
+        out.push(n); });
+    return out;
+}
+function jkCatchWeight(name, seed) { const f = JK_FISH.find((x) => x.n === name); if (!f)
+    return 1; const r = (jkHash(seed + name) % 1000) / 1000; return Math.round((f.lo + (f.hi - f.lo) * (0.82 + 0.18 * r)) * 10) / 10; } // oversized: the top fifth of the range
+function jkLessonPay(qs, name) {
+    const have = (qs.jk && qs.jk.taught && qs.jk.taught[name]) || 0, to = jkTier(qs, name);
+    if (to <= have)
+        return { from: have, to: have, money: 0, xp: 0 };
+    const rk = qs.jk ? qs.jk.rank : 0, lv = Math.min(3, 1 + 0.08 * (questLevelForXp(qs.xp) - 1)), m = (1 + 0.15 * rk) * lv;
+    let money = 0, xp = 0;
+    for (let t = have + 1; t <= to; t++) {
+        money += JK_LESSON.money[t];
+        xp += JK_LESSON.xp[t];
+    }
+    return { from: have, to, money: Math.round(money * m), xp: Math.round(xp * (1 + 0.15 * rk)) };
+}
+function jkFirstSentence(s) { const t = String(s || "").replace(/\s+/g, " ").trim(), i = t.search(/[.!?](\s|$)/); return i > 20 && i < 150 ? t.slice(0, i + 1) : t.length > 150 ? t.slice(0, 147).replace(/\s+\S*$/, "") + "..." : t; }
+const JK_INTRO = [
+    ["jk", "Oh! Hi! Don't mind the bucket. It's mostly empty. Mostly.", "happy"],
+    ["jk", "I'm J.K. Fair warning: I'm a landlubber. I wouldn't have told you which end of a rod was which a little while ago.", "neutral"],
+    ["jk", "But I've heard that if you keep at it, you catch something. So I keep at it. Every day.", "proud"],
+    ["jk", "You're a real captain, though, and you write everything down in that journal. Tell me what yours says about my fish and I'll make it worth your while.", "happy"],
+    ["you", "Happy to help.", "happy"],
+    ["jk", "The more you've learned out there, the more I can do for you. Deal?", "smug"],
+];
+const JK_GREET = [
+    ["Oh, hi! The fish and I are still getting acquainted.", "Back again! I'm told it takes patience. I have loads."],
+    ["I wrote down everything you told me. Twice. In different colours.", "Captain! Look at this one, it's enormous. I think."],
+    ["I got a real bite yesterday. A real one. I screamed a little.", "You're my favourite fishing expert. Don't tell the other one."],
+    ["I can tie a knot now. Okay, a knot. It held for almost a minute.", "I've started recognising fish before I look them up. Sometimes."],
+    ["They know me at the rail now. That's progress, right?", "Look at me, using words like 'drift' and 'tide'. You're a bad influence."],
+    ["Ha! Listen to me: 'habitat.' I used to say 'fish place.'", "Half the dock asks me for tips now. Don't laugh. Okay, laugh a little."],
+    ["Captain! I think I'm actually good at this. Is that allowed?", "I didn't catch a thing yesterday and I still had the best day. Is this what they mean?"],
+];
+const JK_CHEER = [
+    "Keep at it, captain. Something's bound to bite.", "Thanks for the lesson! I'll go get my hook wet.", "See you at the rail. I'll save you a spot.",
+    "Patience, bucket, and a good journal. That's the whole plan.", "If I catch something even bigger, I'm telling the whole dock.", "Go write more in that journal. I'll be here, waiting for a bite.",
+];
+function jkPickTalk(qs, dayKey, rnd) {
+    const j = qs.jk || jkFresh(), K = jkKnowledge(qs), newRank = Math.max(j.rank, jkRankFor(K.frac)), rk = j.rank, L = [], lessons = [];
+    const fill = (s, name, w) => String(s).replace(/\{n\}/g, name || "fish").replace(/\{w\}/g, String(w));
+    if (!j.met)
+        JK_INTRO.forEach((l) => L.push(l.slice()));
+    else {
+        const g = JK_GREET[rk];
+        L.push(["jk", g[Math.floor(rnd() * g.length)], rk >= 4 ? "proud" : "happy"]);
+    }
+    const bucket = jkBucket(qs, dayKey);
+    bucket.forEach((name, idx) => {
+        const w = jkCatchWeight(name, dayKey), tier = jkTier(qs, name), have = j.taught[name] || 0, pay = jkLessonPay(qs, name), info = SPECIES_INFO.find((s) => s.name === name) || {};
+        L.push(["jk", idx === 0 ? "Look what I pulled out today: a " + name + "! " + w + " pounds! Is that a good one?" : idx === 1 ? "And this one, a " + name + ", " + w + " pounds. I think. The scale is a bit generous." : "Last one, I swear: a " + name + ". " + w + " pounds. It put up a fight!", idx === 0 ? "surprised" : "happy"]);
+        if (tier === 0) {
+            L.push(["you", "I haven't landed one of those yet. It isn't in my journal.", "neutral"]);
+            L.push(["jk", "That's okay! Catch one and come tell me. I'll keep the bucket warm.", "happy"]);
+        }
+        else if (tier <= have) {
+            L.push(["jk", "Right, the " + name + ". It's in my notebook" + (tier === 3 ? ", every page of it." : ". Tell me more once you've caught a few more."), "proud"]);
+        }
+        else {
+            for (let t = have + 1; t <= tier; t++) {
+                if (t === 1) {
+                    L.push(["you", "That's a " + name + ".", "neutral"]);
+                    L.push(["jk", "A " + name + "! Writing that down. In pen.", "surprised"]);
+                }
+                if (t === 2) {
+                    L.push(["you", jkFirstSentence(info.habitat) || "They keep to the same places.", "neutral"]);
+                    L.push(["jk", "So THAT'S where they hide. I've been casting at the wrong end of the dock!", "surprised"]);
+                }
+                if (t === 3) {
+                    L.push(["you", jkFirstSentence(info.howToCatch) || "Go slow and keep your bait natural.", "proud"]);
+                    L.push(["jk", "Hold on, let me get that down. Slower, please. Okay. I can do that. I think.", "happy"]);
+                }
+            }
+            lessons.push({ name, from: pay.from, to: pay.to, money: pay.money, xp: pay.xp });
+        }
+    });
+    const pay = { money: lessons.reduce((a, x) => a + x.money, 0), xp: lessons.reduce((a, x) => a + x.xp, 0) };
+    if (lessons.length)
+        L.push(["jk", "That's worth something. Here, it isn't much, but it's fish money, honestly earned.", "proud"]);
+    const rankUp = newRank > rk ? newRank : 0;
+    if (rankUp) {
+        L.push(["jk", "Wait. Wait! I think I'm... '" + JK_RANKS[newRank].name + "'? Is that a thing?", "surprised"]);
+        L.push(["jk", "You've filled in so much of that journal that I can finally use it. Thank you, captain.", "proud"]);
+    }
+    let buff = null;
+    if (newRank >= 1 && j.buffDay !== dayKey) {
+        const b = JK_BUFFS[newRank];
+        buff = { xp: b.xp, sell: b.sell, win: b.win, secs: 600 + 150 * newRank, name: "J.K.'s Lucky Charm" };
+        L.push(["jk", j.buffDay ? "Here, take my lucky charm for today. It has worked for me. Once. Probably." : "Oh, and take this. It's my lucky charm. It has worked for me. Once. Probably.", "smug"]);
+    }
+    else if (newRank === 0 && j.met && !lessons.length)
+        L.push(["jk", "Go catch a few fish and fill in that journal. Come back and tell me everything.", "happy"]);
+    L.push(["jk", JK_CHEER[Math.floor(rnd() * JK_CHEER.length)], "happy"]);
+    return { lines: L, lessons, rankUp, buff, pay, bucket, first: !j.met };
+}
+STORY_ACCENT.jk = "#e8b4c8";
+STORY_CAST.jk = { name: "Landlubber J.K.", role: "Dock and shore angler", age: 0, brow: "thin", look: { body: "f", skin: "s4", hair: "bob", hairColor: "black", beard: "none", build: "avg", top: { id: "top.sweater", color: 0xd9a3a0 }, bottom: { id: "bot.capris", color: 0xe9e1cc } } };
 function StoryScene({ scene, qs, onDone }) {
     const [lines, setLines] = useState(scene.lines);
     const [idx, setIdx] = useState(0);
