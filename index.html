@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.65.0", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.66.0", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "12 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -4791,14 +4791,19 @@ function angleLerp(a, b, k) { let d = (b - a) % (Math.PI * 2); if (d > Math.PI)
     d += Math.PI * 2; return a + d * k; }
 // The route the boat glides along to its berth: straight there when that is clear, otherwise out past the finger docks,
 // along the outside, and in. Returns [{x, z}, ...] starting at the boat, or null when there is no clear route.
-function dockHeadingAt(h0, h1, f) { const k = Math.min(1, Math.max(0, f) * 2.2); return angleLerp(h0, h1, k * k * (3 - 2 * k)); } // the boat lines up with the dock early on the way in
+function dockHeadingAt(h0, h1, f, rate) { const k = Math.min(1, Math.max(0, f) * (rate || 2.2)); return angleLerp(h0, h1, k * k * (3 - 2 * k)); } // the boat lines up with the dock early on the way in
 function planDockPath(d, hc, from, berth, blockedFast) {
     const outerX = (side) => d.x + side * (d.halfW + d.fingerLen + hc.r + 1.8);
+    const pastEndZ = d.gazeboZ + d.gazeboHalf + hc.seg + hc.r + 4;
     const candidates = [
         [from, berth],
         [from, { x: outerX(berth.side), z: from.z }, { x: outerX(berth.side), z: berth.z }, berth],
         [from, { x: outerX(berth.side), z: Math.max(from.z, berth.z) + 12 }, { x: berth.x, z: Math.max(from.z, berth.z) + 12 }, berth],
+        [from, { x: d.x + (from.x >= d.x ? 1 : -1) * 15, z: from.z }, { x: d.x + (from.x >= d.x ? 1 : -1) * 15, z: Math.max(from.z, pastEndZ) }, { x: berth.x, z: Math.max(from.z, pastEndZ) }, berth], // the same, from a lane close beside the pier (when something else lies out to the side)
+        [from, { x: from.x, z: Math.max(from.z, pastEndZ) }, { x: berth.x, z: Math.max(from.z, pastEndZ) }, berth], // round the far end of a long pier: down its side, across beyond the end, and back up into the berth
     ];
+    candidates[3].turn = 12;
+    candidates[4].turn = 12; // (the long ways round: line up with the pier at once, the way a boat would, so the hull never sweeps across the berths beside the pier)
     for (const path of candidates) {
         let len = 0;
         const segs = [];
@@ -4810,7 +4815,7 @@ function planDockPath(d, hc, from, berth, blockedFast) {
         let clear = true;
         for (let s = 0; s <= len && clear; s += 0.5) {
             const p = pathPoint(path, segs, len, s / Math.max(len, 1e-6));
-            const h = dockHeadingAt(from.h, berth.h, s / Math.max(len, 1e-6));
+            const h = dockHeadingAt(from.h, berth.h, s / Math.max(len, 1e-6), path.turn);
             if (blockedFast(p.x, p.z, h))
                 clear = false;
         }
@@ -10091,6 +10096,7 @@ const SEA_BANDS = [
 ];
 // What the existing grounds hold now. The four home grounds sit right beside the dock, so they only hold small fish.
 const GROUND_RULES = {
+    "home-dock2": { pool: "Pinfish:4,Pigfish:3,Atlantic Croaker:2,Mangrove Snapper:3,Sheepshead:2,Gafftopsail Catfish:1,Ladyfish:1", size: [0, 0.3] },
     "home-dock": { pool: "Pinfish:4,Pigfish:3,Atlantic Croaker:2,Mangrove Snapper:3,Sheepshead:2,Gafftopsail Catfish:1,Ladyfish:1", size: [0, 0.3] },
     "home-reef": { pool: "Mangrove Snapper:3,Yellowtail Snapper:3,White Grunt:3,Gray Triggerfish:2,Lane Snapper:2,Pinfish:2,Hogfish:1,Strawberry Grouper:1,Sheepshead:2", size: [0, 0.45] },
     "home-wreck": { pool: "Atlantic Spadefish:3,Gray Triggerfish:3,Mangrove Snapper:3,Sheepshead:3,Lane Snapper:2,Black Sea Bass:1,Blue Runner:2", size: [0, 0.4] },
@@ -12940,7 +12946,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             return domeH * (1 - blend) + seafloorH * blend;
         }
         const dockX = keyCenter.x, dockStartZ = keyCenter.z + 18; // verified for the new 24-radius dome: island height here (0.59) closely matches the dock deck's effective height
-        const dockLength = 34, dockWidth = 2.6, dockHalfW = dockWidth / 2;
+        const dockLength = 77, dockWidth = 2.6, dockHalfW = dockWidth / 2;
         const dockDeckY = 0.6;
         const dockDeck = new THREE.Mesh(woodBox(dockWidth, 0.25, dockLength, "dock"), dockMat);
         dockDeck.position.set(dockX, dockDeckY, dockStartZ + dockLength / 2);
@@ -12958,7 +12964,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
             return mesh;
         }
-        const pilingCount = 8;
+        const pilingCount = Math.round(dockLength / 4.8) + 1; // (a piling pair about every 4.8 units, however long the pier is)
         const pilingPositions = [];
         for (let i = 0; i < pilingCount; i++) {
             const pz = dockStartZ + (i / (pilingCount - 1)) * dockLength;
@@ -13354,7 +13360,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         {
             const lampM = new THREE.MeshPhongMaterial({ color: 0xfff0b0, emissive: 0xffd870, emissiveIntensity: 0.85 }), poleM = new THREE.MeshPhongMaterial({ color: 0x2f3438 }), ropeM = new THREE.MeshPhongMaterial({ color: 0xd8c8a0 });
             const fenderM = new THREE.MeshPhongMaterial({ color: 0xf2f0e6 }), fenderB = new THREE.MeshPhongMaterial({ color: 0x2f6aa8 });
-            const topY = dockDeckY + 0.125, hw = dockHalfW, lampZs = [5, 12, 19, 26].map((o) => dockStartZ + o + 1.0);
+            const topY = dockDeckY + 0.125, hw = dockHalfW, lampZs = [5, 12, 19, 26, 33, 40, 47, 54, 61, 68, 75].map((o) => dockStartZ + o + 1.0);
             lampZs.forEach((z, zi) => [-1, 1].forEach((sd) => {
                 const x = dockX + sd * (hw - 0.12);
                 const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 2.3, 8), poleM);
@@ -13413,7 +13419,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 }
                 [1].forEach((sd) => { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.1, 6), poleM); post.position.set(dockX + sd * (hw + 0.15), topY + 0.5, fz - 0.9); mdress.add(post); const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.38), new THREE.MeshPhongMaterial(map ? { map, side: THREE.DoubleSide } : { color: 0x1c6f7c, side: THREE.DoubleSide })); sg.rotation.y = Math.PI / 2; sg.position.set(dockX + sd * (hw + 0.15), topY + 1.05, fz - 0.9); mdress.add(sg); });
             });
-            [[dockStartZ + 8.2, -1], [dockStartZ + 21, 1], [dockStartZ + 29, -1]].forEach(([z, sd], i) => { const c = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.07, 6, 14), ropeM); c.rotation.x = Math.PI / 2; c.position.set(dockX + sd * 0.7, topY + 0.07, z); mdress.add(c); const c2 = c.clone(); c2.scale.set(0.7, 0.7, 1.4); c2.position.y += 0.1; mdress.add(c2); });
+            [[dockStartZ + 8.2, -1], [dockStartZ + 21, 1], [dockStartZ + 29, -1], [dockStartZ + 45, 1], [dockStartZ + 62, -1], [dockStartZ + 70, 1]].forEach(([z, sd], i) => { const c = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.07, 6, 14), ropeM); c.rotation.x = Math.PI / 2; c.position.set(dockX + sd * 0.7, topY + 0.07, z); mdress.add(c); const c2 = c.clone(); c2.scale.set(0.7, 0.7, 1.4); c2.position.y += 0.1; mdress.add(c2); });
             {
                 const x = dockX + hw - 0.35, z = dockStartZ + 15.2, pump = new THREE.Mesh(new BoatRBox(0.42, 1.2, 0.5), new THREE.MeshPhongMaterial({ color: 0xb8402e }));
                 pump.position.set(x, topY + 0.6, z);
@@ -15109,7 +15115,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         PORT_DISCS.forEach((d) => SOLID_DISCS.push(d)); // the islets and piers of the far harbors
         function hullBlockedAt(x, z, heading) {
             const hc = hullCapsule(boatDef.length, boatDef.beam);
-            return hullHitsRects(x, z, heading, hc, DOCK_RECTS) || hullHitsDiscs(x, z, heading, hc, SOLID_DISCS) || hullHitsDiscs(x, z, heading, hc, GP_DISCS) || hullHitsTerrain(x, z, heading, hc, isTerrainAt);
+            return hullHitsRects(x, z, heading, hc, DOCK_RECTS) || hullHitsDiscs(x, z, heading, hc, SOLID_DISCS) || hullHitsDiscs(x, z, heading, hc, GP_DISCS) || hullHitsDiscs(x, z, heading, hc, DOCK_HOLD_DISCS) || hullHitsTerrain(x, z, heading, hc, isTerrainAt);
         }
         function hullHitsDockAt(x, z, heading) { return hullHitsRects(x, z, heading, hullCapsule(boatDef.length, boatDef.beam), DOCK_RECTS); }
         // Companion to isLandOrObstacleAt — returns the actual walkable surface
@@ -16527,6 +16533,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         let anchorProgress = 0; // 0 = stowed on deck, 1 = resting on the bottom
         const anchorBowPoint = new THREE.Vector3();
         const anchorSeafloorPoint = new THREE.Vector3();
+        const DOCK_HOLD_DISCS = []; // water kept free for berths that are spoken for (the reserved slips and G.P.'s own berth): solid to the player's hull only. Filled in with the marina berths below.
         const ropeSternPoint = new THREE.Vector3();
         // ---------- Mooring spot — a designated parking spot alongside the
         // dock (between the two finger-dock slips, verified clear of the
@@ -18175,11 +18182,11 @@ function DeepWaterPrototype({ onExit, newLook }) {
             }
             const hc = hullCapsule(boatDef.length, boatDef.beam);
             const berth = planBerth(DOCK_DIMS, hc, { x: boatPos.x, z: boatPos.z, heading: boatHeading }, (x, z, h) => hullHitsRects(x, z, h, hc, DOCK_RECTS), (x, z, h) => !hullBlockedAt(x, z, h));
-            if (!berth || berth.cost > 45) {
+            if (!berth || berth.cost > 90) {
                 marineShowToast("No room alongside the dock from here. Try the far end.", "#ffb84d", 4);
                 return;
             }
-            const path = planDockPath(DOCK_DIMS, hc, { x: boatPos.x, z: boatPos.z, h: boatHeading }, berth, (x, z, h) => hullHitsRects(x, z, h, hc, DOCK_RECTS) || hullHitsTerrain(x, z, h, hc, isTerrainAt));
+            const path = planDockPath(DOCK_DIMS, hc, { x: boatPos.x, z: boatPos.z, h: boatHeading }, berth, (x, z, h) => hullHitsRects(x, z, h, hc, DOCK_RECTS) || hullHitsDiscs(x, z, h, hc, SOLID_DISCS) || hullHitsDiscs(x, z, h, hc, DOCK_HOLD_DISCS) || hullHitsTerrain(x, z, h, hc, isTerrainAt));
             if (!path) {
                 marineShowToast("Can't reach the dock from here. Clear the fingers and try again.", "#ffb84d", 4);
                 return;
@@ -18197,11 +18204,11 @@ function DeepWaterPrototype({ onExit, newLook }) {
             wheelAngle = 0;
             yawRate = 0;
             dockBerth = berth;
-            dockAnim = { kind: "dock", path, fromH: boatHeading, toX: berth.x, toZ: berth.z, toH: berth.h, t: 0, dur: Math.max(1.5, Math.min(5, 1 + pathLength(path) / 5)) };
+            dockAnim = { kind: "dock", path, turn: path.turn, fromH: boatHeading, toX: berth.x, toZ: berth.z, toH: berth.h, t: 0, dur: Math.max(1.5, Math.min(5, 1 + pathLength(path) / 5)) };
         }
         function swapHullAtDock(index) {
             const nd = BOATS[index], hc = hullCapsule(nd.length, nd.beam), keepY = boatPos.y;
-            const berth = planBerth(DOCK_DIMS, hc, { x: boatPos.x, z: boatPos.z, heading: boatHeading }, (x, z, h) => hullHitsRects(x, z, h, hc, DOCK_RECTS), (x, z, h) => !(hullHitsRects(x, z, h, hc, DOCK_RECTS) || hullHitsDiscs(x, z, h, hc, SOLID_DISCS) || hullHitsTerrain(x, z, h, hc, isTerrainAt)));
+            const berth = planBerth(DOCK_DIMS, hc, { x: boatPos.x, z: boatPos.z, heading: boatHeading }, (x, z, h) => hullHitsRects(x, z, h, hc, DOCK_RECTS), (x, z, h) => !(hullHitsRects(x, z, h, hc, DOCK_RECTS) || hullHitsDiscs(x, z, h, hc, SOLID_DISCS) || hullHitsDiscs(x, z, h, hc, DOCK_HOLD_DISCS) || hullHitsTerrain(x, z, h, hc, isTerrainAt)));
             if (!berth)
                 return false;
             spawnBoat(index);
@@ -18234,7 +18241,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             const pp = pathPoint(a.path, null, 0, k); // glides along the planned route, lining up with the dock early
             boatPos.x = pp.x;
             boatPos.z = pp.z;
-            boatHeading = dockHeadingAt(a.fromH, a.toH, k);
+            boatHeading = dockHeadingAt(a.fromH, a.toH, k, a.turn);
             boatSpeed = 0;
             throttle = 0;
             stateRef.current.throttleStep = 0;
@@ -18385,6 +18392,92 @@ function DeepWaterPrototype({ onExit, newLook }) {
         // The special NPC. He has a boat of his own (a Horizon 32 CC painted his own way) and roams on a loop: tied up beside the Horseshoe Beach dock,
         // a slow lap of the basin, out to a snapper or grouper ground to fish, with the dolphins riding his bow, then another ground, then home.
         // He is always willing to talk: a button shows within reach (on the boat, or on foot at the dock); he stops while you talk.
+        // ---------- Marina berths (v0.66) ----------
+        // The pier is 77 long and holds six berths in two rows of three, all lying along the walkway. Letter = side (A west, B east); number = how far out (1 is nearest the shore).
+        // A1 and B1: boats that live here (full hulls, moored, bobbing). A2 and B2: kept clear and signed RESERVED for the NPC boats to come. A3: the player's. B3: G.P.'s.
+        // To give a reserved berth a boat later: change its `use` to "resident" and give it a hull and look. s = how far along the pier (from the shore end) the berth's middle is.
+        const DOCK_SLOT_DEFS = [
+            { id: "A1", side: -1, s: 34.5, use: "resident", hull: 3, look: { h: "#e9dcc0", a: "#7a2f2a", st: "cove", nm: "MISS LUCILLE" } },
+            { id: "B1", side: 1, s: 34.5, use: "resident", hull: 0, look: { h: "#c9d4d6", a: "#1f4f6e", st: "boot", nm: "BAYOU BELLE" } },
+            { id: "A2", side: -1, s: 54, use: "reserved" },
+            { id: "B2", side: 1, s: 54, use: "reserved" },
+            { id: "A3", side: -1, s: 73.5, use: "player" },
+            { id: "B3", side: 1, s: 73.5, use: "gp" },
+        ];
+        const DOCK_SLOTS = DOCK_SLOT_DEFS.map((d) => Object.assign({}, d, { z: dockStartZ + d.s }));
+        const dockResidents = DOCK_SLOTS.filter((d) => d.use === "resident").map((sl) => {
+            const def = BOATS[sl.hull], look = Object.assign({}, boatLookDefault(def), sl.look, { pt: "Horseshoe Beach, FL" });
+            const group = buildBoat(def, look);
+            scene.add(group);
+            if (group.userData.angler)
+                group.userData.angler.visible = false; // (no one aboard: they are moored for the day)
+            const x = dockX + sl.side * (dockHalfW + 0.5 + def.beam / 2), z = sl.z, h = sl.side < 0 ? Math.PI : 0, off = def.length * 0.27;
+            [-1, 0, 1].forEach((k) => SOLID_DISCS.push({ x: x + Math.sin(h) * off * k, z: z + Math.cos(h) * off * k, r: def.beam * 0.5 + 0.3 })); // solid to the player's hull and to G.P.'s
+            const ropeMat = new THREE.LineBasicMaterial({ color: 0xd8c8a0 }); // bow and stern lines to the dock edge
+            [-1, 1].forEach((k) => { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x - sl.side * def.beam * 0.45, 0.9, z + k * def.length * 0.36), new THREE.Vector3(dockX + sl.side * dockHalfW, dockDeckY + 0.15, z + k * (def.length * 0.36 + 2))]); const ln = new THREE.Line(g, ropeMat); ln.frustumCulled = false; scene.add(ln); });
+            return { sl, def, group, x, z, h };
+        });
+        DOCK_SLOTS.filter((d) => d.use === "reserved" || d.use === "gp").forEach((sl) => {
+            const x = dockX + sl.side * (dockHalfW + 0.5 + 3.4), off = sl.use === "gp" ? 7 : 5.4;
+            [-1, 0, 1].forEach((k) => DOCK_HOLD_DISCS.push({ x, z: sl.z + k * off, r: 3.7 }));
+        });
+        function dockResidentsUpdate(t, surfaceAt) {
+            dockResidents.forEach((r) => {
+                const half = r.def.length / 2, fx = Math.sin(r.h) * half, fzz = Math.cos(r.h) * half, rx = Math.cos(r.h) * r.def.beam / 2, rz = -Math.sin(r.h) * r.def.beam / 2;
+                const bowY = surfaceAt(r.x + fx, r.z + fzz), sternY = surfaceAt(r.x - fx, r.z - fzz), portY = surfaceAt(r.x - rx, r.z - rz), stbdY = surfaceAt(r.x + rx, r.z + rz), cy = (bowY + sternY + portY + stbdY) / 4;
+                const g = r.group;
+                g.position.set(r.x, cy - 0.15, r.z);
+                g.rotation.y = r.h;
+                g.rotation.x = Math.atan2(sternY - bowY, r.def.length) * r.def.rockFactor;
+                g.rotation.z = Math.atan2(stbdY - portY, r.def.beam) * r.def.rockFactor * -1;
+            });
+        }
+        { // berth signs on posts at the rail, and a pair of cleats for each berth
+            const mdock2 = new THREE.Group();
+            scene.add(mdock2);
+            const poleM = new THREE.MeshPhongMaterial({ color: 0x2f3438 }), cleatM = new THREE.MeshPhongMaterial({ color: 0x2f3236 }), topY = dockDeckY + 0.125;
+            const signMat = (id, reserved) => {
+                let map = null;
+                try {
+                    const c = document.createElement("canvas");
+                    c.width = 128;
+                    c.height = 64;
+                    const g = c.getContext("2d");
+                    g.fillStyle = reserved ? "#a8741c" : "#1c6f7c";
+                    g.fillRect(0, 0, 128, 64);
+                    g.strokeStyle = "#f4ead0";
+                    g.lineWidth = 4;
+                    g.strokeRect(3, 3, 122, 58);
+                    g.fillStyle = "#f4ead0";
+                    g.textAlign = "center";
+                    g.font = "bold " + (reserved ? 30 : 40) + "px sans-serif";
+                    g.fillText(id, 64, reserved ? 30 : 46);
+                    if (reserved) {
+                        g.font = "bold 15px sans-serif";
+                        g.fillText("RESERVED", 64, 52);
+                    }
+                    map = new THREE.CanvasTexture(c);
+                    if (THREE.sRGBEncoding !== undefined)
+                        map.encoding = THREE.sRGBEncoding;
+                }
+                catch (e) {
+                    map = null;
+                }
+                return new THREE.MeshPhongMaterial(map ? { map, side: THREE.DoubleSide } : { color: reserved ? 0xa8741c : 0x1c6f7c, side: THREE.DoubleSide });
+            };
+            DOCK_SLOTS.forEach((sl) => {
+                const x = dockX + sl.side * (dockHalfW - 0.05);
+                const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.3, 6), poleM);
+                post.position.set(x, topY + 0.65, sl.z);
+                mdock2.add(post);
+                const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.4), signMat(sl.id, sl.use === "reserved"));
+                sg.rotation.y = Math.PI / 2;
+                sg.position.set(x + sl.side * 0.04, topY + 1.2, sl.z);
+                mdock2.add(sg);
+                [-1, 1].forEach((k) => { const c = new THREE.Mesh(new BoatRBox(0.1, 0.1, 0.3), cleatM); c.position.set(dockX + sl.side * (dockHalfW - 0.2), topY + 0.05, sl.z + k * 6.4); mdock2.add(c); });
+            });
+            mergeStaticMeshes(mdock2);
+        }
         const GP_SPOT_IDS = ["goliathrock", "hardbottom", "twelvemile", "snapperhump", "reefballs", "snapperbanks", "tugboat", "pinnacle"];
         const GP_LOOK = (() => { const d = BOATS[1], l = boatLookDefault(d); return Object.assign({}, l, { h: boatHexStr(0xf1ede0), a: boatHexStr(0xb3262d), st: "double", dk: "teak", tp: "ttop", nm: "SECOND WIND", pt: "Horseshoe Beach, FL" }, { tp: "canvas" }); })(); // (a placeholder name: change nm to rename her)
         const gp = { def: BOATS[1], group: null, angler: null, x: 0, z: 0, h: 0, spd: 0, mode: "dock", modeT: 0, step: -1, spot: null, route: [], routeI: 0, stuck: 0, stuckT: 0, replans: 0, hold: 0, near: null, nearAshore: false, dolph: null, bite: { t: 25, u: -1 }, stow: 1, ready: false, spotName: "", line: null, lapPts: null, cruiseC: null, dockSpot: null };
@@ -18433,6 +18526,16 @@ function DeepWaterPrototype({ onExit, newLook }) {
         function gpDockSpot() {
             if (gp.dockSpot)
                 return gp.dockSpot;
+            {
+                const sl = DOCK_SLOTS.find((q) => q.use === "gp");
+                if (sl) {
+                    const x = dockX + sl.side * (dockHalfW + 0.1 + 1.15 + gp.hc.r), z = sl.z;
+                    if (gpClearAny(x, z, 0)) {
+                        gp.dockSpot = { x, z };
+                        return gp.dockSpot;
+                    }
+                }
+            } // his own berth, B3, alongside the pier
             const endZ = dockStartZ + dockLength, best = { c: 1e9, x: dockX + 11, z: endZ - 2 };
             for (const side of [1, -1])
                 for (let dz = -10; dz <= 14; dz += 1)
@@ -19047,13 +19150,13 @@ function DeepWaterPrototype({ onExit, newLook }) {
         // overlook deck and the east shore. At each she gets the odd bite and now and then holds up an oversized little fish. Talk to her on foot (button or E, within 5.5 ft).
         // Positions are world coordinates (checked reachable with the same collision the player uses); routes are polylines between the stops, A->B->E->D->A.
         const JK_STOPS = [
-            { id: "dockend", x: 46.0, z: 10.4, h: 0 }, { id: "dockside", x: 45.4, z: -12.0, h: 4.712 }, { id: "deck", x: 56.6, z: -10.5, h: 4.712 }, { id: "shore", x: 75.0, z: -2.0, h: 0 },
+            { id: "dockend", x: 46.0, z: gazeboZ - 2.2, h: 0 }, { id: "dockside", x: 45.4, z: -12.0, h: 4.712 }, { id: "deck", x: 56.6, z: -10.5, h: 4.712 }, { id: "shore", x: 75.0, z: -2.0, h: 0 },
         ];
         const JK_LEGS = [
-            [[46, 10.4], [45.4, -12]],
+            [[46, gazeboZ - 2.2], [45.4, -12]],
             [[45.4, -12], [46.4, -19], [49.4, -21], [51.9, -19.5], [54.9, -19.2], [58.3, -19.2], [58.3, -16.5], [56.9, -16], [56.7, -12], [56.6, -10.5]],
             [[56.6, -10.5], [62.6, -15.5], [63.6, -15.5], [78.1, -18], [78.6, -17.5], [79.1, -17], [80.6, -15.5], [80.6, -3.5], [80.1, -3], [75, -2]],
-            [[75, -2], [80, -3], [80.5, -3.5], [80.5, -15.5], [79, -17], [78.5, -17.5], [78, -18], [49.5, -21], [49, -20.5], [48.5, -20], [48, -20], [47, -19.5], [46.5, -19], [46, -16.5], [46, 10.4]],
+            [[75, -2], [80, -3], [80.5, -3.5], [80.5, -15.5], [79, -17], [78.5, -17.5], [78, -18], [49.5, -21], [49, -20.5], [48.5, -20], [48, -20], [47, -19.5], [46.5, -19], [46, -16.5], [46, gazeboZ - 2.2]],
         ];
         let uiJKPrev = false;
         const jk = { group: null, parts: null, x: 0, z: 0, h: 0, mode: "fish", si: 0, ri: 0, leg: null, modeT: 0, modeDur: 40, walkPhase: 0, walkAmt: 0, stow: 0, talkHold: 0, bite: { t: 12, u: -1, land: false, n: 0 }, fish: null, line: null, float: null, mark: null, near: false, nearKey: "", ready: false, stuckT: 0, pick: null, newsT: 0, news: false, pathSkips: 0 };
@@ -19942,6 +20045,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             { id: "home-inshore", name: "Mangrove Shore", type: "inshore", x: inshoreCenter.x, z: inshoreCenter.z, cap: 2, home: true },
             { id: "home-open", name: "Open Water", type: "openWater", x: openWaterCenter.x, z: openWaterCenter.z, cap: 1, home: true },
             { id: "home-dock", name: "Marina Dock", type: "inshore", x: dockX - 6, z: dockStartZ + 24, cap: 3, home: true, spread: 7, hookY: -5, depth: [-7, -4], only: ["Mangrove Snapper", "Yellowtail Snapper", "Sheepshead", "Pompano", "Black Sea Bass"] }, // the water beside the dock: where the first catches are made on foot
+            { id: "home-dock2", name: "Marina Dock (outer)", type: "inshore", x: dockX - 7, z: dockStartZ + 62, cap: 3, home: true, spread: 7, hookY: -5, depth: [-7, -4], only: ["Mangrove Snapper", "Yellowtail Snapper", "Sheepshead", "Pompano", "Black Sea Bass"] }, // the same kind of fish off the pier's far end
         ].concat(REMOTE_SPOT_DATA.map((sp) => ({ id: sp.id, name: sp.name, type: sp.type, x: sp.x, z: sp.z, cap: sp.fish, home: false })))
             .concat(REGION_SPOTS.map((sp) => ({ id: sp.id, name: sp.name, type: sp.type, x: sp.x, z: sp.z, cap: sp.fish, home: false, region: sp.region })));
         FISH_SPOTS.forEach((sp) => {
@@ -20946,7 +21050,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ===== sea landmarks (end) =====
         if (BUILD.dev)
-            window.__charter = { get gp() { return gp; }, get jk() { return jk; }, jkTools: { jkUpdate, jkNews, jkBucketNow, jkHoldUp, JK_STOPS, JK_LEGS }, JKD: { questAddXp, progSellValue, playStats, progXpMult, jkPickTalk, jkBucket, jkKnowledge, jkLessonPay, jkRankFor, jkBuffNow, jkTier, jkSanitize, jkFresh, JK_FISH, JK_RANKS, JK_BUFFS, jkCatchWeight, jkBuffText }, gpTools: { gpSwapBoat, gpPickBoat, gpOffScreen, gpPlan, gpFishPoint, gpSpotList, gpClearAny, gpDockSpot, gpDeepPoint, gpSegClear, gpNextStep, gpModeLabel }, get GP_DISCS() { return GP_DISCS; }, gpPickTalk, GP_STORIES, GP_CHATTER, GP_CHEER, GP_INTRO, GP_GREET, get camBlockers() { return camBlockers; }, get jumpY() { return jumpY; }, get sprintAmt() { return sprintAmt; }, get walkMode() { return walkMode; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get colResolve() { return colResolve; }, get deckColGenerate() { return deckColGenerate; }, get deckResolve() { return deckResolve; }, get currentBoatGroup() { return currentBoatGroup; }, get walkPos() { return walkPos; }, get quest2() { return { QUEST_LINES, QUEST_GIVERS, qlTick, qlPendingFor, qlApplyScene, qlInfo, qlReward, questGenerate, HOME_NPC_WORLD, lineMarkFor, wardrobeItem, STORY_CAST, questLevelForXp, questXpForLevel, storyCondLine, qlGoalLines }; }, get boatHeading() { return boatHeading; }, set boatHeading(v) { boatHeading = v; }, get DECK_R() { return DECK_R; }, get hullBlockedAt() { return hullBlockedAt; }, get camClipCur() { return camClipCur; }, get AUTO_COL() { return AUTO_COL; }, PLAYER_R, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
+            window.__charter = { get gp() { return gp; }, DOCK_RECTS, SOLID_DISCS, DOCK_HOLD_DISCS, DOCK_SLOTS, dockResidents, DOCK_DIMS, get hullHitsRects() { return hullHitsRects; }, get hullHitsDiscs() { return hullHitsDiscs; }, get hullHitsTerrain() { return hullHitsTerrain; }, get isTerrainAt() { return isTerrainAt; }, get hullCapsule() { return hullCapsule; }, get planBerth() { return planBerth; }, get dockRequest() { return dockRequest; }, get planDockPath() { return planDockPath; }, get jk() { return jk; }, jkTools: { jkUpdate, jkNews, jkBucketNow, jkHoldUp, JK_STOPS, JK_LEGS }, JKD: { questAddXp, progSellValue, playStats, progXpMult, jkPickTalk, jkBucket, jkKnowledge, jkLessonPay, jkRankFor, jkBuffNow, jkTier, jkSanitize, jkFresh, JK_FISH, JK_RANKS, JK_BUFFS, jkCatchWeight, jkBuffText }, gpTools: { gpSwapBoat, gpPickBoat, gpOffScreen, gpPlan, gpFishPoint, gpSpotList, gpClearAny, gpDockSpot, gpDeepPoint, gpSegClear, gpNextStep, gpModeLabel }, get GP_DISCS() { return GP_DISCS; }, gpPickTalk, GP_STORIES, GP_CHATTER, GP_CHEER, GP_INTRO, GP_GREET, get camBlockers() { return camBlockers; }, get jumpY() { return jumpY; }, get sprintAmt() { return sprintAmt; }, get walkMode() { return walkMode; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get colResolve() { return colResolve; }, get deckColGenerate() { return deckColGenerate; }, get deckResolve() { return deckResolve; }, get currentBoatGroup() { return currentBoatGroup; }, get walkPos() { return walkPos; }, get quest2() { return { QUEST_LINES, QUEST_GIVERS, qlTick, qlPendingFor, qlApplyScene, qlInfo, qlReward, questGenerate, HOME_NPC_WORLD, lineMarkFor, wardrobeItem, STORY_CAST, questLevelForXp, questXpForLevel, storyCondLine, qlGoalLines }; }, get boatHeading() { return boatHeading; }, set boatHeading(v) { boatHeading = v; }, get DECK_R() { return DECK_R; }, get hullBlockedAt() { return hullBlockedAt; }, get camClipCur() { return camClipCur; }, get AUTO_COL() { return AUTO_COL; }, PLAYER_R, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
         // Pays out XP (with the streak and perk multipliers) and any level rewards.
         function awardXp(base) {
             const res = questAddXp(quest, base);
@@ -22764,9 +22868,10 @@ function DeepWaterPrototype({ onExit, newLook }) {
             stateRef.current.boatIndex = idx;
             setUiBoatIndex(idx); // (this also leaves it untied: tie it up below)
             const hc = hullCapsule(boatDef.length, boatDef.beam);
-            let berth = planBerth(DOCK_DIMS, hc, { x: dockX + 14, z: dockStartZ + 30, heading: 0 }, (x, z, h) => hullHitsRects(x, z, h, hc, DOCK_RECTS), (x, z, h) => !hullBlockedAt(x, z, h));
+            let berth = planBerth(DOCK_DIMS, hc, { x: dockX - 5, z: dockStartZ + DOCK_SLOT_DEFS.find((q) => q.use === "player").s, heading: 0 }, // (the player's own berth, the outer one on the west side)
+            (x, z, h) => hullHitsRects(x, z, h, hc, DOCK_RECTS), (x, z, h) => !hullBlockedAt(x, z, h));
             if (!berth)
-                berth = { x: dockX + 4.5, z: dockStartZ + 24, h: 0, side: 1 };
+                berth = { x: dockX - 4.5, z: dockStartZ + 73.5, h: 0, side: -1 };
             boatPos.set(berth.x, 0, berth.z);
             boatHeading = berth.h;
             dockBerth = berth;
@@ -23734,8 +23839,15 @@ function DeepWaterPrototype({ onExit, newLook }) {
                                 hookSpot = sp;
                             } });
                             if (ashoreMode) {
-                                const dk = FISH_SPOTS.find((sp) => sp.id === "home-dock");
-                                if (dk && dk.active && Math.hypot(ox - dk.x, oz - dk.z) < 45)
+                                let dk = null, dd = 1e9;
+                                FISH_SPOTS.forEach((sp) => { if (sp.id.indexOf("home-dock") === 0 && sp.active) {
+                                    const q = Math.hypot(ox - sp.x, oz - sp.z);
+                                    if (q < dd) {
+                                        dd = q;
+                                        dk = sp;
+                                    }
+                                } });
+                                if (dk && dd < 45)
                                     hookSpot = dk;
                             } // on the dock the dock's own fish are the ones that bite
                             if (hookSpot)
@@ -25526,6 +25638,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     const sfn = (x, z) => waveHeight(x, z, t, waveMult * shelterDamping(x, z));
                     gpUpdate(dt, t, sfn);
                     jkUpdate(dt, t, sfn);
+                    dockResidentsUpdate(t, sfn);
                 }
                 skyDome.position.set(camera.position.x, 0, camera.position.z);
                 sunDisc.position.set(camera.position.x + sunDir.x * 560, camera.position.y + sunDir.y * 560, camera.position.z + sunDir.z * 560);
