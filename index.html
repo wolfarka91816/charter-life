@@ -49,8 +49,8 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.66.0", // shown on the title screen and badges (bump it when a batch of changes ships)
-    build: "12 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
+    version: "0.66.1", // shown on the title screen and badges (bump it when a batch of changes ships)
+    build: "13 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
 };
@@ -4728,6 +4728,42 @@ function hullHitsDiscs(x, z, heading, hc, discs) {
             if (Math.hypot(pts[i].x - discs[k].x, pts[i].z - discs[k].z) < discs[k].r + hc.r * 0.8)
                 return true;
     return false;
+}
+function segSegDist(ax, az, bx, bz, cx, cz, dx, dz) {
+    const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v), d1x = bx - ax, d1z = bz - az, d2x = dx - cx, d2z = dz - cz, rx = ax - cx, rz = az - cz;
+    const a = d1x * d1x + d1z * d1z, e = d2x * d2x + d2z * d2z, f = d2x * rx + d2z * rz;
+    let s, t;
+    if (a < 1e-9 && e < 1e-9)
+        return Math.hypot(rx, rz);
+    if (a < 1e-9) {
+        s = 0;
+        t = clamp01(f / e);
+    }
+    else {
+        const c = d1x * rx + d1z * rz;
+        if (e < 1e-9) {
+            t = 0;
+            s = clamp01(-c / a);
+        }
+        else {
+            const b = d1x * d2x + d1z * d2z, den = a * e - b * b;
+            s = den > 1e-9 ? clamp01((b * f - c * e) / den) : 0;
+            t = (b * s + f) / e;
+            if (t < 0) {
+                t = 0;
+                s = clamp01(-c / a);
+            }
+            else if (t > 1) {
+                t = 1;
+                s = clamp01((b - c) / a);
+            }
+        }
+    }
+    return Math.hypot(ax + d1x * s - (cx + d2x * t), az + d1z * s - (cz + d2z * t));
+}
+function hullsOverlap(x1, z1, h1, hc1, x2, z2, h2, hc2, margin) {
+    const s1 = Math.sin(h1) * hc1.seg, c1 = Math.cos(h1) * hc1.seg, s2 = Math.sin(h2) * hc2.seg, c2 = Math.cos(h2) * hc2.seg;
+    return segSegDist(x1 - s1, z1 - c1, x1 + s1, z1 + c1, x2 - s2, z2 - c2, x2 + s2, z2 + c2) < hc1.r + hc2.r + (margin || 0);
 }
 function hullHitsTerrain(x, z, heading, hc, isLand) {
     const sx = Math.sin(heading), sz = Math.cos(heading), px = sz, pz = -sx; // forward and starboard
@@ -18513,11 +18549,143 @@ function DeepWaterPrototype({ onExit, newLook }) {
             scene.add(gp.line);
         }
         function gpClear(x, z, h) {
-            if (Math.hypot(x - boatPos.x, z - boatPos.z) < gp.def.length * 0.5 + boatDef.length * 0.5 + 2.5)
-                return false;
+            if (skiffGate && hullsOverlap(x, z, h, gp.hc, boatPos.x, boatPos.z, boatHeading, hullCapsule(boatDef.length, boatDef.beam), 1.2))
+                return false; // the player's boat: its real outline plus a 1.2 ft gap (it used to be a circle round its centre, which filled the berth beside it and pinned him in place)
             return !(hullHitsRects(x, z, h, gp.hc, DOCK_RECTS) || hullHitsDiscs(x, z, h, gp.hc, SOLID_DISCS) || hullHitsTerrain(x, z, h, gp.hc, isTerrainAt));
         }
-        function gpClearAny(x, z, h) { return !(hullHitsRects(x, z, h, gp.hc, DOCK_RECTS) || hullHitsDiscs(x, z, h, gp.hc, SOLID_DISCS) || hullHitsTerrain(x, z, h, gp.hc, isTerrainAt)); }
+        // One way to move for every mode. A hull cannot pivot on the spot, so when the way ahead is blocked he stops and waits (never spins): after a moment he eases astern
+        // if that water is clear, and the caller decides when to give up (re-plan, skip a point). gp.stuckT counts how long he has been held.
+        function gpTryMove(dt, dist, free) {
+            const sx = Math.sin(gp.h), sz = Math.cos(gp.h), nx = gp.x + sx * dist, nz = gp.z + sz * dist;
+            if (free || gpClear(nx, nz, gp.h)) {
+                gp.x = nx;
+                gp.z = nz;
+                gp.stuckT = free ? 0 : Math.max(0, gp.stuckT - dt * 0.35);
+                return true;
+            } // (the held-time drains slowly, not at once, so a hull that creeps and gets blocked again still adds up to a re-plan)
+            gp.spd *= Math.max(0, 1 - 3 * dt);
+            gp.stuckT += dt;
+            if (dist > 0 && gp.stuckT > 1.5 && !(gp.backT > 0))
+                gp.backT = 3.5; // (held for a moment: back off a little, then try again / re-plan)
+            return false;
+        }
+        function gpAheadClear(x, z, h) { const sx = Math.sin(h), sz = Math.cos(h); for (const d of [0, 0.25, 0.6, 1.2, 2, 3])
+            if (!gpClear(x + sx * d, z + sz * d, h))
+                return false; return true; } // can the hull sit here at this heading and also slide a few feet along it?
+        function gpSwingClear(x, z, h, want) {
+            let dh = want - h;
+            while (dh > Math.PI)
+                dh -= 6.2832;
+            while (dh < -Math.PI)
+                dh += 6.2832;
+            const n = Math.max(1, Math.ceil(Math.abs(dh) / 0.25));
+            for (let i = 1; i <= n; i++)
+                if (!gpClear(x, z, h + dh * i / n))
+                    return false;
+            return true;
+        }
+        function gpSweepClear(x, z, h, want, dir) {
+            let r = (want - h) * dir;
+            r = ((r % 6.2832) + 6.2832) % 6.2832;
+            const n = Math.max(1, Math.ceil(r / 0.25));
+            for (let i = 1; i <= n; i++)
+                if (!gpClear(x, z, h + dir * r * i / n))
+                    return false;
+            return true;
+        }
+        function gpTurn(want, maxStep) {
+            let dh = want - gp.h;
+            while (dh > Math.PI)
+                dh -= 6.2832;
+            while (dh < -Math.PI)
+                dh += 6.2832;
+            if (Math.abs(dh) < 0.25)
+                gp.turnDir = 0;
+            else if (!gp.turnDir) {
+                const pref = dh > 0 ? 1 : -1;
+                gp.turnDir = gpSweepClear(gp.x, gp.z, gp.h, want, pref) || !gpSweepClear(gp.x, gp.z, gp.h, want, -pref) ? pref : -pref;
+            }
+            let step = Math.max(-maxStep, Math.min(maxStep, dh));
+            if (gp.turnDir) {
+                let r = (want - gp.h) * gp.turnDir;
+                r = ((r % 6.2832) + 6.2832) % 6.2832;
+                step = gp.turnDir * Math.min(maxStep, r);
+            }
+            const nh = gp.h + step;
+            if ((gp.spd > 1.2 ? gpAheadClear(gp.x, gp.z, nh) : gpClear(gp.x, gp.z, nh)) || !gpClear(gp.x, gp.z, gp.h))
+                gp.h = nh; // (under way, the new heading must also have room to carry on ahead, or he would turn into a corner he then cannot move past; pivoting nearly still, the swing only has to be clear)
+        }
+        function gpSteer(dt, want, rate, cruise, accel, far) {
+            let dh = want - gp.h;
+            while (dh > Math.PI)
+                dh -= 6.2832;
+            while (dh < -Math.PI)
+                dh += 6.2832;
+            if (!far && gp.backT > 0) { // recovering from being held: ease astern for a few seconds (if that water is clear) instead of pushing at the same obstacle
+                gp.backT -= dt;
+                gp.spd += (-2 - gp.spd) * Math.min(1, dt * 1.5);
+                const bx = gp.x + Math.sin(gp.h) * gp.spd * dt, bz = gp.z + Math.cos(gp.h) * gp.spd * dt;
+                if (gpClear(bx, bz, gp.h)) {
+                    gp.x = bx;
+                    gp.z = bz;
+                    return true;
+                }
+                gp.backT = 0;
+                gp.spd = 0;
+                return false;
+            }
+            if (!far && Math.abs(dh) > 1.9 && !gpSwingClear(gp.x, gp.z, gp.h, want)) { // no room to swing the bow all the way round here: reverse out along the hull's own line until there is
+                gp.spd += (-2.2 - gp.spd) * Math.min(1, dt * accel);
+                return gpTryMove(dt, gp.spd * dt, false);
+            }
+            gpTurn(want, rate * dt);
+            cruise *= Math.max(0.35, Math.min(1, 1.25 - Math.abs(dh) * 0.55)); // slow down for a sharp turn (the turning circle shrinks with speed)
+            gp.spd += (cruise - gp.spd) * Math.min(1, dt * accel);
+            return gpTryMove(dt, gp.spd * dt * (far ? 4 : 1), far);
+        }
+        function gpWpWatch(dt, d) {
+            if (gp.wpKey !== gp.routeI + ":" + gp.mode + ":" + gp.lapI || d < gp.wpBest - 1) {
+                gp.wpKey = gp.routeI + ":" + gp.mode + ":" + gp.lapI;
+                gp.wpBest = d;
+                gp.wpT = 0;
+                return false;
+            }
+            gp.wpT += dt;
+            if (gp.wpT > 25) {
+                gp.wpT = 0;
+                gp.wpSkips = (gp.wpSkips || 0) + 1;
+                gp.wpSkipLog = (gp.wpSkipLog || []).concat([{ x: Math.round(gp.x), z: Math.round(gp.z), h: +gp.h.toFixed(2), spd: +gp.spd.toFixed(1), mode: gp.mode, ri: gp.routeI, rl: gp.route.length, after: gp.after && gp.after.mode, wp: gp.route[gp.routeI] ? [Math.round(gp.route[gp.routeI].x), Math.round(gp.route[gp.routeI].z)] : null, lapI: gp.lapI }]).slice(-20);
+                gp.wpKey = null;
+                return true;
+            }
+            return false;
+        }
+        function gpSpinWatch(dt) {
+            const dh = Math.abs(gp.h - (gp.spinH === undefined ? gp.h : gp.spinH));
+            gp.spinH = gp.h;
+            gp.spinAcc = (gp.spinAcc || 0) + Math.min(dh, 1);
+            if (!gp.spinAnchor || Math.hypot(gp.x - gp.spinAnchor.x, gp.z - gp.spinAnchor.z) > 6) {
+                gp.spinAnchor = { x: gp.x, z: gp.z };
+                gp.spinAcc = 0;
+                return;
+            }
+            if (gp.spinAcc > 6.4 && gp.mode !== "fish" && gp.mode !== "dock") {
+                gp.spinAcc = 0;
+                gp.spinTrips = (gp.spinTrips || 0) + 1;
+                gp.spd = 0;
+                if (gp.mode === "go" && gp.route.length)
+                    gpGoTo(gp.route[gp.route.length - 1]);
+                else if (gp.mode === "lap") {
+                    gp.lapI++;
+                }
+                else
+                    gp.cruiseGoal = null;
+            }
+        }
+        function gpClearAny(x, z, h) {
+            const pad = gp.planPad || 0, hc = pad ? { r: gp.hc.r + pad * 0.5, seg: gp.hc.seg } : gp.hc;
+            return !(skiffGate && hullsOverlap(x, z, h, gp.hc, boatPos.x, boatPos.z, boatHeading, hullCapsule(boatDef.length, boatDef.beam), 4.5 + pad)) && !(hullHitsRects(x, z, h, hc, DOCK_RECTS) || hullHitsDiscs(x, z, h, hc, SOLID_DISCS) || hullHitsTerrain(x, z, h, hc, isTerrainAt));
+        }
         function gpSegClear(a, b, step) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.ceil(d / (step || 7))), h = Math.atan2(b.x - a.x, b.z - a.z); for (let i = 1; i <= n; i++) {
             const f = i / n;
             if (!gpClearAny(a.x + (b.x - a.x) * f, a.z + (b.z - a.z) * f, h))
@@ -18529,7 +18697,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             {
                 const sl = DOCK_SLOTS.find((q) => q.use === "gp");
                 if (sl) {
-                    const x = dockX + sl.side * (dockHalfW + 0.1 + 1.15 + gp.hc.r), z = sl.z;
+                    const x = dockX + sl.side * (dockHalfW + 0.1 + 2.4 + gp.hc.r), z = sl.z;
                     if (gpClearAny(x, z, 0)) {
                         gp.dockSpot = { x, z };
                         return gp.dockSpot;
@@ -18581,14 +18749,14 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 const ds = gpDockSpot(), via = { x: ds.x, z: ds.z + 40 }; // the berth only fits a hull lying along the dock: line up on the dock's axis before going in, and come straight back out
                 if (gpClearAny(via.x, via.z, 0)) {
                     if (Math.hypot(to.x - ds.x, to.z - ds.z) < 2 && Math.hypot(from.x - via.x, from.z - via.z) > 3)
-                        return (yield* gpPlanGen(from, via)).concat([{ x: to.x, z: to.z }]);
+                        return (yield* gpPlanGen(from, via)).concat([{ x: ds.x, z: ds.z + 26 }, { x: to.x, z: to.z }]); // (out in the lane, then a straight run in, long enough to square up to the pier before the bow reaches the gazebo's corner)
                     if (Math.hypot(from.x - ds.x, from.z - ds.z) < 2 && Math.hypot(to.x - via.x, to.z - via.z) > 3)
                         return [via].concat(yield* gpPlanGen(via, to));
                 }
             }
             if (gpSegClear(from, to, 3))
                 return [to]; // (fine steps: a big hull can clip a thin post between coarse samples)
-            const key = Math.round(from.x / 2) + "," + Math.round(from.z / 2) + ">" + Math.round(to.x / 2) + "," + Math.round(to.z / 2);
+            const key = (gp.planPad || 0) + "~" + Math.round(from.x / 2) + "," + Math.round(from.z / 2) + ">" + Math.round(to.x / 2) + "," + Math.round(to.z / 2) + (skiffGate ? "|" + Math.round(boatPos.x / 4) + "," + Math.round(boatPos.z / 4) + "," + Math.round(boatHeading * 2) : "");
             if (gpRouteCache[key])
                 return gpRouteCache[key].map((q) => ({ x: q.x, z: q.z }));
             const C = 40, M = 450, x0 = from.x - Math.ceil((from.x - Math.min(from.x, to.x) + M) / C) * C, z0 = from.z - Math.ceil((from.z - Math.min(from.z, to.z) + M) / C) * C, // (the grid is laid so the boat starts exactly on a cell centre)
@@ -18777,7 +18945,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 gp.modeT = 0;
                 gp.lapI = 0;
                 const d = gpDockSpot(), endZ = dockStartZ + dockLength;
-                gp.lapPts = [{ x: d.x + (d.x > dockX ? 18 : -18), z: endZ + 26 }, { x: dockX + (d.x > dockX ? -22 : 22), z: endZ + 34 }, { x: dockX, z: endZ + 22 }].filter((q) => gpClearAny(q.x, q.z, 0));
+                gp.lapPts = [{ x: d.x + (d.x > dockX ? 18 : -18), z: endZ + 26 }, { x: dockX + (d.x > dockX ? -22 : 22), z: endZ + 34 }].filter((q) => gpClearAny(q.x, q.z, 0));
                 if (!gp.lapPts.length) {
                     gp.mode = "go";
                     gp.after = { mode: "dock", dur: 15 };
@@ -18837,7 +19005,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             g.playT = Math.max(g.playT, 30);
             g.lingerT = Math.max(g.lingerT, 30);
             g.curious = true; // (they stay with him as long as he cruises)
-            const env = { rand: Math.random, chum: 0, boat: { x: gp.x, z: gp.z, heading: gp.h, speed: gp.spd, hullR: gp.hc.r, hullSeg: gp.hc.seg }, depthAt: (x, z) => -marineBottomAt(x, z), surfaceAt, bottomAt: marineBottomAt };
+            const env = { rand: Math.random, chum: 0, boat: { x: gp.x, z: gp.z, heading: gp.h, speed: Math.abs(gp.spd), hullR: gp.hc.r, hullSeg: gp.hc.seg }, depthAt: (x, z) => -marineBottomAt(x, z), surfaceAt, bottomAt: marineBottomAt };
             marineSteerGroup(g, dt, env);
             marineBubbleGroup(env.boat, g, dt);
             for (let i = 0; i < g.members.length; i++) {
@@ -18865,7 +19033,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     }
                 }
         }
-        function gpEnterMode(m, dur) { gp.mode = m; gp.modeT = 0; gp.modeDur = dur || 60; gp.spd = m === "dock" || m === "fish" ? gp.spd : gp.spd; if (m === "dolphins") {
+        function gpEnterMode(m, dur) { gp.planPad = 0; gp.replans = 0; gp.mode = m; gp.modeT = 0; gp.modeDur = dur || 60; gp.spd = m === "dock" || m === "fish" ? gp.spd : gp.spd; if (m === "dolphins") {
             gp.cruiseI = 0;
             gp.cruiseC = gp.cruiseC || { x: gp.x, z: gp.z };
         } }
@@ -18907,33 +19075,18 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     gpEnterMode(gp.after.mode, gp.after.dur);
                 }
                 else {
-                    const dx = wp.x - gp.x, dz = wp.z - gp.z, d = Math.hypot(dx, dz);
-                    if (d < 4)
-                        gp.routeI++;
+                    const dx = wp.x - gp.x, dz = wp.z - gp.z, d = Math.hypot(dx, dz), lastWp = gp.routeI >= gp.route.length - 1;
+                    if (d < (lastWp ? 4 : Math.max(4, Math.abs(gp.spd) / 0.55 * 1.4)) || gpWpWatch(dt, d))
+                        gp.routeI++; // (an in-between waypoint counts as reached inside his turning circle, or he would orbit it; gpWpWatch is the net for when he is simply not getting any closer)
                     else if (!talking) {
-                        const want = Math.atan2(dx, dz), tr = 0.55 * dt;
-                        let dh = want - gp.h;
-                        while (dh > Math.PI)
-                            dh -= 6.2832;
-                        while (dh < -Math.PI)
-                            dh += 6.2832;
-                        gp.h += Math.max(-tr, Math.min(tr, dh));
-                        const cruise = gp.after && gp.after.mode === "dock" && d < 40 ? 2.4 : gp.def.maxSpeed * 0.64, sp = Math.min(cruise, d * 0.6 + 1.5);
-                        gp.spd += (sp - gp.spd) * Math.min(1, dt * 0.8);
-                        const step = gp.spd * dt * (far ? 4 : 1), nx = gp.x + Math.sin(gp.h) * step, nz = gp.z + Math.cos(gp.h) * step;
-                        if (far || gpClear(nx, nz, gp.h)) {
-                            gp.x = nx;
-                            gp.z = nz;
-                            gp.stuckT = 0;
-                        }
-                        else { // blocked: swing away from it, and give up on the route if that goes on
-                            gp.h += 0.8 * dt * (gp.stuck % 2 ? 1 : -1);
-                            gp.stuckT += dt;
-                            if (gp.stuckT > 3) {
+                        const cruise = gp.after && gp.after.mode === "dock" && d < 40 ? 2.4 : gp.def.maxSpeed * 0.64;
+                        if (!gpSteer(dt, Math.atan2(dx, dz), 0.55, Math.min(cruise, lastWp ? d * 0.45 + 0.9 : d * 0.6 + 1.5), 0.8, far)) { // blocked: hold still (see gpTryMove), and give up on the route if that goes on
+                            if (gp.stuckT > 2) {
                                 gp.stuckT = 0;
                                 gp.stuck++;
                                 gp.replans++;
-                                if (gp.replans > 2 && pd > 220) {
+                                gp.planPad = Math.min(8, (gp.planPad || 0) + 2);
+                                if (gp.replans > 5 || (gp.replans > 2 && (pd > 220 || gpOffScreen()))) {
                                     gp.x = wp.x;
                                     gp.z = wp.z;
                                     gp.replans = 0;
@@ -18955,6 +19108,17 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     gp.spd *= 1 - dt * 1.4;
                     if (Math.abs(gp.spd) < 0.02)
                         gp.spd = 0;
+                }
+                if (gp.mode === "dock" && !talking) { // settle into the berth: ease onto its exact spot and square up to the pier (bow in or bow out, whichever is nearer)
+                    const ds = gpDockSpot(), dd = Math.hypot(ds.x - gp.x, ds.z - gp.z);
+                    if (dd > 0.05 && dd < 9) {
+                        const k = Math.min(1, 1.2 * dt / dd), nx = gp.x + (ds.x - gp.x) * k, nz = gp.z + (ds.z - gp.z) * k;
+                        if (gpClear(nx, nz, gp.h)) {
+                            gp.x = nx;
+                            gp.z = nz;
+                        }
+                    }
+                    gpTurn(Math.cos(gp.h) >= 0 ? 0 : Math.PI, 0.25 * dt);
                 }
                 if (gp.mode === "fish" && gp.spot && !talking) { // swing slowly head-to-wind on the anchor line
                     const drift = Math.sin(t * 0.07 + gp.spot.x) * 0.6;
@@ -18981,36 +19145,18 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     const goal = gp.mode === "lap" ? (pts && pts[gp.lapI]) : gp.cruiseGoal;
                     if (goal && !talking) {
                         const dx = goal.x - gp.x, dz = goal.z - gp.z, d = Math.hypot(dx, dz);
-                        if (d < 5) {
+                        if (d < Math.max(5, Math.abs(gp.spd) / 0.4 * 1.4) || gpWpWatch(dt, d)) {
                             if (gp.mode === "lap")
                                 gp.lapI++;
                             else
                                 gp.cruiseGoal = null;
                         }
                         else {
-                            const want = Math.atan2(dx, dz), tr = 0.4 * dt;
-                            let dh = want - gp.h;
-                            while (dh > Math.PI)
-                                dh -= 6.2832;
-                            while (dh < -Math.PI)
-                                dh += 6.2832;
-                            gp.h += Math.max(-tr, Math.min(tr, dh));
-                            gp.spd += ((gp.mode === "lap" ? 2.6 : 4.2) - gp.spd) * Math.min(1, dt * 0.7);
-                            const nx = gp.x + Math.sin(gp.h) * gp.spd * dt, nz = gp.z + Math.cos(gp.h) * gp.spd * dt;
-                            if (gpClear(nx, nz, gp.h)) {
-                                gp.x = nx;
-                                gp.z = nz;
-                            }
-                            else {
-                                gp.h += 0.9 * dt;
-                                gp.spd *= 1 - dt;
-                                gp.stuckT += dt;
-                                if (gp.stuckT > 4) {
-                                    gp.stuckT = 0;
-                                    gp.cruiseGoal = null;
-                                    if (gp.mode === "lap")
-                                        gp.lapI++;
-                                }
+                            if (!gpSteer(dt, Math.atan2(dx, dz), 0.4, gp.mode === "lap" ? 2.6 : 4.2, 0.7, false) && gp.stuckT > 4) {
+                                gp.stuckT = 0;
+                                gp.cruiseGoal = null;
+                                if (gp.mode === "lap")
+                                    gp.lapI++;
                             }
                         }
                     }
@@ -19022,6 +19168,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 else if ((gp.mode === "dock" || gp.mode === "fish" || gp.mode === "dolphins") && gp.modeT > gp.modeDur && !talking)
                     gpNextStep();
             }
+            if (!far)
+                gpSpinWatch(dt);
             if (gp.mode === "go" && !gp.route[gp.routeI]) { /* arrived: handled next frame */ }
             if (far)
                 gpUnstick();
@@ -21050,7 +21198,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ===== sea landmarks (end) =====
         if (BUILD.dev)
-            window.__charter = { get gp() { return gp; }, DOCK_RECTS, SOLID_DISCS, DOCK_HOLD_DISCS, DOCK_SLOTS, dockResidents, DOCK_DIMS, get hullHitsRects() { return hullHitsRects; }, get hullHitsDiscs() { return hullHitsDiscs; }, get hullHitsTerrain() { return hullHitsTerrain; }, get isTerrainAt() { return isTerrainAt; }, get hullCapsule() { return hullCapsule; }, get planBerth() { return planBerth; }, get dockRequest() { return dockRequest; }, get planDockPath() { return planDockPath; }, get jk() { return jk; }, jkTools: { jkUpdate, jkNews, jkBucketNow, jkHoldUp, JK_STOPS, JK_LEGS }, JKD: { questAddXp, progSellValue, playStats, progXpMult, jkPickTalk, jkBucket, jkKnowledge, jkLessonPay, jkRankFor, jkBuffNow, jkTier, jkSanitize, jkFresh, JK_FISH, JK_RANKS, JK_BUFFS, jkCatchWeight, jkBuffText }, gpTools: { gpSwapBoat, gpPickBoat, gpOffScreen, gpPlan, gpFishPoint, gpSpotList, gpClearAny, gpDockSpot, gpDeepPoint, gpSegClear, gpNextStep, gpModeLabel }, get GP_DISCS() { return GP_DISCS; }, gpPickTalk, GP_STORIES, GP_CHATTER, GP_CHEER, GP_INTRO, GP_GREET, get camBlockers() { return camBlockers; }, get jumpY() { return jumpY; }, get sprintAmt() { return sprintAmt; }, get walkMode() { return walkMode; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get colResolve() { return colResolve; }, get deckColGenerate() { return deckColGenerate; }, get deckResolve() { return deckResolve; }, get currentBoatGroup() { return currentBoatGroup; }, get walkPos() { return walkPos; }, get quest2() { return { QUEST_LINES, QUEST_GIVERS, qlTick, qlPendingFor, qlApplyScene, qlInfo, qlReward, questGenerate, HOME_NPC_WORLD, lineMarkFor, wardrobeItem, STORY_CAST, questLevelForXp, questXpForLevel, storyCondLine, qlGoalLines }; }, get boatHeading() { return boatHeading; }, set boatHeading(v) { boatHeading = v; }, get DECK_R() { return DECK_R; }, get hullBlockedAt() { return hullBlockedAt; }, get camClipCur() { return camClipCur; }, get AUTO_COL() { return AUTO_COL; }, PLAYER_R, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
+            window.__charter = { get gp() { return gp; }, DOCK_RECTS, SOLID_DISCS, DOCK_HOLD_DISCS, DOCK_SLOTS, dockResidents, DOCK_DIMS, get hullHitsRects() { return hullHitsRects; }, get hullHitsDiscs() { return hullHitsDiscs; }, get hullHitsTerrain() { return hullHitsTerrain; }, get isTerrainAt() { return isTerrainAt; }, get hullCapsule() { return hullCapsule; }, get hullsOverlap() { return hullsOverlap; }, get segSegDist() { return segSegDist; }, get planBerth() { return planBerth; }, get dockRequest() { return dockRequest; }, get planDockPath() { return planDockPath; }, get jk() { return jk; }, jkTools: { jkUpdate, jkNews, jkBucketNow, jkHoldUp, JK_STOPS, JK_LEGS }, JKD: { questAddXp, progSellValue, playStats, progXpMult, jkPickTalk, jkBucket, jkKnowledge, jkLessonPay, jkRankFor, jkBuffNow, jkTier, jkSanitize, jkFresh, JK_FISH, JK_RANKS, JK_BUFFS, jkCatchWeight, jkBuffText }, gpTools: { gpUpdate, gpEnterMode, gpSwingClear, gpSweepClear, gpClear, gpAheadClear, gpTurn, gpTryMove, gpSpinWatch, gpSwapBoat, gpPickBoat, gpOffScreen, gpPlan, gpFishPoint, gpSpotList, gpClearAny, gpDockSpot, gpDeepPoint, gpSegClear, gpNextStep, gpModeLabel }, get GP_DISCS() { return GP_DISCS; }, gpPickTalk, GP_STORIES, GP_CHATTER, GP_CHEER, GP_INTRO, GP_GREET, get camBlockers() { return camBlockers; }, get jumpY() { return jumpY; }, get sprintAmt() { return sprintAmt; }, get walkMode() { return walkMode; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get colResolve() { return colResolve; }, get deckColGenerate() { return deckColGenerate; }, get deckResolve() { return deckResolve; }, get currentBoatGroup() { return currentBoatGroup; }, get walkPos() { return walkPos; }, get quest2() { return { QUEST_LINES, QUEST_GIVERS, qlTick, qlPendingFor, qlApplyScene, qlInfo, qlReward, questGenerate, HOME_NPC_WORLD, lineMarkFor, wardrobeItem, STORY_CAST, questLevelForXp, questXpForLevel, storyCondLine, qlGoalLines }; }, get boatHeading() { return boatHeading; }, set boatHeading(v) { boatHeading = v; }, get DECK_R() { return DECK_R; }, get hullBlockedAt() { return hullBlockedAt; }, get camClipCur() { return camClipCur; }, get AUTO_COL() { return AUTO_COL; }, PLAYER_R, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
         // Pays out XP (with the streak and perk multipliers) and any level rewards.
         function awardXp(base) {
             const res = questAddXp(quest, base);
