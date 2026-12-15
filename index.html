@@ -49,8 +49,8 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.66.2", // shown on the title screen and badges (bump it when a batch of changes ships)
-    build: "14 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
+    version: "0.67.0", // shown on the title screen and badges (bump it when a batch of changes ships)
+    build: "15 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
 };
@@ -3047,11 +3047,11 @@ keysRebuild();
 // Every sky is a mood: colours, sun height and swing, haze, exposure, how the sea takes the light, rain and how dark the corners go.
 // sunEl / sunAz are the sun's height above the horizon and its compass swing (radians); water is what the sea colour is multiplied by.
 const SKY_PRESETS = {
-    clear: { label: "CLEAR", horizon: 0xa8c3cc, zenith: 0x2b5f88, glow: 0xffe3b4, sunColor: 0xfff1d8, sunIntensity: 1.7, sunEl: 0.72, sunAz: 1.0, hemiSky: 0xb4cfe0, hemiGround: 0x1b3a46, hemiIntensity: 0.6, exposure: 1.05, fogNear: 90, fogFar: 720, cloudColor: 0xffffff, cloudCover: 0.4, water: [0.82, 0.9, 0.95], waterSpec: 0.6, vignette: 0.25, rain: 0 },
+    clear: { label: "CLEAR", horizon: 0xa8c3cc, zenith: 0x2b5f88, glow: 0xffe3b4, sunColor: 0xfff1d8, sunIntensity: 1.7, sunEl: 0.72, sunAz: 1.0, hemiSky: 0xb4cfe0, hemiGround: 0x4b5c58, hemiIntensity: 0.66, exposure: 1.05, fogNear: 90, fogFar: 720, cloudColor: 0xffffff, cloudCover: 0.4, water: [0.82, 0.9, 0.95], waterSpec: 0.6, vignette: 0.25, rain: 0 },
     overcast: { label: "OVERCAST", horizon: 0xa3aeb2, zenith: 0x667780, glow: 0xdadcd8, sunColor: 0xdfe2de, sunIntensity: 0.6, sunEl: 0.95, sunAz: 1.0, hemiSky: 0xaab6bc, hemiGround: 0x2a3a40, hemiIntensity: 0.85, exposure: 1.15, fogNear: 60, fogFar: 520, cloudColor: 0xb4bbbe, cloudCover: 0.9, water: [0.58, 0.7, 0.74], waterSpec: 0.15, vignette: 0.35, rain: 0 },
     sunset: { label: "SUNSET", horizon: 0xf0a064, zenith: 0x2c3a6a, glow: 0xffb070, sunColor: 0xff9a55, sunIntensity: 1.5, sunEl: 0.17, sunAz: 1.0, hemiSky: 0x8f7fa6, hemiGround: 0x1d2432, hemiIntensity: 0.5, exposure: 1.2, fogNear: 70, fogFar: 620, cloudColor: 0xf2a888, cloudCover: 0.45, water: [0.95, 0.72, 0.62], waterSpec: 0.95, vignette: 0.4, rain: 0 },
     storm: { label: "STORM", horizon: 0x4e575d, zenith: 0x1f262c, glow: 0x6a747a, sunColor: 0xaab4bc, sunIntensity: 0.3, sunEl: 0.8, sunAz: 1.0, hemiSky: 0x6a757c, hemiGround: 0x1a2428, hemiIntensity: 0.7, exposure: 1.25, fogNear: 35, fogFar: 310, cloudColor: 0x39414a, cloudCover: 1.0, water: [0.42, 0.56, 0.6], waterSpec: 0.1, vignette: 0.5, rain: 1 },
-    dawn: { label: "DAWN", horizon: 0xf2c8a2, zenith: 0x58739f, glow: 0xffd7a2, sunColor: 0xffd9aa, sunIntensity: 1.3, sunEl: 0.13, sunAz: 5.2, hemiSky: 0x9fb0cc, hemiGround: 0x243040, hemiIntensity: 0.55, exposure: 1.15, fogNear: 60, fogFar: 640, cloudColor: 0xf3cfb6, cloudCover: 0.5, water: [0.8, 0.82, 0.88], waterSpec: 0.85, vignette: 0.35, rain: 0 },
+    dawn: { label: "DAWN", horizon: 0xf2c8a2, zenith: 0x58739f, glow: 0xffd7a2, sunColor: 0xffd9aa, sunIntensity: 1.3, sunEl: 0.13, sunAz: 5.2, hemiSky: 0x9fb0cc, hemiGround: 0x4a4650, hemiIntensity: 0.58, exposure: 1.15, fogNear: 60, fogFar: 640, cloudColor: 0xf3cfb6, cloudCover: 0.5, water: [0.8, 0.82, 0.88], waterSpec: 0.85, vignette: 0.35, rain: 0 },
     fog: { label: "SEA FOG", horizon: 0xaab4b6, zenith: 0x8e9a9e, glow: 0xc8d0d0, sunColor: 0xe0e4e0, sunIntensity: 0.45, sunEl: 0.6, sunAz: 1.0, hemiSky: 0xb6c0c4, hemiGround: 0x2a3a40, hemiIntensity: 0.9, exposure: 1.15, fogNear: 12, fogFar: 170, cloudColor: 0xc4cacc, cloudCover: 0.25, water: [0.62, 0.74, 0.77], waterSpec: 0.1, vignette: 0.35, rain: 0 },
 };
 const SKY_COLS = ["horizon", "zenith", "glow", "sunColor", "hemiSky", "hemiGround", "cloudColor"];
@@ -12284,34 +12284,55 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // Visible sun disc, sitting where the light really comes from.
         const sunDiscMat = new THREE.MeshBasicMaterial({ color: 0xfff1d8, fog: false, toneMapped: false });
-        const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(18, 12, 8), sunDiscMat);
+        const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(18, 24, 14), sunDiscMat);
         scene.add(sunDisc);
         // ---------- Clouds: big soft billows (a painted sprite each), drifting; their tint, thickness and number follow the mood ----------
         function makeCloudTexture() {
-            const c = document.createElement("canvas");
-            c.width = 256;
-            c.height = 128;
+            const W = 384, H = 160, c = document.createElement("canvas");
+            c.width = W;
+            c.height = H;
             const g = c.getContext("2d");
-            for (let layer = 0; layer < 2; layer++) { // a grey underside first, then the bright lit top
-                for (let i = 0; i < 28; i++) {
-                    const t = Math.random(), x = 26 + t * 204 + (Math.random() - 0.5) * 24, bulge = Math.sin(t * Math.PI);
-                    const y = 82 - bulge * (20 + Math.random() * 16) - layer * 11 + (Math.random() - 0.5) * 8, r = 13 + bulge * 21 + Math.random() * 11;
-                    const shade = layer === 0 ? 150 : 236 + Math.floor(Math.random() * 20), gr = g.createRadialGradient(x, y, 0, x, y, r);
-                    gr.addColorStop(0, "rgba(" + shade + "," + shade + "," + shade + "," + (layer === 0 ? 0.5 : 0.46) + ")");
-                    gr.addColorStop(1, "rgba(" + shade + "," + shade + "," + shade + ",0)");
-                    g.fillStyle = gr;
-                    g.beginPath();
-                    g.arc(x, y, r, 0, Math.PI * 2);
-                    g.fill();
-                }
+            const puffs = [];
+            for (let i = 0; i < 46; i++) {
+                const t = Math.random(), bulge = Math.sin(t * Math.PI), x = 34 + t * (W - 68) + (Math.random() - 0.5) * 20;
+                const r = 12 + bulge * 28 + Math.random() * 14, y = 104 - bulge * (22 + Math.random() * 26) - Math.random() * 10;
+                puffs.push({ x, y, r });
             }
+            puffs.sort((p, q) => q.y - p.y); // the low puffs first, the high ones over them
+            puffs.forEach((p) => {
+                const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+                gr.addColorStop(0, "rgba(226,230,236,0.55)");
+                gr.addColorStop(0.65, "rgba(205,212,222,0.32)");
+                gr.addColorStop(1, "rgba(200,208,220,0)");
+                g.fillStyle = gr;
+                g.beginPath();
+                g.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                g.fill();
+            });
+            puffs.forEach((p) => {
+                const lx = p.x - p.r * 0.28, ly = p.y - p.r * 0.34, gr = g.createRadialGradient(lx, ly, 0, lx, ly, p.r * 0.85);
+                gr.addColorStop(0, "rgba(255,255,255,0.5)");
+                gr.addColorStop(1, "rgba(255,255,255,0)");
+                g.fillStyle = gr;
+                g.beginPath();
+                g.arc(lx, ly, p.r * 0.85, 0, Math.PI * 2);
+                g.fill();
+            });
+            g.globalCompositeOperation = "source-atop"; // the shaded underside
+            const sh = g.createLinearGradient(0, 70, 0, 112);
+            sh.addColorStop(0, "rgba(120,136,156,0)");
+            sh.addColorStop(1, "rgba(120,136,156,0.5)");
+            g.fillStyle = sh;
+            g.fillRect(0, 0, W, H);
             g.globalCompositeOperation = "destination-in";
-            const fade = g.createLinearGradient(0, 60, 0, 112);
+            const fade = g.createLinearGradient(0, 84, 0, 118);
             fade.addColorStop(0, "rgba(0,0,0,1)");
             fade.addColorStop(1, "rgba(0,0,0,0)");
             g.fillStyle = fade;
-            g.fillRect(0, 0, 256, 128);
-            return new THREE.CanvasTexture(c);
+            g.fillRect(0, 0, W, H);
+            const tx = new THREE.CanvasTexture(c);
+            tx.anisotropy = 2;
+            return tx;
         }
         const cloudTexes = [makeCloudTexture(), makeCloudTexture(), makeCloudTexture()];
         const clouds = [], cloudMats = [];
@@ -12392,10 +12413,15 @@ function DeepWaterPrototype({ onExit, newLook }) {
         const waterTex = getWaterTextures();
         [waterTex.map, waterTex.normalMap].forEach((tx) => { if (tx)
             tx.repeat.set(waterSize / WATER_TILE, waterSize / WATER_TILE); });
+        const waterSkyU = { value: new THREE.Color(0x9cc4d6) }; // the sky colour the sea mirrors at low angles (set from the mood)
         const waterMat = new THREE.MeshPhongMaterial({
-            color: 0xffffff, vertexColors: true, shininess: 90, specular: 0x46636b, transparent: true, opacity: 0.92, flatShading: false, side: THREE.DoubleSide,
+            color: 0xffffff, vertexColors: true, shininess: 150, specular: 0x46636b, transparent: true, opacity: 0.92, flatShading: false, side: THREE.DoubleSide,
             map: waterTex.map, normalMap: waterTex.normalMap, normalScale: new THREE.Vector2(0.5, 0.5),
         });
+        waterMat.onBeforeCompile = (sh) => {
+            sh.uniforms.uSky = waterSkyU;
+            sh.fragmentShader = "uniform vec3 uSky;\n" + sh.fragmentShader.replace("#include <tonemapping_fragment>", "{ float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 4.0); gl_FragColor.rgb = mix(gl_FragColor.rgb, uSky, fr * 0.5); }\n#include <tonemapping_fragment>");
+        };
         const water = new THREE.Mesh(waterGeo, waterMat);
         water.receiveShadow = true;
         water.userData.shd = 1; // (the boat's shadow falls on the sea)
@@ -12428,7 +12454,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
             cloudMats.forEach((m) => m.color.copy(c.cloudColor));
             const visibleCount = Math.round(clouds.length * c.cloudCover);
             clouds.forEach((cl, i) => { cl.group.visible = i < visibleCount; });
-            waterMat.specular.copy(c.sunColor).multiplyScalar(0.4 * c.waterSpec);
+            waterMat.specular.copy(c.sunColor).multiplyScalar(0.24 * c.waterSpec);
+            waterSkyU.value.copy(c.horizon).lerp(c.zenith, 0.45).multiplyScalar(0.8);
             if (vignetteRef.current)
                 vignetteRef.current.style.opacity = String(c.vignette);
         }
@@ -20522,6 +20549,62 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 sp.mesh.material.opacity = 0.75 * (1 - u) * (1 - u);
             });
         }
+        // ---------- Boat wake: soft foam puffs left at the stern (and a little at the bow) that spread and fade. One instanced mesh, so it costs a single draw call. ----------
+        const WAKE_N = 44, wakeData = [];
+        const wakeTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, "rgba(255,255,255,0.95)"); gr.addColorStop(0.45, "rgba(255,255,255,0.45)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+        const wakeMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: wakeTex, color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }), WAKE_N);
+        wakeMesh.frustumCulled = false;
+        wakeMesh.renderOrder = 3;
+        scene.add(wakeMesh);
+        for (let i = 0; i < WAKE_N; i++) {
+            wakeData.push({ x: 0, z: 0, vx: 0, vz: 0, age: 9, life: 1, size: 1 });
+            wakeMesh.setColorAt(i, new THREE.Color(0, 0, 0));
+        }
+        let wakeNext = 0, wakeClock = 0;
+        const wakeDummy = new THREE.Object3D(), wakeCol = new THREE.Color();
+        function updateWake(dt) {
+            const spd = Math.abs(boatSpeed), dx = Math.sin(boatHeading), dz = Math.cos(boatHeading), L = boatDef.length, B = boatDef.beam;
+            wakeClock += dt;
+            if (spd > 1.2 && !ashoreMode && wakeClock > 0.16 - Math.min(0.1, spd * 0.006)) {
+                wakeClock = 0;
+                const k = Math.min(1, spd / 14), sg = boatSpeed >= 0 ? -1 : 1;
+                [[0, 1.0], [-1, 0.8], [1, 0.8]].forEach(([side, sz]) => {
+                    const w = wakeData[wakeNext];
+                    wakeNext = (wakeNext + 1) % WAKE_N;
+                    const along = sg * L * 0.5 + (side ? sg * L * 0.08 : 0), lat = side * B * 0.42;
+                    w.x = boatPos.x + dx * along + dz * lat;
+                    w.z = boatPos.z + dz * along - dx * lat;
+                    w.vx = dz * side * (0.5 + k);
+                    w.vz = -dx * side * (0.5 + k);
+                    w.age = 0;
+                    w.life = 2.2 + k * 1.6;
+                    w.size = (B * 0.55 + k * B * 0.3) * sz;
+                });
+            }
+            for (let i = 0; i < WAKE_N; i++) {
+                const w = wakeData[i];
+                if (w.age >= w.life) {
+                    wakeDummy.scale.setScalar(0.0001);
+                    wakeDummy.position.set(0, -50, 0);
+                    wakeDummy.updateMatrix();
+                    wakeMesh.setMatrixAt(i, wakeDummy.matrix);
+                    continue;
+                }
+                w.age += dt;
+                w.x += w.vx * dt;
+                w.z += w.vz * dt;
+                const u = Math.min(1, w.age / w.life);
+                wakeDummy.position.set(w.x, splashWaveAt(w.x, w.z) + 0.2 + w.size * 0.07, w.z);
+                wakeDummy.scale.setScalar(w.size * (0.6 + u * 1.5));
+                wakeDummy.updateMatrix();
+                wakeMesh.setMatrixAt(i, wakeDummy.matrix);
+                wakeCol.setScalar(Math.max(0, (1 - u) * (1 - u)) * (u < 0.08 ? u / 0.08 : 1));
+                wakeMesh.setColorAt(i, wakeCol);
+            }
+            wakeMesh.instanceMatrix.needsUpdate = true;
+            if (wakeMesh.instanceColor)
+                wakeMesh.instanceColor.needsUpdate = true;
+        }
         // ---------- Travel between regions: a short fade, then the boat is moved to the other region's arrival point ----------
         function regionCurrent() { return REGIONS.find((r) => r.id === regionIdAt(boatPos.x, boatPos.z)) || REGIONS[0]; }
         // ---- Fishing methods: where the lure goes for each (v0.46) ----
@@ -24592,6 +24675,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 updateFishingSpots(dt);
                 updateSeaLandmarks(dt);
                 updateSplashes(dt);
+                updateWake(dt);
                 travelStep(dt);
                 if (fs.mode === "idle") {
                     lineMesh.visible = false;
@@ -27760,7 +27844,16 @@ function CharacterPreview({ look, gear, height }) {
     return (React.createElement("svg", { viewBox: "0 0 200 290", style: { height: height || 260, width: "auto", display: "block", margin: "0 auto" }, role: "img", "aria-label": "Your captain" },
         React.createElement("defs", null,
             patTop.def,
-            patBot.def),
+            patBot.def,
+            React.createElement("linearGradient", { id: pid + "sh", x1: "0", x2: "1", y1: "0", y2: "0" },
+                React.createElement("stop", { offset: "0", stopColor: "#fff", stopOpacity: "0.18" }),
+                React.createElement("stop", { offset: "0.45", stopColor: "#fff", stopOpacity: "0" }),
+                React.createElement("stop", { offset: "1", stopColor: "#000", stopOpacity: "0.28" })),
+            React.createElement("radialGradient", { id: pid + "hd", cx: "0.38", cy: "0.32", r: "0.8" },
+                React.createElement("stop", { offset: "0", stopColor: "#fff", stopOpacity: "0.24" }),
+                React.createElement("stop", { offset: "0.6", stopColor: "#fff", stopOpacity: "0" }),
+                React.createElement("stop", { offset: "1", stopColor: "#000", stopOpacity: "0.22" }))),
+        React.createElement("ellipse", { cx: "100", cy: "268", rx: "46", ry: "6", fill: "#000", opacity: "0.28" }),
         React.createElement("g", { transform: hT },
             parts,
             [-1, 1].map((sd) => {
@@ -27768,6 +27861,7 @@ function CharacterPreview({ look, gear, height }) {
                 const boot = g.boots, fs2 = look.feet && ftS.shoe, fcol = look.feet ? hexCss(look.feet.color) : "#2b2420";
                 return (React.createElement("g", { key: "leg" + sd },
                     React.createElement("rect", { x: x, y: legY, width: legW, height: legH, rx: "3", fill: patBot.fill }),
+                    React.createElement("rect", { x: x, y: legY, width: legW, height: legH, rx: "3", fill: "url(#" + pid + "sh)" }),
                     len < 1 && React.createElement("rect", { x: x + 1, y: legY + legH * len, width: legW - 2, height: legH * (1 - len), fill: skinC }),
                     bs.crease && React.createElement("rect", { x: x + legW / 2 - 0.8, y: legY, width: "1.6", height: legH, fill: shadeCss(look.bottom.color, 1.3) }),
                     boot ? React.createElement("g", null,
@@ -27784,6 +27878,7 @@ function CharacterPreview({ look, gear, height }) {
                         React.createElement("path", { d: "M" + (x + 2) + " " + (legY + legH + 1) + " L" + (x + legW / 2) + " " + (legY + legH - 4) + " L" + (x + legW - 2) + " " + (legY + legH + 1), stroke: fcol, strokeWidth: "2", fill: "none" })) : React.createElement("rect", { x: x - 1, y: legY + legH - 5, width: legW + 2, height: "8", rx: "3", fill: shadeCss(skin, 0.85) })));
             }),
             React.createElement("path", { d: "M" + (cx - sw) + " " + top + " Q" + cx + " " + (top - 8) + " " + (cx + sw) + " " + top + " L" + (cx + hemW) + " " + hem + " L" + (cx - hemW) + " " + hem + " Z", fill: patTop.fill }),
+            React.createElement("path", { d: "M" + (cx - sw) + " " + top + " Q" + cx + " " + (top - 8) + " " + (cx + sw) + " " + top + " L" + (cx + hemW) + " " + hem + " L" + (cx - hemW) + " " + hem + " Z", fill: "url(#" + pid + "sh)" }),
             bs.skirt && React.createElement("path", { d: "M" + (cx - hemW - 1) + " " + (hem - 6) + " L" + (cx + hemW + 1) + " " + (hem - 6) + " L" + (cx + legW * 2 + 16) + " " + (legY + legH * len) + " L" + (cx - legW * 2 - 16) + " " + (legY + legH * len) + " Z", fill: patBot.fill }),
             bs.skirt && React.createElement("path", { d: "M" + (cx - legW * 2 - 16) + " " + (legY + legH * len - 5) + " L" + (cx + legW * 2 + 16) + " " + (legY + legH * len - 5) + " L" + (cx + legW * 2 + 16) + " " + (legY + legH * len) + " L" + (cx - legW * 2 - 16) + " " + (legY + legH * len) + " Z", fill: shadeCss(look.bottom.color, 0.8) }),
             ts.halter && [-1, 1].map((sd) => React.createElement("path", { key: "hl" + sd, d: "M" + (cx + sd * (sw - 1)) + " " + (top + 1) + " L" + (cx + sd * 15) + " " + (top + 2) + " L" + (cx + sd * 15) + " " + (top + 30) + " L" + (cx + sd * (sw - 1)) + " " + (top + 24) + " Z", fill: skinC })),
@@ -27804,6 +27899,7 @@ function CharacterPreview({ look, gear, height }) {
                 const x = sd < 0 ? cx - sw - 14 : cx + sw - 1;
                 return (React.createElement("g", { key: "arm" + sd },
                     React.createElement("rect", { x: x, y: top + 2, width: "15", height: "72", rx: "6", fill: armC }),
+                    React.createElement("rect", { x: x, y: top + 2, width: "15", height: "72", rx: "6", fill: "url(#" + pid + "sh)" }),
                     sleeve === "short" && React.createElement("rect", { x: x - 0.5, y: top + 2, width: "16", height: "30", rx: "5", fill: patTop.fill }),
                     look.tat && look.tat !== "none" && sleeve !== "long" && (look.tat !== "rsleeve" || sd < 0) && [0, 1, 2].map((i) => React.createElement("path", { key: "tt" + i, d: "M" + (x + 1) + " " + (top + 40 + i * 9) + " q3.5 -4 7 0 t7 0", stroke: hexCss((LOOK_INKS.find((q) => q.id === look.tatCol) || LOOK_INKS[0]).color), strokeWidth: "1.8", fill: "none", opacity: "0.85" })),
                     wrS.wrist && React.createElement("g", null,
@@ -27833,6 +27929,10 @@ function CharacterPreview({ look, gear, height }) {
             React.createElement("ellipse", { cx: cx + 26 * fd.s[0], cy: "58", rx: "4", ry: "6", fill: skinC }),
             String(look.ear || "none").split(".")[0] !== "none" && [-1, 1].map((sd) => React.createElement("circle", { key: "ea" + sd, cx: cx + sd * 26 * fd.s[0], cy: "64", r: String(look.ear).startsWith("hoop") ? 4.2 : 2, fill: String(look.ear).startsWith("hoop") ? "none" : String(look.ear).startsWith("drop") ? "#f2efe6" : String(look.ear).endsWith("silver") ? "#d8dde0" : "#d9b84a", stroke: String(look.ear).endsWith("silver") ? "#d8dde0" : "#d9b84a", strokeWidth: String(look.ear).startsWith("hoop") ? 1.4 : 0 })),
             React.createElement("ellipse", { cx: cx, cy: "56", rx: 26 * fd.s[0], ry: 28 * fd.s[1], fill: skinC }),
+            React.createElement("ellipse", { cx: cx, cy: "56", rx: 26 * fd.s[0], ry: 28 * fd.s[1], fill: "url(#" + pid + "hd)" }),
+            [-1, 1].map((sd) => React.createElement("ellipse", { key: "bl" + sd, cx: cx + sd * 15, cy: "66", rx: "5.5", ry: "3.2", fill: "#e0705f", opacity: "0.15" })),
+            [-1, 1].map((sd) => React.createElement("ellipse", { key: "ew" + sd, cx: cx + sd * 10, cy: "55", rx: "5", ry: "3.7", fill: "#f6f4ee" })),
+            [-1, 1].map((sd) => React.createElement("path", { key: "eb" + sd, d: "M" + (cx + sd * 16) + " 49 Q" + (cx + sd * 10) + " " + (fem ? 45 : 46.5) + " " + (cx + sd * 4) + " 48.5", stroke: shadeCss(hair, 0.7), strokeWidth: fem ? 1.5 : 2.2, fill: "none", strokeLinecap: "round" })),
             React.createElement("circle", { cx: cx - 10, cy: "55", r: "3.4", fill: eyeC }),
             React.createElement("circle", { cx: cx + 10, cy: "55", r: "3.4", fill: eyeC }),
             React.createElement("circle", { cx: cx - 10, cy: "55", r: "1.6", fill: "#15181b" }),
