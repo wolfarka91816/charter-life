@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.67.0", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.68.0", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "15 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -4790,6 +4790,11 @@ function dockRectsFor(d) {
         const a = d.x + dir * (d.halfW - 0.1), b = d.x + dir * (d.halfW + d.fingerLen + 0.1);
         rects.push({ x0: Math.min(a, b), x1: Math.max(a, b), z0: fz - d.fingerHalf, z1: fz + d.fingerHalf });
     }));
+    if (d.rows && d.rows.length) { // the spine across the pier and the rows of slips (v0.68)
+        const xs = d.rows.map((r) => r.x), hw = d.halfW + 0.1;
+        rects.push({ x0: Math.min.apply(null, xs) - hw, x1: Math.max.apply(null, xs) + hw, z0: d.spineZ - hw, z1: d.spineZ + hw });
+        d.rows.forEach((r) => rects.push({ x0: r.x - hw, x1: r.x + hw, z0: d.spineZ - hw, z1: r.z1 + 0.1 }));
+    }
     return rects;
 }
 function pointOnRects(x, z, rects) { return rects.some((rc) => x >= rc.x0 && x <= rc.x1 && z >= rc.z0 && z <= rc.z1); }
@@ -4837,9 +4842,11 @@ function planDockPath(d, hc, from, berth, blockedFast) {
         [from, { x: outerX(berth.side), z: Math.max(from.z, berth.z) + 12 }, { x: berth.x, z: Math.max(from.z, berth.z) + 12 }, berth],
         [from, { x: d.x + (from.x >= d.x ? 1 : -1) * 15, z: from.z }, { x: d.x + (from.x >= d.x ? 1 : -1) * 15, z: Math.max(from.z, pastEndZ) }, { x: berth.x, z: Math.max(from.z, pastEndZ) }, berth], // the same, from a lane close beside the pier (when something else lies out to the side)
         [from, { x: from.x, z: Math.max(from.z, pastEndZ) }, { x: berth.x, z: Math.max(from.z, pastEndZ) }, berth], // round the far end of a long pier: down its side, across beyond the end, and back up into the berth
+        [from, { x: from.x, z: Math.max(from.z, pastEndZ) }, { x: outerX(berth.side), z: Math.max(from.z, pastEndZ) }, { x: outerX(berth.side), z: berth.z }, berth], // (v0.68) the same, but up the lane between the rows, so the hull never clips the gazebo platform at the end of the pier
     ];
     candidates[3].turn = 12;
-    candidates[4].turn = 12; // (the long ways round: line up with the pier at once, the way a boat would, so the hull never sweeps across the berths beside the pier)
+    candidates[4].turn = 12;
+    candidates[5].turn = 12; // (the long ways round: line up with the pier at once, the way a boat would, so the hull never sweeps across the berths beside the pier)
     for (const path of candidates) {
         let len = 0;
         const segs = [];
@@ -12354,6 +12361,64 @@ function DeepWaterPrototype({ onExit, newLook }) {
             }
         }
         spawnCloudField(18);
+        // ---------- (v0.68) High cirrus streaks and a soft glare round the sun: the sky gets a second, thinner layer above the cumulus ----------
+        function makeCirrusTexture() {
+            const W = 512, H = 128, c = document.createElement("canvas");
+            c.width = W;
+            c.height = H;
+            const g = c.getContext("2d");
+            for (let i = 0; i < 70; i++) {
+                const x = 40 + Math.random() * (W - 80), y = H / 2 + (Math.random() - 0.5) * 34, len = 30 + Math.random() * 90, th = 1.6 + Math.random() * 3.2, a = 0.08 + Math.random() * 0.16;
+                g.save();
+                g.translate(x, y);
+                g.rotate((Math.random() - 0.5) * 0.18 - 0.05);
+                g.scale(len, th);
+                const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+                gr.addColorStop(0, "rgba(255,255,255," + a + ")");
+                gr.addColorStop(0.6, "rgba(255,255,255," + a * 0.35 + ")");
+                gr.addColorStop(1, "rgba(255,255,255,0)");
+                g.fillStyle = gr;
+                g.beginPath();
+                g.arc(0, 0, 1, 0, Math.PI * 2);
+                g.fill();
+                g.restore();
+            }
+            g.globalCompositeOperation = "destination-in";
+            const f = g.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, W / 2);
+            f.addColorStop(0, "rgba(0,0,0,1)");
+            f.addColorStop(1, "rgba(0,0,0,0)");
+            g.fillStyle = f;
+            g.fillRect(0, 0, W, H);
+            return new THREE.CanvasTexture(c);
+        }
+        const cirrusTex = makeCirrusTexture(), cirrusMats = [], cirrusGroup = new THREE.Group();
+        scene.add(cirrusGroup);
+        for (let i = 0; i < 9; i++) {
+            const mat = new THREE.SpriteMaterial({ map: cirrusTex, color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, fog: false, toneMapped: false });
+            cirrusMats.push(mat);
+            const sp = new THREE.Sprite(mat), az = (i / 9) * Math.PI * 2 + Math.random() * 0.5, el = 0.28 + Math.random() * 0.55, R = 760, w = 480 + Math.random() * 380;
+            sp.scale.set(w, w * 0.2, 1);
+            sp.position.set(Math.cos(az) * Math.cos(el) * R, Math.sin(el) * R, Math.sin(az) * Math.cos(el) * R);
+            sp.renderOrder = -2;
+            cirrusGroup.add(sp);
+        }
+        const sunGlareTex = (() => {
+            const c = document.createElement("canvas");
+            c.width = c.height = 256;
+            const g = c.getContext("2d"), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+            gr.addColorStop(0, "rgba(255,244,220,0.85)");
+            gr.addColorStop(0.12, "rgba(255,230,190,0.45)");
+            gr.addColorStop(0.4, "rgba(255,214,160,0.14)");
+            gr.addColorStop(1, "rgba(255,200,140,0)");
+            g.fillStyle = gr;
+            g.fillRect(0, 0, 256, 256);
+            return new THREE.CanvasTexture(c);
+        })();
+        const sunGlareMat = new THREE.SpriteMaterial({ map: sunGlareTex, color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false });
+        const sunGlare = new THREE.Sprite(sunGlareMat);
+        sunGlare.scale.set(520, 520, 1);
+        sunGlare.renderOrder = -1;
+        scene.add(sunGlare);
         // ---------- Rain (the storm mood): streaks that fall in a box around the camera ----------
         const RAIN_N = 1100, RAIN_BOX = 38;
         const rainPos = new Float32Array(RAIN_N * 6), rainP = new Float32Array(RAIN_N * 3), rainV = new Float32Array(RAIN_N);
@@ -12435,6 +12500,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         const CREST = { r: 0x1e / 255, g: 0x74 / 255, b: 0x8a / 255 };
         const DEEP_OCEAN = { r: 0x02 / 255, g: 0x10 / 255, b: 0x22 / 255 }, CREST_OCEAN = { r: 0x0b / 255, g: 0x4c / 255, b: 0x70 / 255 }; // water over hundreds of feet
         const DEEP_SHOAL = { r: 0x0c / 255, g: 0x52 / 255, b: 0x58 / 255 }, CREST_SHOAL = { r: 0x3c / 255, g: 0xa6 / 255, b: 0xa0 / 255 }; // clear water over a pale sandy shoal
+        const lampGlowRef = { m: null, g: null }; // (set once the marina lamps are built)
         function skyApply() {
             const c = skyCur;
             sunDir.set(Math.cos(c.sunEl) * Math.sin(c.sunAz), Math.sin(c.sunEl), Math.cos(c.sunEl) * Math.cos(c.sunAz));
@@ -12451,6 +12517,14 @@ function DeepWaterPrototype({ onExit, newLook }) {
             renderer.toneMappingExposure = c.exposure;
             sunDiscMat.color.copy(c.sunColor).lerp(c.glow, 0.3).lerp(new THREE.Color(1, 1, 1), 0.45);
             sunDisc.visible = c.sunIntensity > 0.7; // behind heavy cloud, no disc
+            if (lampGlowRef.m) {
+                lampGlowRef.m.opacity = Math.max(0, Math.min(0.85, (1.75 - c.sunIntensity) * 1.7));
+                lampGlowRef.g.visible = lampGlowRef.m.opacity > 0.03;
+            }
+            sunGlare.visible = sunDisc.visible;
+            sunGlareMat.color.copy(c.glow).lerp(new THREE.Color(1, 1, 1), 0.35);
+            sunGlareMat.opacity = Math.min(0.9, 0.35 + c.sunIntensity * 0.2) * (1 - c.cloudCover * 0.5);
+            cirrusMats.forEach((m) => { m.color.copy(c.cloudColor).lerp(c.glow, 0.18); m.opacity = Math.max(0.18, 0.85 * (1 - c.cloudCover * 0.7)) * (c.rain > 0.3 ? 0.2 : 1); });
             cloudMats.forEach((m) => m.color.copy(c.cloudColor));
             const visibleCount = Math.round(clouds.length * c.cloudCover);
             clouds.forEach((cl, i) => { cl.group.visible = i < visibleCount; });
@@ -13022,7 +13096,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
             return domeH * (1 - blend) + seafloorH * blend;
         }
         const dockX = keyCenter.x, dockStartZ = keyCenter.z + 18; // verified for the new 24-radius dome: island height here (0.59) closely matches the dock deck's effective height
-        const dockLength = 77, dockWidth = 2.6, dockHalfW = dockWidth / 2;
+        const dockLength = 69, dockWidth = 2.6, dockHalfW = dockWidth / 2; // (v0.68: shorter pier; the rest of the marina is a spine across it and two rows of slips either side)
+        const dockSpineZ = dockStartZ + 22, dockRowXs = [dockX - 28, dockX + 28], dockRowEndZ = dockStartZ + dockLength; // the spine runs east-west across the pier here; a row of slips runs south from each end of it
         const dockDeckY = 0.6;
         const dockDeck = new THREE.Mesh(woodBox(dockWidth, 0.25, dockLength, "dock"), dockMat);
         dockDeck.position.set(dockX, dockDeckY, dockStartZ + dockLength / 2);
@@ -13041,7 +13116,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             return mesh;
         }
         const pilingCount = Math.round(dockLength / 4.8) + 1; // (a piling pair about every 4.8 units, however long the pier is)
-        const pilingPositions = [];
+        const pilingPositions = [], foamSpots = [], lampGlowPts = []; // (v0.68) foamSpots: where a piling meets the water, for the little foam collars
         for (let i = 0; i < pilingCount; i++) {
             const pz = dockStartZ + (i / (pilingCount - 1)) * dockLength;
             [-dockHalfW * 0.75, dockHalfW * 0.75].forEach((side) => {
@@ -13051,6 +13126,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 const piling = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, pilingHeight, 6), dockPilingMat);
                 piling.position.set(dockX + side, groundY + pilingHeight / 2, pz);
                 scene.add(piling);
+                foamSpots.push([dockX + side, pz]);
                 pilingPositions.push({ z: pz, y: groundY, side, height: pilingHeight });
             });
         }
@@ -13423,20 +13499,125 @@ function DeepWaterPrototype({ onExit, newLook }) {
             group.position.y = dockDeckY;
             return group;
         }
-        const fingerZs = dockFingerZs;
+        const fingerZs = dockFingerZs.filter((z) => Math.abs(z - dockSpineZ) > 0.5); // (the second finger spot is now the spine)
         fingerZs.forEach((fz) => {
             [-1, 1].forEach((dir) => {
                 const startPoint = new THREE.Vector3(dockX + dir * dockHalfW, 0, fz);
                 scene.add(buildFingerDock(startPoint, dir, 6));
             });
         });
+        // ---------- The marina rows (v0.68): a spine across the pier and a pier at each end of it, so the slips sit in rows like a real marina ----------
+        const rowGroup = new THREE.Group();
+        scene.add(rowGroup);
+        {
+            const ironM = new THREE.MeshPhongMaterial({ color: 0x2f3236 }), poleM = new THREE.MeshPhongMaterial({ color: 0x2f3438 });
+            const lampM = new THREE.MeshPhongMaterial({ color: 0xfff0b0, emissive: 0xffd870, emissiveIntensity: 0.85 });
+            const fenderW = new THREE.MeshPhongMaterial({ color: 0xf2f0e6 }), fenderBl = new THREE.MeshPhongMaterial({ color: 0x2f6aa8 });
+            const topY = dockDeckY + 0.125, hw = dockHalfW, xa = dockRowXs[0], xb = dockRowXs[1], zS = dockSpineZ, zE = dockRowEndZ;
+            const add = (m, x, y, z) => { m.position.set(x, y, z); rowGroup.add(m); return m; };
+            const pile = (x, z) => { foamSpots.push([x, z]); const gy = keyShoreHeightAt(x, z), h = Math.max(0.15, dockDeckY - 0.1 - gy); add(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, h, 8), dockPilingMat), x, gy + h / 2, z); };
+            const brace = (ax, az, bx, bz, y) => rowGroup.add(cylinderBetween(new THREE.Vector3(ax, y, az), new THREE.Vector3(bx, y, bz), 0.06, dockPilingMat));
+            const lamp = (x, z, sd, alongX) => {
+                add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 2.3, 8), poleM), x, topY + 1.15, z);
+                const dx = alongX ? 0 : -sd * 0.36, dz = alongX ? -sd * 0.36 : 0;
+                add(new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), lampM), x + dx, topY + 2.2, z + dz);
+                lampGlowPts.push(x + dx, topY + 2.2, z + dz);
+                add(new THREE.Mesh(alongX ? new BoatRBox(0.05, 0.05, 0.4) : new BoatRBox(0.4, 0.05, 0.05), poleM), x + dx / 2, topY + 2.28, z + dz / 2);
+            };
+            const rail = (fixed, a, b, alongX) => {
+                const len = b - a, mid = (a + b) / 2;
+                [0.9, 0.5].forEach((hy, ri) => { const r = new THREE.Mesh(new THREE.CylinderGeometry(ri ? 0.035 : 0.05, ri ? 0.035 : 0.05, len, 5), dockRailMat); if (alongX) {
+                    r.rotation.z = Math.PI / 2;
+                    add(r, mid, dockDeckY + hy, fixed);
+                }
+                else {
+                    r.rotation.x = Math.PI / 2;
+                    add(r, fixed, dockDeckY + hy, mid);
+                } });
+                const n = Math.max(1, Math.round(len / 2.6));
+                for (let i = 0; i <= n; i++) {
+                    const q = a + (i / n) * len, post = new THREE.Mesh(new BoatRBox(0.11, 1.0, 0.11), dockRailPostMat);
+                    alongX ? add(post, q, dockDeckY + 0.5, fixed) : add(post, fixed, dockDeckY + 0.5, q);
+                }
+                const toe = new THREE.Mesh(alongX ? new BoatRBox(len, 0.14, 0.08) : new BoatRBox(0.08, 0.14, len), dockRailPostMat);
+                alongX ? add(toe, mid, dockDeckY + 0.19, fixed) : add(toe, fixed, dockDeckY + 0.19, mid);
+            };
+            // ---- the spine
+            add(new THREE.Mesh(woodBox(xb - xa + dockWidth, 0.25, dockWidth, "dock"), dockMat), dockX, dockDeckY, zS);
+            for (let x = xa; x <= xb + 0.01; x += 4.8)
+                [-0.75, 0.75].forEach((k) => pile(x, zS + hw * k));
+            for (let x = xa; x <= xb + 0.01; x += 9.6)
+                brace(x, zS - hw * 0.75, x, zS + hw * 0.75, dockDeckY - 0.55);
+            const gap = hw + 0.5; // the way through at the pier, and the way down onto each row
+            rail(zS - hw + 0.05, xa + gap, dockX - gap, true);
+            rail(zS - hw + 0.05, dockX + gap, xb - gap, true); // shore side
+            rail(zS + hw - 0.05, xa + gap, dockX - gap, true);
+            rail(zS + hw - 0.05, dockX + gap, xb - gap, true); // water side
+            for (let x = xa + 6; x < xb; x += 14)
+                if (Math.abs(x - dockX) > 4)
+                    lamp(x, zS - hw + 0.12, 1, false);
+            // ---- the two rows
+            dockRowXs.forEach((rx, ri) => {
+                const len = zE - zS;
+                add(new THREE.Mesh(woodBox(dockWidth, 0.25, len, "dock"), dockMat), rx, dockDeckY, zS + len / 2);
+                const n = Math.round(len / 4.8);
+                for (let i = 0; i <= n; i++) {
+                    const z = zS + (i / n) * len;
+                    [-0.75, 0.75].forEach((k) => pile(rx + hw * k, z));
+                    if (i % 2 === 0)
+                        brace(rx - hw * 0.75, z, rx + hw * 0.75, z, dockDeckY - 0.55);
+                }
+                for (let z = zS + 4; z < zE - 2; z += 6.8)
+                    [-1, 1].forEach((sd, si) => add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.55, 10), (Math.round((z - zS) / 6.8) + si) % 2 === 0 ? fenderBl : fenderW), rx + sd * (hw + 0.14), dockDeckY - 0.38, z + 0.9));
+                for (let z = zS + 7; z < zE - 1; z += 14)
+                    lamp(rx + (hw - 0.12) * (ri ? 1 : -1), z, ri ? 1 : -1, false); // lamps on the outer edge
+                [-1, 1].forEach((sd) => {
+                    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 1.5, 8), dockPilingMat);
+                    add(post, rx + sd * (hw - 0.25), dockDeckY + 0.7, zE - 0.4);
+                    add(new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), ironM), rx + sd * (hw - 0.25), dockDeckY + 1.5, zE - 0.4);
+                });
+                add(new THREE.Mesh(new BoatRBox(1.0, 0.3, 0.1), ironM), rx, dockDeckY - 0.05, zE + 0.04);
+            });
+            mergeStaticMeshes(rowGroup);
+        }
+        // ---------- (v0.68) Foam collars: a soft ripple of white round every piling where it meets the (sheltered, nearly flat) marina water ----------
+        {
+            const c = document.createElement("canvas");
+            c.width = c.height = 128;
+            const g = c.getContext("2d");
+            const gr = g.createRadialGradient(64, 64, 14, 64, 64, 62);
+            gr.addColorStop(0, "rgba(255,255,255,0)");
+            gr.addColorStop(0.3, "rgba(255,255,255,0.75)");
+            gr.addColorStop(0.55, "rgba(255,255,255,0.28)");
+            gr.addColorStop(1, "rgba(255,255,255,0)");
+            g.fillStyle = gr;
+            g.fillRect(0, 0, 128, 128);
+            for (let i = 0; i < 26; i++) {
+                const a = Math.random() * 6.283, r = 26 + Math.random() * 22;
+                g.fillStyle = "rgba(255,255,255," + (0.1 + Math.random() * 0.25) + ")";
+                g.beginPath();
+                g.arc(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, 3 + Math.random() * 6, 0, 6.283);
+                g.fill();
+            }
+            const tex = new THREE.CanvasTexture(c), pos = [], uv = [], idx = [], fy = 0.11;
+            foamSpots.forEach(([x, z], i) => { const R = 0.62 + ((i * 37) % 7) * 0.03, b = pos.length / 3; pos.push(x - R, fy, z - R, x + R, fy, z - R, x + R, fy, z + R, x - R, fy, z + R); uv.push(0, 0, 1, 0, 1, 1, 0, 1); idx.push(b, b + 2, b + 1, b, b + 3, b + 2); });
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+            geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+            geo.setIndex(idx);
+            geo.computeVertexNormals();
+            const foam = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.8, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+            foam.renderOrder = 2;
+            foam.frustumCulled = false;
+            scene.add(foam);
+        }
         // ---------- Marina dressing: lamps and bunting along the pier, fenders, slip numbers, rope coils and a fuel pump ----------
         const mdress = new THREE.Group();
         scene.add(mdress);
         {
             const lampM = new THREE.MeshPhongMaterial({ color: 0xfff0b0, emissive: 0xffd870, emissiveIntensity: 0.85 }), poleM = new THREE.MeshPhongMaterial({ color: 0x2f3438 }), ropeM = new THREE.MeshPhongMaterial({ color: 0xd8c8a0 });
             const fenderM = new THREE.MeshPhongMaterial({ color: 0xf2f0e6 }), fenderB = new THREE.MeshPhongMaterial({ color: 0x2f6aa8 });
-            const topY = dockDeckY + 0.125, hw = dockHalfW, lampZs = [5, 12, 19, 26, 33, 40, 47, 54, 61, 68, 75].map((o) => dockStartZ + o + 1.0);
+            const topY = dockDeckY + 0.125, hw = dockHalfW, lampZs = [5, 12, 19, 26, 33, 40, 47, 54, 61, 68].map((o) => dockStartZ + o + 1.0).filter((z) => z < dockRowEndZ);
             lampZs.forEach((z, zi) => [-1, 1].forEach((sd) => {
                 const x = dockX + sd * (hw - 0.12);
                 const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 2.3, 8), poleM);
@@ -13448,6 +13629,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), lampM);
                 lamp.position.set(x - sd * 0.36, topY + 2.2, z);
                 mdress.add(lamp);
+                lampGlowPts.push(x - sd * 0.36, topY + 2.2, z);
             }));
             const flagMats = [0xb8402e, 0xf2f0e6, 0x2f6aa8, 0xe8c030].map((c) => new THREE.MeshPhongMaterial({ color: c, side: THREE.DoubleSide })), flagGeo = new THREE.PlaneGeometry(0.26, 0.34);
             [-1, 1].forEach((sd) => {
@@ -13510,6 +13692,21 @@ function DeepWaterPrototype({ onExit, newLook }) {
             }
         }
         mergeStaticMeshes(mdress);
+        // (v0.68) lamp glow: one additive point sprite per lamp head, brightening as the daylight fades (dawn, dusk, storm)
+        const lampGlowMat = new THREE.SpriteMaterial({ color: 0xffd98a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: true,
+            map: (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.3, "rgba(255,255,255,0.62)"); gr.addColorStop(0.62, "rgba(255,255,255,0.2)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })() });
+        const lampGlow = new THREE.Group();
+        for (let i = 0; i < lampGlowPts.length; i += 3) {
+            const sp = new THREE.Sprite(lampGlowMat);
+            sp.position.set(lampGlowPts[i], lampGlowPts[i + 1], lampGlowPts[i + 2]);
+            sp.scale.set(2.4, 2.4, 1);
+            lampGlow.add(sp);
+        }
+        scene.add(lampGlow);
+        lampGlowRef.m = lampGlowMat;
+        lampGlowRef.g = lampGlow;
+        lampGlowMat.opacity = Math.max(0, Math.min(0.85, (1.75 - skyCur.sunIntensity) * 1.7));
+        lampGlow.visible = lampGlowMat.opacity > 0.03;
         // Small decorative boats resting in two of the slips — simple hull
         // shapes, distinct from the player's actual boats, just set dressing.
         function buildDecorativeBoat(color) {
@@ -15177,10 +15374,15 @@ function DeepWaterPrototype({ onExit, newLook }) {
             // (the marina reef rocks and the old wreck lie on the bottom, 9+ ft under the surface: a boat sails over them)
             if (worldX >= dockX - 3.5 && worldX <= dockX + 3.5 && worldZ >= dockStartZ - 2 && worldZ <= dockStartZ + dockLength + 8)
                 return true;
+            for (let i = 0; i < dockRowXs.length; i++)
+                if (Math.abs(worldX - dockRowXs[i]) <= 3.5 && worldZ >= dockSpineZ - 3.5 && worldZ <= dockRowEndZ + 8)
+                    return true; // the rows
+            if (Math.abs(worldZ - dockSpineZ) <= 3.5 && worldX >= dockRowXs[0] - 3.5 && worldX <= dockRowXs[1] + 3.5)
+                return true; // and the spine
             return false;
         }
         // ---------- Hull collision: the whole hull (a capsule from bow to stern), not just its centre point.
-        const DOCK_DIMS = { x: dockX, startZ: dockStartZ, length: dockLength, halfW: dockHalfW, gazeboZ: gazeboZ, gazeboHalf: 2.25, fingerZs: fingerZs, fingerLen: 6, fingerHalf: 0.8 };
+        const DOCK_DIMS = { x: dockX, startZ: dockStartZ, length: dockLength, halfW: dockHalfW, gazeboZ: gazeboZ, gazeboHalf: 2.25, fingerZs: fingerZs, fingerLen: 6, fingerHalf: 0.8, spineZ: dockSpineZ, rows: dockRowXs.map((x) => ({ x, z1: dockRowEndZ })) };
         const DOCK_RECTS = dockRectsFor(DOCK_DIMS); // the dock as it really is: walkway, gazebo platform and the four finger docks
         const GP_DISCS = [{ x: 1e6, z: 1e6, r: 2.8 }, { x: 1e6, z: 1e6, r: 2.8 }, { x: 1e6, z: 1e6, r: 2.8 }]; // Captain G.P.'s boat (bow, middle, stern): moved every frame, solid to the player's hull
         const SOLID_DISCS = []; // things that stand above the water (the reef rocks and the wreck lie 9+ ft down, so a boat sails over them)
@@ -18256,7 +18458,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         let boatBump = 0; // hull-knock shake, fades out
         let bumpToastT = 0;
         const DOCK_MAX_SPEED = 3.5; // faster than this and the dock button asks you to slow down
-        function dockNearZone() { return boatPos.x > dockX - 24 && boatPos.x < dockX + 24 && boatPos.z > dockStartZ + 8 && boatPos.z < gazeboZ + 26; }
+        function dockNearZone() { return boatPos.x > dockX - 48 && boatPos.x < dockX + 48 && boatPos.z > dockStartZ + 8 && boatPos.z < gazeboZ + 26; } // (wide enough to take in the rows)
         function dockAshorePoint() {
             if (!dockBerth)
                 return null;
@@ -18541,28 +18743,35 @@ function DeepWaterPrototype({ onExit, newLook }) {
         // A1 and B1: boats that live here (full hulls, moored, bobbing). A2 and B2: kept clear and signed RESERVED for the NPC boats to come. A3: the player's. B3: G.P.'s.
         // To give a reserved berth a boat later: change its `use` to "resident" and give it a hull and look. s = how far along the pier (from the shore end) the berth's middle is.
         const DOCK_SLOT_DEFS = [
-            { id: "A1", side: -1, s: 34.5, use: "resident", hull: 3, look: { h: "#e9dcc0", a: "#7a2f2a", st: "cove", nm: "MISS LUCILLE" } },
-            { id: "B1", side: 1, s: 34.5, use: "resident", hull: 0, look: { h: "#c9d4d6", a: "#1f4f6e", st: "boot", nm: "BAYOU BELLE" } },
-            { id: "A2", side: -1, s: 54, use: "reserved" },
-            { id: "B2", side: 1, s: 54, use: "reserved" },
-            { id: "A3", side: -1, s: 73.5, use: "player" },
-            { id: "B3", side: 1, s: 73.5, use: "gp" },
+            { id: "A1", rx: dockX, side: -1, s: 36.5, use: "resident", hull: 3, look: { h: "#e9dcc0", a: "#7a2f2a", st: "cove", nm: "MISS LUCILLE" } },
+            { id: "B1", rx: dockX, side: 1, s: 36.5, use: "resident", hull: 0, look: { h: "#c9d4d6", a: "#1f4f6e", st: "boot", nm: "BAYOU BELLE" } },
+            { id: "A2", rx: dockX, side: -1, s: 56, use: "player" },
+            { id: "B2", rx: dockX, side: 1, s: 56, use: "gp" },
+            { id: "C1", rx: dockRowXs[0], side: -1, s: 36.5, use: "resident", hull: 1, look: { h: "#f1ede0", a: "#1d8785", st: "double", nm: "SEA BREEZE" } },
+            { id: "C2", rx: dockRowXs[0], side: -1, s: 56, use: "reserved" },
+            { id: "D1", rx: dockRowXs[0], side: 1, s: 36.5, use: "reserved" },
+            { id: "D2", rx: dockRowXs[0], side: 1, s: 56, use: "resident", hull: 4, look: { h: "#d3c298", a: "#14335c", st: "double", nm: "HALF HITCH" } },
+            { id: "E1", rx: dockRowXs[1], side: -1, s: 36.5, use: "resident", hull: 0, look: { h: "#f4f4ef", a: "#b3262d", st: "cove", nm: "SANDPIPER" } },
+            { id: "E2", rx: dockRowXs[1], side: -1, s: 56, use: "reserved" },
+            { id: "F1", rx: dockRowXs[1], side: 1, s: 36.5, use: "reserved" },
+            { id: "F2", rx: dockRowXs[1], side: 1, s: 56, use: "resident", hull: 3, look: { h: "#f1ede0", a: "#21523b", st: "boot", nm: "TIDE AND TIMBER" } },
         ];
         const DOCK_SLOTS = DOCK_SLOT_DEFS.map((d) => Object.assign({}, d, { z: dockStartZ + d.s }));
         const dockResidents = DOCK_SLOTS.filter((d) => d.use === "resident").map((sl) => {
             const def = BOATS[sl.hull], look = Object.assign({}, boatLookDefault(def), sl.look, { pt: "Horseshoe Beach, FL" });
             const group = buildBoat(def, look);
             scene.add(group);
-            if (group.userData.angler)
-                group.userData.angler.visible = false; // (no one aboard: they are moored for the day)
-            const x = dockX + sl.side * (dockHalfW + 0.5 + def.beam / 2), z = sl.z, h = sl.side < 0 ? Math.PI : 0, off = def.length * 0.27;
+            if (group.userData.angler && group.userData.angler.parent)
+                group.userData.angler.parent.remove(group.userData.angler); // (no one aboard: they are moored for the day)
+            mergeStaticMeshes(group); // (v0.68) a moored boat never changes, so its hundreds of parts fold into a handful of draw calls
+            const x = sl.rx + sl.side * (dockHalfW + 0.5 + def.beam / 2), z = sl.z, h = sl.side < 0 ? Math.PI : 0, off = def.length * 0.27;
             [-1, 0, 1].forEach((k) => SOLID_DISCS.push({ x: x + Math.sin(h) * off * k, z: z + Math.cos(h) * off * k, r: def.beam * 0.5 + 0.3 })); // solid to the player's hull and to G.P.'s
             const ropeMat = new THREE.LineBasicMaterial({ color: 0xd8c8a0 }); // bow and stern lines to the dock edge
-            [-1, 1].forEach((k) => { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x - sl.side * def.beam * 0.45, 0.9, z + k * def.length * 0.36), new THREE.Vector3(dockX + sl.side * dockHalfW, dockDeckY + 0.15, z + k * (def.length * 0.36 + 2))]); const ln = new THREE.Line(g, ropeMat); ln.frustumCulled = false; scene.add(ln); });
+            [-1, 1].forEach((k) => { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x - sl.side * def.beam * 0.45, 0.9, z + k * def.length * 0.36), new THREE.Vector3(sl.rx + sl.side * dockHalfW, dockDeckY + 0.15, z + k * (def.length * 0.36 + 2))]); const ln = new THREE.Line(g, ropeMat); ln.frustumCulled = false; scene.add(ln); });
             return { sl, def, group, x, z, h };
         });
         DOCK_SLOTS.filter((d) => d.use === "reserved" || d.use === "gp").forEach((sl) => {
-            const x = dockX + sl.side * (dockHalfW + 0.5 + 3.4), off = sl.use === "gp" ? 7 : 5.4;
+            const x = sl.rx + sl.side * (dockHalfW + 0.5 + 3.4), off = sl.use === "gp" ? 7 : 5.4;
             [-1, 0, 1].forEach((k) => DOCK_HOLD_DISCS.push({ x, z: sl.z + k * off, r: 3.7 }));
         });
         function dockResidentsUpdate(t, surfaceAt) {
@@ -18610,7 +18819,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 return new THREE.MeshPhongMaterial(map ? { map, side: THREE.DoubleSide } : { color: reserved ? 0xa8741c : 0x1c6f7c, side: THREE.DoubleSide });
             };
             DOCK_SLOTS.forEach((sl) => {
-                const x = dockX + sl.side * (dockHalfW - 0.05);
+                const x = sl.rx + sl.side * (dockHalfW - 0.05);
                 const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.3, 6), poleM);
                 post.position.set(x, topY + 0.65, sl.z);
                 mdock2.add(post);
@@ -18618,7 +18827,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 sg.rotation.y = Math.PI / 2;
                 sg.position.set(x + sl.side * 0.04, topY + 1.2, sl.z);
                 mdock2.add(sg);
-                [-1, 1].forEach((k) => { const c = new THREE.Mesh(new BoatRBox(0.1, 0.1, 0.3), cleatM); c.position.set(dockX + sl.side * (dockHalfW - 0.2), topY + 0.05, sl.z + k * 6.4); mdock2.add(c); });
+                [-1, 1].forEach((k) => { const c = new THREE.Mesh(new BoatRBox(0.1, 0.1, 0.3), cleatM); c.position.set(sl.rx + sl.side * (dockHalfW - 0.2), topY + 0.05, sl.z + k * 6.4); mdock2.add(c); });
             });
             mergeStaticMeshes(mdock2);
         }
@@ -18805,7 +19014,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             {
                 const sl = DOCK_SLOTS.find((q) => q.use === "gp");
                 if (sl) {
-                    const x = dockX + sl.side * (dockHalfW + 0.1 + 2.4 + gp.hc.r), z = sl.z;
+                    const x = sl.rx + sl.side * (dockHalfW + 0.1 + 2.4 + gp.hc.r), z = sl.z;
                     if (gpClearAny(x, z, 0)) {
                         gp.dockSpot = { x, z };
                         return gp.dockSpot;
@@ -22416,6 +22625,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 h = Math.max(h, 0.5);
             if (x >= dockX - 3.5 && x <= dockX + 3.5 && z >= dockStartZ - 2 && z <= dockStartZ + dockLength + 8)
                 h = Math.max(h, 0.5);
+            for (let i = 0; i < dockRowXs.length; i++)
+                if (Math.abs(x - dockRowXs[i]) <= 3.5 && z >= dockSpineZ - 3.5 && z <= dockRowEndZ + 8)
+                    h = Math.max(h, 0.5);
             return h;
         }
         // Points just off a shore, used to place animals that live in shallow water. beach = a real island beach (hatchlings and pups need one).
@@ -25952,7 +26164,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     dockResidentsUpdate(t, sfn);
                 }
                 skyDome.position.set(camera.position.x, 0, camera.position.z);
+                cirrusGroup.position.set(camera.position.x, 0, camera.position.z);
                 sunDisc.position.set(camera.position.x + sunDir.x * 560, camera.position.y + sunDir.y * 560, camera.position.z + sunDir.z * 560);
+                sunGlare.position.set(camera.position.x + sunDir.x * 700, camera.position.y + sunDir.y * 700, camera.position.z + sunDir.z * 700);
                 { // the sun's shadow box follows the player, snapped to the shadow map's texels so the edges do not crawl
                     const fx = ashoreMode ? ashorePos.x : boatPos.x, fz = ashoreMode ? ashorePos.z : boatPos.z, fy = ashoreMode ? ashorePos.y : 0;
                     const ux = Math.abs(sunDir.y) > 0.95 ? 0 : 0, uy = Math.abs(sunDir.y) > 0.95 ? 0 : 1, uz = Math.abs(sunDir.y) > 0.95 ? 1 : 0;
