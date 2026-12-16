@@ -49,8 +49,8 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.68.1", // shown on the title screen and badges (bump it when a batch of changes ships)
-    build: "15 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
+    version: "0.69.0", // shown on the title screen and badges (bump it when a batch of changes ships)
+    build: "16 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
 };
@@ -12625,11 +12625,22 @@ function DeepWaterPrototype({ onExit, newLook }) {
             }
         });
         // ---------- Scattered landmarks (islets + buoys) so motion is easy to judge ----------
+        const keyC0 = { x: structureCenter.x + 20, z: structureCenter.z - 25 }; // (the same point as keyCenter, which is declared further down)
+        // (v0.69) Nothing is scattered in the water near the marina any more: the basin, its channels and a wide band of open water round them stay clear, so a boat leaving can follow the markers without rocks or floats in the way.
+        const marinaClear = (x, z, pad) => {
+            const K = keyC0, segs = [[K.x, K.z, K.x, K.z + 345, 80], [K.x - 30, K.z + 70, K.x - 190, K.z + 120, 60], [K.x + 30, K.z + 70, K.x + 190, K.z + 120, 60]];
+            return segs.some(([x1, z1, x2, z2, r]) => { const ex = x2 - x1, ez = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * ex + (z - z1) * ez) / (ex * ex + ez * ez))); return Math.hypot(x - (x1 + ex * t), z - (z1 + ez * t)) < r + pad; });
+        };
         for (let i = 0; i < 7; i++) {
-            const angle = (i / 7) * Math.PI * 2 + (Math.random() - 0.5) * 0.6;
-            const radius = 65 + Math.random() * 130;
-            const ix = Math.cos(angle) * radius;
-            const iz = Math.sin(angle) * radius;
+            let angle = 0, radius = 0, ix = 0, iz = 0;
+            for (let tries = 0; tries < 40; tries++) {
+                angle = (i / 7) * Math.PI * 2 + (Math.random() - 0.5) * 0.6 + tries * 0.37;
+                radius = 65 + Math.random() * 130 + tries * 4;
+                ix = Math.cos(angle) * radius;
+                iz = Math.sin(angle) * radius;
+                if (!marinaClear(ix, iz, 140) && Math.hypot(ix - keyC0.x, iz - keyC0.z) > 230)
+                    break;
+            }
             const rockCount = 2 + Math.floor(Math.random() * 3);
             for (let r = 0; r < rockCount; r++) {
                 const size = 1.3 + Math.random() * 2.6;
@@ -12640,12 +12651,17 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         const buoys = [];
         for (let i = 0; i < 12; i++) {
-            const angle = Math.random() * Math.PI * 2;
-            const radius = 30 + Math.random() * 190;
-            const bx = Math.cos(angle) * radius;
-            const bz = Math.sin(angle) * radius;
+            let bx = 0, bz = 0;
+            for (let tries = 0; tries < 60; tries++) {
+                const angle = Math.random() * Math.PI * 2, radius = 30 + Math.random() * 190 + tries * 3;
+                bx = Math.cos(angle) * radius;
+                bz = Math.sin(angle) * radius;
+                if (!marinaClear(bx, bz, 130) && Math.hypot(bx - keyC0.x, bz - keyC0.z) > 220)
+                    break;
+            }
             const group = new THREE.Group();
-            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 1.7, 8), new THREE.MeshPhongMaterial({ color: i % 2 === 0 ? 0xd23c3c : 0x2c6e3f, flatShading: true }));
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 1.7, 8), new THREE.MeshPhongMaterial({ color: i % 2 === 0 ? 0xe8c030 : 0xf2f0e6, flatShading: true }) // (v0.69) yellow and white: these are loose floats, not channel markers, so they must not look red or green
+            );
             pole.position.y = 0.55;
             group.add(pole);
             const top = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), new THREE.MeshPhongMaterial({ color: 0xffffff, flatShading: true }));
@@ -12655,6 +12671,104 @@ function DeepWaterPrototype({ onExit, newLook }) {
             scene.add(group);
             buoys.push({ group, x: bx, z: bz });
         }
+        // ---------- (v0.69) The marina's channel markers ----------
+        // Real lateral markers (red-right-returning): LEAVING the marina, keep GREEN on your right (starboard) and RED on your left (port). Green cans are square-topped and odd-numbered,
+        // red nuns are triangular and even-numbered, and the numbers count down toward the sea. The south channel is the main way out; the West Cut ("A") and East Cut ("B") are the two other dredged ways.
+        // They mark the dredged water (see MARINA_BASINS): outside the markers the bottom comes up into the shallows.
+        const CHANNEL_MARKS = (() => {
+            const K = keyC0, out = [];
+            [[105, 7, 8], [165, 5, 6], [225, 3, 4], [285, 1, 2]].forEach(([z, g, r]) => { out.push({ kind: "can", n: String(g), x: K.x - 32, z }); out.push({ kind: "nun", n: String(r), x: K.x + 32, z }); });
+            const cut = (x1, z1, x2, z2, letter, ss) => {
+                const L = Math.hypot(x2 - x1, z2 - z1), dx = (x2 - x1) / L, dz = (z2 - z1) / L, sx = -dz, sz = dx; // (sx, sz) points to starboard when heading out along the cut
+                ss.forEach((s0, i) => { const cx = x1 + (x2 - x1) * s0, cz = z1 + (z2 - z1) * s0, no = 5 - i * 2; out.push({ kind: "can", n: no + letter, x: cx + sx * 27, z: cz + sz * 27 }); out.push({ kind: "nun", n: (no + 1) + letter, x: cx - sx * 27, z: cz - sz * 27 }); });
+            };
+            cut(K.x - 30, K.z + 70, K.x - 190, K.z + 120, "A", [0.3, 0.58, 0.86]);
+            cut(K.x + 30, K.z + 70, K.x + 190, K.z + 120, "B", [0.3, 0.58, 0.86]);
+            out.push({ kind: "safe", n: "HB", x: K.x, z: K.z + 365 }); // the fairway buoy at the sea end of the channel: red and white, "Horseshoe Beach"
+            return out;
+        })();
+        const markTex = (kind, n) => {
+            const c = document.createElement("canvas");
+            c.width = c.height = 128;
+            const g = c.getContext("2d");
+            g.lineJoin = "round";
+            if (kind === "nun") {
+                g.fillStyle = "#c92a2a";
+                g.strokeStyle = "#ffffff";
+                g.lineWidth = 6;
+                g.beginPath();
+                g.moveTo(64, 8);
+                g.lineTo(122, 116);
+                g.lineTo(6, 116);
+                g.closePath();
+                g.fill();
+                g.stroke();
+            }
+            else if (kind === "can") {
+                g.fillStyle = "#1f8f45";
+                g.strokeStyle = "#ffffff";
+                g.lineWidth = 6;
+                g.fillRect(10, 10, 108, 108);
+                g.strokeRect(10, 10, 108, 108);
+            }
+            else {
+                g.fillStyle = "#ffffff";
+                g.strokeStyle = "#c92a2a";
+                g.lineWidth = 14;
+                g.beginPath();
+                g.arc(64, 64, 52, 0, 6.283);
+                g.fill();
+                g.stroke();
+            }
+            g.fillStyle = kind === "safe" ? "#c92a2a" : "#ffffff";
+            g.textAlign = "center";
+            g.textBaseline = "middle";
+            g.font = "bold " + (n.length > 2 ? 40 : n.length > 1 ? 54 : 70) + "px sans-serif";
+            g.fillText(n, 64, kind === "nun" ? 80 : 68);
+            return new THREE.CanvasTexture(c);
+        };
+        const chanMats = { nun: new THREE.MeshPhongMaterial({ color: 0xc92a2a, flatShading: true }), can: new THREE.MeshPhongMaterial({ color: 0x1f8f45, flatShading: true }), band: new THREE.MeshPhongMaterial({ color: 0xf2f0e6, flatShading: true }), mast: new THREE.MeshPhongMaterial({ color: 0x2f3438, flatShading: true }),
+            lampR: new THREE.MeshBasicMaterial({ color: 0xff5a4a }), lampG: new THREE.MeshBasicMaterial({ color: 0x4aff8a }), lampW: new THREE.MeshBasicMaterial({ color: 0xfff2c0 }) };
+        CHANNEL_MARKS.forEach((m) => {
+            const group = new THREE.Group();
+            if (m.kind === "safe") {
+                const ball = new THREE.Mesh(new THREE.SphereGeometry(1.0, 14, 10), new THREE.MeshPhongMaterial({ color: 0xffffff, flatShading: true }));
+                ball.position.y = 0.45;
+                group.add(ball);
+                for (let k = 0; k < 4; k++) {
+                    const st = new THREE.Mesh(new THREE.SphereGeometry(1.02, 14, 10, k * 1.5708, 0.7854), chanMats.nun);
+                    st.position.y = 0.45;
+                    group.add(st);
+                }
+            }
+            else if (m.kind === "nun") {
+                const body = new THREE.Mesh(new THREE.ConeGeometry(0.78, 2.0, 10), chanMats.nun);
+                body.position.y = 0.5;
+                group.add(body);
+            }
+            else {
+                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.68, 1.5, 10), chanMats.can);
+                body.position.y = 0.35;
+                group.add(body);
+            }
+            const band = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.12, 10), chanMats.band);
+            band.position.y = m.kind === "safe" ? 1.4 : 0.9;
+            group.add(band);
+            const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 2.8, 6), chanMats.mast);
+            mast.position.y = 2.2;
+            group.add(mast);
+            const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), m.kind === "nun" ? chanMats.lampR : m.kind === "can" ? chanMats.lampG : chanMats.lampW);
+            lamp.position.y = 3.7;
+            group.add(lamp);
+            const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: markTex(m.kind, m.n), transparent: true }));
+            sp.scale.set(2.3, 2.3, 1);
+            sp.position.y = 4.85;
+            group.add(sp);
+            mergeStaticMeshes(group);
+            group.position.set(m.x, 0, m.z);
+            scene.add(group);
+            buoys.push({ group, x: m.x, z: m.z });
+        });
         // (The old ring of painted-on "distant coastline" hills is gone: it sat at a fixed distance from the start and read as a
         // wall at the edge of the world. The islands themselves now make up the horizon.)
         // ---------- Inshore mangrove shoreline (real, reachable land — not
@@ -14827,7 +14941,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         // ---------- The town and its planting, from the plan above ----------
         const LANDMASSES = [
             { name: "Pelican Cay", cx: -190, cz: -330, rx: 55, rz: 45, peak: 1.4, seed: 1.3, trees: 45 },
-            { name: "Mullet Key", cx: 150, cz: 330, rx: 48, rz: 42, peak: 1.4, seed: 2.9, trees: 40 },
+            { name: "Mullet Key", cx: 260, cz: 600, rx: 48, rz: 42, peak: 1.4, seed: 2.9, trees: 40 },
             { name: "Cedar Isle", cx: -560, cz: -560, rx: 130, rz: 90, peak: 2.2, seed: 4.1, trees: 170 },
             { name: "Southern Bluff", cx: 520, cz: 520, rx: 90, rz: 70, peak: 2.0, seed: 5.7, trees: 100 },
             { name: "Heron Rock", cx: 760, cz: -330, rx: 40, rz: 34, peak: 1.8, seed: 6.4, trees: 26 },
@@ -18393,6 +18507,9 @@ function DeepWaterPrototype({ onExit, newLook }) {
         let boatPos = new THREE.Vector3(0, 0, 0);
         let boatHeading = 0;
         let boatSpeed = 0;
+        let shoalToastCd = 0, chanTipShown = false;
+        function shoalFactor(x, z) { if (Math.hypot(x - keyCenter.x, z - keyCenter.z) > 520)
+            return 1; return Math.max(0.15, Math.min(1, (bathyDepth(x, z) - 2.0) / 4.0)); } // 1 in the dredged channel and open water, down to 0.15 in the thin water by the shore
         let throttle = 0; // -1 (full reverse) .. 1 (full forward) — a lever, holds its position
         let gear = "high"; // "low" = trolling range, "high" = full speed range
         let wheelAngle = 0; // -1 (full left) .. 1 (full right) — eases back toward center on its own
@@ -18747,14 +18864,14 @@ function DeepWaterPrototype({ onExit, newLook }) {
             { id: "B1", rx: dockX, side: 1, s: 36.5, use: "open", hull: 0, look: { h: "#c9d4d6", a: "#1f4f6e", st: "boot", nm: "BAYOU BELLE" } },
             { id: "A2", rx: dockX, side: -1, s: 56, use: "player" },
             { id: "B2", rx: dockX, side: 1, s: 56, use: "gp" },
-            { id: "C1", rx: dockRowXs[0], side: -1, s: 36.5, use: "open", hull: 1, look: { h: "#f1ede0", a: "#1d8785", st: "double", nm: "SEA BREEZE" } },
+            { id: "C1", rx: dockRowXs[0], side: -1, s: 36.5, use: "resident", hull: 1, look: { h: "#f1ede0", a: "#1d8785", st: "double", nm: "SEA BREEZE" } },
             { id: "C2", rx: dockRowXs[0], side: -1, s: 56, use: "reserved" },
             { id: "D1", rx: dockRowXs[0], side: 1, s: 36.5, use: "reserved" },
             { id: "D2", rx: dockRowXs[0], side: 1, s: 56, use: "open", hull: 4, look: { h: "#d3c298", a: "#14335c", st: "double", nm: "HALF HITCH" } },
             { id: "E1", rx: dockRowXs[1], side: -1, s: 36.5, use: "open", hull: 0, look: { h: "#f4f4ef", a: "#b3262d", st: "cove", nm: "SANDPIPER" } },
             { id: "E2", rx: dockRowXs[1], side: -1, s: 56, use: "reserved" },
-            { id: "F1", rx: dockRowXs[1], side: 1, s: 36.5, use: "reserved" },
-            { id: "F2", rx: dockRowXs[1], side: 1, s: 56, use: "open", hull: 3, look: { h: "#f1ede0", a: "#21523b", st: "boot", nm: "TIDE AND TIMBER" } },
+            { id: "F1", rx: dockRowXs[1], side: 1, s: 36.5, use: "resident", hull: 3, look: { h: "#f1ede0", a: "#21523b", st: "boot", nm: "TIDE AND TIMBER" } },
+            { id: "F2", rx: dockRowXs[1], side: 1, s: 56, use: "reserved" },
         ];
         const DOCK_SLOTS = DOCK_SLOT_DEFS.map((d) => Object.assign({}, d, { z: dockStartZ + d.s }));
         const dockResidents = DOCK_SLOTS.filter((d) => d.use === "resident").map((sl) => {
@@ -18764,7 +18881,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             if (group.userData.angler && group.userData.angler.parent)
                 group.userData.angler.parent.remove(group.userData.angler); // (no one aboard: they are moored for the day)
             mergeStaticMeshes(group); // (v0.68) a moored boat never changes, so its hundreds of parts fold into a handful of draw calls
-            const x = sl.rx + sl.side * (dockHalfW + 0.5 + def.beam / 2), z = sl.z, h = sl.side < 0 ? Math.PI : 0, off = def.length * 0.27;
+            const x = sl.rx + sl.side * (dockHalfW + 0.5 + def.beam / 2), z = sl.z, h = 0, off = def.length * 0.27; // (v0.69: every moored boat lies bow-out, facing the ocean)
             [-1, 0, 1].forEach((k) => SOLID_DISCS.push({ x: x + Math.sin(h) * off * k, z: z + Math.cos(h) * off * k, r: def.beam * 0.5 + 0.3 })); // solid to the player's hull and to G.P.'s
             const ropeMat = new THREE.LineBasicMaterial({ color: 0xd8c8a0 }); // bow and stern lines to the dock edge
             [-1, 1].forEach((k) => { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x - sl.side * def.beam * 0.45, 0.9, z + k * def.length * 0.36), new THREE.Vector3(sl.rx + sl.side * dockHalfW, dockDeckY + 0.15, z + k * (def.length * 0.36 + 2))]); const ln = new THREE.Line(g, ropeMat); ln.frustumCulled = false; scene.add(ln); });
@@ -25115,7 +25232,22 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     const handlingMax = boatDef.maxSpeed * gearNow.topSpeed * (0.5 + 0.5 * handling);
                     const gearMax = gear === "low" ? handlingMax * LOW_GEAR_FRACTION : handlingMax;
                     const fastM = gear === "high" ? fastMulNow : 1; // fast sail (see seaNavStep)
-                    const targetSpeed = throttle >= 0 ? throttle * gearMax * fastM : throttle * handlingMax * REVERSE_FRACTION;
+                    let targetSpeed = throttle >= 0 ? throttle * gearMax * fastM : throttle * handlingMax * REVERSE_FRACTION;
+                    { // (v0.69) the shallows near the marina: the water shoals toward the land, so outside the dredged channel the boat drags and slows. Follow the markers to keep your speed.
+                        const sf = shoalFactor(boatPos.x, boatPos.z);
+                        if (sf < 0.98 && targetSpeed > 0) {
+                            targetSpeed = Math.min(targetSpeed, handlingMax * (0.12 + 0.88 * sf));
+                            if (sf < 0.6 && boatSpeed > handlingMax * 0.3 && shoalToastCd <= 0) {
+                                shoalToastCd = 30;
+                                marineShowToast("🟤 Shallows: the bottom is dragging at the hull. Get back between the channel markers (leaving: green on your right, red on your left).", "#ffcf7a", 7);
+                            }
+                        }
+                        shoalToastCd -= dt;
+                        if (!chanTipShown && Math.hypot(boatPos.x - keyCenter.x, boatPos.z - 100) < 50) {
+                            chanTipShown = true;
+                            marineShowToast("⚓ Channel markers: leaving, keep GREEN squares on your right and RED triangles on your left. The south channel runs to the sea buoy HB; the West Cut (A) and East Cut (B) are the other ways out.", "#7fe6a8", 10);
+                        }
+                    }
                     const accel = 6 * handling * gearNow.accel * (1 + (fastM - 1) * 0.8);
                     if (boatSpeed < targetSpeed)
                         boatSpeed = Math.min(targetSpeed, boatSpeed + accel * dt);
@@ -26356,7 +26488,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
     const showDrive = !uiWalkMode && !uiAshoreMode && !uiAnchored && uiDock === "none"; // the lever and steering bar are for driving; walking and the dock use the move stick
     // What the touch HUD folds into its top bar: a short status, whether anything needs attention, and the one thing you can tap right now.
     const hudStatus = !uiSkiff ? "🚶 ON FOOT" : uiDock === "docked" ? "🛟 DOCKED" : uiDock === "docking" ? "⚓ DOCKING…" : uiDock === "undocking" ? "⛵ CASTING OFF…" : uiAnchored ? "⚓ ANCHORED" : "UNDERWAY";
-    const wheelHintOn = !!uiQuest && questLevelForXp(uiQuest.xp) < WHEEL_HINT_UNTIL_LEVEL && !uiWheelOpen && !uiShopOpen && !uiGearOpen && !uiWardrobeOpen && !uiBoatYardOpen && !uiProgressOpen && !uiStoryOpen && !uiMissionsOpen && !uiHomeOpen && uiMode !== "bite" && uiMode !== "fighting" && !(TOUCH_UI && uiShowSonar) && !(TOUCH_UI && uiMarineToast);
+    const wheelHintOn = !uiAshoreMode && !!uiQuest && questLevelForXp(uiQuest.xp) < WHEEL_HINT_UNTIL_LEVEL && !uiWheelOpen && !uiShopOpen && !uiGearOpen && !uiWardrobeOpen && !uiBoatYardOpen && !uiProgressOpen && !uiStoryOpen && !uiMissionsOpen && !uiHomeOpen && uiMode !== "bite" && uiMode !== "fighting" && !(TOUCH_UI && uiShowSonar) && !(TOUCH_UI && uiMarineToast);
     const hudReadyN = uiQuest ? uiQuest.missions.filter((m) => m.status === "ready").length : 0;
     const hudCall = (() => { if (!uiQuest)
         return false; const pend = storyPending(uiQuest); return !!(pend && pend.how === "radio"); })();
@@ -26577,7 +26709,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         React.createElement("div", { style: { ...labelStyle, fontSize: 9 } }, "Recent"),
                         React.createElement("button", { onClick: () => { setUiToastLog([]); setUiMarineToast(null); }, style: { fontSize: 10, padding: "1px 7px", borderRadius: 4, cursor: "pointer", border: "1px solid rgba(255,255,255,0.18)", background: "transparent", color: "rgba(234,243,245,0.65)" } }, "Clear")),
                     uiToastLog.map((t, i) => React.createElement("div", { key: i, style: { fontSize: 11, marginTop: 4, color: t.color, opacity: i === 0 ? 1 : 0.75, lineHeight: 1.3 } }, t.text))))))),
-        React.createElement("div", { style: { position: "absolute", top: TOUCH_UI ? 96 : 70, right: 14, ...panelStyle, padding: 8, display: uiShowSonar ? "block" : "none" } },
+        React.createElement("div", { style: { position: "absolute", top: TOUCH_UI ? 96 : 70, right: 14, ...panelStyle, padding: 8, display: uiShowSonar && !uiAshoreMode ? "block" : "none" } },
             React.createElement("div", { style: { ...labelStyle, marginBottom: 5, color: "#8fd97a" } }, sonarSpec.label),
             React.createElement("div", { style: { position: "relative" } },
                 React.createElement("canvas", { ref: sonarCanvasRef, width: sonarSpec.width, height: sonarSpec.height, style: { display: "block", borderRadius: 3 } }),
@@ -27377,7 +27509,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                             React.createElement("button", { onClick: () => { stateRef.current.questAction = { type: "catchrelease" }; }, style: { flex: 1, padding: "7px 10px", borderRadius: 4, cursor: "pointer", fontSize: 12, fontWeight: 700, border: "1px solid #8fd9e6", background: "transparent", color: "#8fd9e6" } }, "Release"))) : uiCatch.reg.level !== "protected" && React.createElement("div", { style: { fontSize: 10, opacity: 0.7, marginTop: 2 } }, uiCatch.reg.kept ? "Kept" : "Released")))))) : (React.createElement("div", { style: { fontSize: 18, fontWeight: 700, color: uiResultSuccess ? "#8fd97a" : "#ff5c5c" } }, uiResultText))),
             !TOUCH_UI && React.createElement("div", { style: { marginTop: 8, textAlign: "right" } },
                 React.createElement("button", { onClick: () => { const v = !uiFx; fxUnlock(); fxSetOn(v); setUiFx(v); if (v)
-                        fxPlay("click"); }, style: { fontSize: 10, padding: "2px 8px", borderRadius: 4, cursor: "pointer", border: "1px solid rgba(255,255,255,0.15)", background: "transparent", color: "rgba(234,243,245,0.55)" } }, uiFx ? "Sound and buzz: on" : "Sound and buzz: off")))) : TOUCH_UI ? null : (React.createElement("div", { style: { position: "absolute", bottom: 90, left: "50%", transform: "translateX(-50%)", ...panelStyle, fontSize: 12, opacity: 0.8 } }, TOUCH_UI ? React.createElement(React.Fragment, null,
+                        fxPlay("click"); }, style: { fontSize: 10, padding: "2px 8px", borderRadius: 4, cursor: "pointer", border: "1px solid rgba(255,255,255,0.15)", background: "transparent", color: "rgba(234,243,245,0.55)" } }, uiFx ? "Sound and buzz: on" : "Sound and buzz: off")))) : (TOUCH_UI || uiAshoreMode) ? null : (React.createElement("div", { style: { position: "absolute", bottom: 90, left: "50%", transform: "translateX(-50%)", ...panelStyle, fontSize: 12, opacity: 0.8 } }, TOUCH_UI ? React.createElement(React.Fragment, null,
             "Find fishing water, then Anchor from the menu. Pull up to the marina dock for a ",
             React.createElement("span", { style: { color: "#7fe6a8" } }, "Dock boat"),
             " button.") : React.createElement(React.Fragment, null,
