@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.68.0", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.68.1", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "15 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -18743,18 +18743,18 @@ function DeepWaterPrototype({ onExit, newLook }) {
         // A1 and B1: boats that live here (full hulls, moored, bobbing). A2 and B2: kept clear and signed RESERVED for the NPC boats to come. A3: the player's. B3: G.P.'s.
         // To give a reserved berth a boat later: change its `use` to "resident" and give it a hull and look. s = how far along the pier (from the shore end) the berth's middle is.
         const DOCK_SLOT_DEFS = [
-            { id: "A1", rx: dockX, side: -1, s: 36.5, use: "resident", hull: 3, look: { h: "#e9dcc0", a: "#7a2f2a", st: "cove", nm: "MISS LUCILLE" } },
-            { id: "B1", rx: dockX, side: 1, s: 36.5, use: "resident", hull: 0, look: { h: "#c9d4d6", a: "#1f4f6e", st: "boot", nm: "BAYOU BELLE" } },
+            { id: "A1", rx: dockX, side: -1, s: 36.5, use: "open", hull: 3, look: { h: "#e9dcc0", a: "#7a2f2a", st: "cove", nm: "MISS LUCILLE" } },
+            { id: "B1", rx: dockX, side: 1, s: 36.5, use: "open", hull: 0, look: { h: "#c9d4d6", a: "#1f4f6e", st: "boot", nm: "BAYOU BELLE" } },
             { id: "A2", rx: dockX, side: -1, s: 56, use: "player" },
             { id: "B2", rx: dockX, side: 1, s: 56, use: "gp" },
-            { id: "C1", rx: dockRowXs[0], side: -1, s: 36.5, use: "resident", hull: 1, look: { h: "#f1ede0", a: "#1d8785", st: "double", nm: "SEA BREEZE" } },
+            { id: "C1", rx: dockRowXs[0], side: -1, s: 36.5, use: "open", hull: 1, look: { h: "#f1ede0", a: "#1d8785", st: "double", nm: "SEA BREEZE" } },
             { id: "C2", rx: dockRowXs[0], side: -1, s: 56, use: "reserved" },
             { id: "D1", rx: dockRowXs[0], side: 1, s: 36.5, use: "reserved" },
-            { id: "D2", rx: dockRowXs[0], side: 1, s: 56, use: "resident", hull: 4, look: { h: "#d3c298", a: "#14335c", st: "double", nm: "HALF HITCH" } },
-            { id: "E1", rx: dockRowXs[1], side: -1, s: 36.5, use: "resident", hull: 0, look: { h: "#f4f4ef", a: "#b3262d", st: "cove", nm: "SANDPIPER" } },
+            { id: "D2", rx: dockRowXs[0], side: 1, s: 56, use: "open", hull: 4, look: { h: "#d3c298", a: "#14335c", st: "double", nm: "HALF HITCH" } },
+            { id: "E1", rx: dockRowXs[1], side: -1, s: 36.5, use: "open", hull: 0, look: { h: "#f4f4ef", a: "#b3262d", st: "cove", nm: "SANDPIPER" } },
             { id: "E2", rx: dockRowXs[1], side: -1, s: 56, use: "reserved" },
             { id: "F1", rx: dockRowXs[1], side: 1, s: 36.5, use: "reserved" },
-            { id: "F2", rx: dockRowXs[1], side: 1, s: 56, use: "resident", hull: 3, look: { h: "#f1ede0", a: "#21523b", st: "boot", nm: "TIDE AND TIMBER" } },
+            { id: "F2", rx: dockRowXs[1], side: 1, s: 56, use: "open", hull: 3, look: { h: "#f1ede0", a: "#21523b", st: "boot", nm: "TIDE AND TIMBER" } },
         ];
         const DOCK_SLOTS = DOCK_SLOT_DEFS.map((d) => Object.assign({}, d, { z: dockStartZ + d.s }));
         const dockResidents = DOCK_SLOTS.filter((d) => d.use === "resident").map((sl) => {
