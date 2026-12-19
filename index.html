@@ -49,8 +49,8 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.69.0", // shown on the title screen and badges (bump it when a batch of changes ships)
-    build: "16 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
+    version: "0.70.0", // shown on the title screen and badges (bump it when a batch of changes ships)
+    build: "19 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
 };
@@ -70,12 +70,12 @@ catch (e) {
 const BUILD_LABEL = "v" + BUILD.version + (BUILD.build ? " \u00b7 " + BUILD.build : ""); // e.g. "v0.13 \u00b7 22 Oct 2026"
 const STAGE_HEIGHT = BUILD.fullscreen ? "100dvh" : "640px"; // the game and the title screen share one stage size
 const BOATS = [
-    { name: "Tideline 16", kit: "flats", tier: "Skiff", length: 17, beam: 5.3, freeboardRatio: 0.088, gunwaleHeight: 0.45, hullColor: 0xf2f0e6, accent: 0x1c5d7a, maxSpeed: 9, turnRate: 0.85, rockFactor: 1.6, yawInertia: 0.3, rodStiffness: 1.4, tensionMult: 1.25, rodButtWidth: 3.4, tackleLabel: "12 LB CLASS SPIN", ad: ["tmotor"], family: "skiff", kind: "Flats skiff", stripe: "boot", bottom: "red", hs: { keel: 0.32, chineW: 0.8, chineY: 0.3, bowRise: 0.42, flat: 0.5, rake: 0.06, bowFull: 1.45 }, fit: { ttop: false, twin: false, platform: false, rail: false } },
-    { name: "Horizon 32 CC", kit: "cc32", tier: "Center Console", length: 17, beam: 5.4, freeboardRatio: 0.14, gunwaleHeight: 0.7, hullColor: 0xffffff, accent: 0x0a3d62, maxSpeed: 14, turnRate: 0.55, rockFactor: 1.0, yawInertia: 0.6, rodStiffness: 1.0, tensionMult: 1.0, rodButtWidth: 4.4, tackleLabel: "20 LB CLASS", ad: ["bowrail", "grab"], family: "cc", kind: "Center console", stripe: "boot", bottom: "red", hs: { keel: 0.62, chineW: 0.6, bowRise: 0.85, flare: 0.16, bowFull: 2.0, rake: 0.085 }, fit: { ttop: true, twin: true, platform: false, consoleW: 1.45, consoleD: 1.25 } },
-    { name: "Canyon Chaser 40", kit: "sport", deck: "teak", tier: "Sportfisher", length: 22, beam: 6.5, freeboardRatio: 0.14, gunwaleHeight: 0.7, hullColor: 0xf5f5f0, accent: 0x7a1c1c, maxSpeed: 12, turnRate: 0.35, rockFactor: 0.65, yawInertia: 1.1, rodStiffness: 0.6, tensionMult: 0.78, rodButtWidth: 6.2, tackleLabel: "50 LB CLASS STAND-UP", family: "sport", kind: "Sportfisher", stripe: "double", bottom: "red", hs: { keel: 0.85, chineW: 0.56, bowRise: 0.95, rake: 0.11, flare: 0.17, bowFull: 2.0, deckTex: "planks" }, fit: {}, ad: ["outrig", "bowrail"] },
-    { name: "Backwater 19", kit: "bay", tier: "Skiff", ad: ["tmotor", "ppoles"], family: "cc", kind: "Bay boat", length: 16, beam: 5.7, freeboardRatio: 0.125, gunwaleHeight: 0.6, hullColor: 0xe9e4d2, accent: 0x2f6b4f, maxSpeed: 10.5, turnRate: 0.7, rockFactor: 1.3, yawInertia: 0.42, rodStiffness: 1.25, tensionMult: 1.15, rodButtWidth: 3.8, tackleLabel: "15 LB CLASS SPIN", stripe: "cove", bottom: "teal", hs: { keel: 0.4, chineW: 0.72, chineY: 0.32, bowRise: 0.55, flat: 0.25, rake: 0.07, flare: 0.1, bowFull: 2.2 }, fit: { ttop: false, twin: false, platform: false, motor: "standard" } },
-    { name: "Reef Runner 24", kit: "cc24", tier: "Center Console", family: "cc", kind: "Open console", length: 18.5, beam: 6, freeboardRatio: 0.135, gunwaleHeight: 0.7, hullColor: 0xf1f3f4, accent: 0x1b4965, maxSpeed: 12.5, turnRate: 0.62, rockFactor: 1.12, yawInertia: 0.5, rodStiffness: 1.1, tensionMult: 1.07, rodButtWidth: 4.2, tackleLabel: "20 LB CLASS", ad: ["bowseat", "grab", "ladder"], stripe: "double", bottom: "navy", hs: { keel: 0.55, chineW: 0.64, bowRise: 0.7, flare: 0.12, bowFull: 1.9, rake: 0.075 }, fit: { ttop: true, twin: false, platform: true, motor: "premium" } },
-    { name: "Stormbreaker 36 Cat", kit: "cat", tier: "Center Console", family: "cc", kind: "Power catamaran", length: 20.5, beam: 6.8, freeboardRatio: 0.12, gunwaleHeight: 0.7, hullColor: 0xdde4e8, accent: 0x20404b, maxSpeed: 15, turnRate: 0.48, rockFactor: 0.52, yawInertia: 0.85, rodStiffness: 0.8, tensionMult: 0.86, rodButtWidth: 5.2, tackleLabel: "30 LB CLASS", ad: ["bowseat", "bowrail", "tackle"], stripe: "band", bottom: "grey", hs: { keel: 0.7, chineW: 0.92, chineY: 0.95, bowRise: 0.7, cat: 1, rake: 0.05, flare: 0.04, bowFull: 2.8 }, fit: { ttop: true, twin: false, platform: false, motor: "none", consoleW: 1.7, consoleD: 1.3 } },
+    { name: "Tideline 16", kit: "flats", tier: "Skiff", length: 17, beam: 5.3, freeboardRatio: 0.088, gunwaleHeight: 0.45, hullColor: 0xf2f0e6, accent: 0x1c5d7a, maxSpeed: 9, planeMul: 1.7, trim: 0.085, turnRate: 0.85, rockFactor: 1.6, yawInertia: 0.3, rodStiffness: 1.4, tensionMult: 1.25, rodButtWidth: 3.4, tackleLabel: "12 LB CLASS SPIN", ad: ["tmotor"], family: "skiff", kind: "Flats skiff", stripe: "boot", bottom: "red", hs: { keel: 0.32, chineW: 0.8, chineY: 0.3, bowRise: 0.42, flat: 0.5, rake: 0.06, bowFull: 1.45 }, fit: { ttop: false, twin: false, platform: false, rail: false } },
+    { name: "Horizon 32 CC", kit: "cc32", tier: "Center Console", length: 17, beam: 5.4, freeboardRatio: 0.14, gunwaleHeight: 0.7, hullColor: 0xffffff, accent: 0x0a3d62, maxSpeed: 14, planeMul: 1.8, trim: 0.07, turnRate: 0.55, rockFactor: 1.0, yawInertia: 0.6, rodStiffness: 1.0, tensionMult: 1.0, rodButtWidth: 4.4, tackleLabel: "20 LB CLASS", ad: ["bowrail", "grab"], family: "cc", kind: "Center console", stripe: "boot", bottom: "red", hs: { keel: 0.62, chineW: 0.6, bowRise: 0.85, flare: 0.16, bowFull: 2.0, rake: 0.085 }, fit: { ttop: true, twin: true, platform: false, consoleW: 1.45, consoleD: 1.25 } },
+    { name: "Canyon Chaser 40", kit: "sport", deck: "teak", tier: "Sportfisher", length: 22, beam: 6.5, freeboardRatio: 0.14, gunwaleHeight: 0.7, hullColor: 0xf5f5f0, accent: 0x7a1c1c, maxSpeed: 12, planeMul: 1.7, trim: 0.045, turnRate: 0.35, rockFactor: 0.65, yawInertia: 1.1, rodStiffness: 0.6, tensionMult: 0.78, rodButtWidth: 6.2, tackleLabel: "50 LB CLASS STAND-UP", family: "sport", kind: "Sportfisher", stripe: "double", bottom: "red", hs: { keel: 0.85, chineW: 0.56, bowRise: 0.95, rake: 0.11, flare: 0.17, bowFull: 2.0, deckTex: "planks" }, fit: {}, ad: ["outrig", "bowrail"] },
+    { name: "Backwater 19", kit: "bay", tier: "Skiff", ad: ["tmotor", "ppoles"], family: "cc", kind: "Bay boat", length: 16, beam: 5.7, freeboardRatio: 0.125, gunwaleHeight: 0.6, hullColor: 0xe9e4d2, accent: 0x2f6b4f, maxSpeed: 10.5, planeMul: 1.7, trim: 0.08, turnRate: 0.7, rockFactor: 1.3, yawInertia: 0.42, rodStiffness: 1.25, tensionMult: 1.15, rodButtWidth: 3.8, tackleLabel: "15 LB CLASS SPIN", stripe: "cove", bottom: "teal", hs: { keel: 0.4, chineW: 0.72, chineY: 0.32, bowRise: 0.55, flat: 0.25, rake: 0.07, flare: 0.1, bowFull: 2.2 }, fit: { ttop: false, twin: false, platform: false, motor: "standard" } },
+    { name: "Reef Runner 24", kit: "cc24", tier: "Center Console", family: "cc", kind: "Open console", length: 18.5, beam: 6, freeboardRatio: 0.135, gunwaleHeight: 0.7, hullColor: 0xf1f3f4, accent: 0x1b4965, maxSpeed: 12.5, planeMul: 1.8, trim: 0.075, turnRate: 0.62, rockFactor: 1.12, yawInertia: 0.5, rodStiffness: 1.1, tensionMult: 1.07, rodButtWidth: 4.2, tackleLabel: "20 LB CLASS", ad: ["bowseat", "grab", "ladder"], stripe: "double", bottom: "navy", hs: { keel: 0.55, chineW: 0.64, bowRise: 0.7, flare: 0.12, bowFull: 1.9, rake: 0.075 }, fit: { ttop: true, twin: false, platform: true, motor: "premium" } },
+    { name: "Stormbreaker 36 Cat", kit: "cat", tier: "Center Console", family: "cc", kind: "Power catamaran", length: 20.5, beam: 6.8, freeboardRatio: 0.12, gunwaleHeight: 0.7, hullColor: 0xdde4e8, accent: 0x20404b, maxSpeed: 15, planeMul: 1.85, trim: 0.05, turnRate: 0.48, rockFactor: 0.52, yawInertia: 0.85, rodStiffness: 0.8, tensionMult: 0.86, rodButtWidth: 5.2, tackleLabel: "30 LB CLASS", ad: ["bowseat", "bowrail", "tackle"], stripe: "band", bottom: "grey", hs: { keel: 0.7, chineW: 0.92, chineY: 0.95, bowRise: 0.7, cat: 1, rake: 0.05, flare: 0.04, bowFull: 2.8 }, fit: { ttop: true, twin: false, platform: false, motor: "none", consoleW: 1.7, consoleD: 1.3 } },
 ];
 // <<BOATLOOK-BEGIN>>
 // ======================= BOATS: looks and lofted hulls (v19) =======================
@@ -750,6 +750,54 @@ function buildHullShell(def, r) {
     mk(inGeo, new THREE.MeshPhongMaterial({ color: boatMix(r.hull, 0xffffff, 0.35), side: THREE.DoubleSide }), "inner");
     mk(capGeo, new THREE.MeshPhongMaterial({ color: r.cap, side: THREE.DoubleSide, ...gloss }), "cap");
     boatSmoothNormals(group.children.filter((m) => m.name === "topsides" || m.name === "bottom" || m.name === "tunnel"), 80);
+    { // (v0.70) a soft foam line where the hull meets the water: a thin ribbon round the waterline outline, bright at the hull and fading outward (additive, so it needs no alpha)
+        const wl = 0.19, w = 0.5, pts = [], nS = 40;
+        for (let i = 0; i <= nS; i++) {
+            const z = -L + 2 * L * (i / nS);
+            pts.push([pw(z, wl), z]);
+        } // starboard, stern to bow
+        for (let i = nS - 1; i >= 0; i--) {
+            const z = -L + 2 * L * (i / nS);
+            pts.push([-pw(z, wl), z]);
+        } // port, bow to stern
+        for (let i = 1; i < 6; i++)
+            pts.push([-pw(-L, wl) + 2 * pw(-L, wl) * (i / 6), -L]); // across the transom
+        const n = pts.length, pos = [], col = [], ind = [];
+        for (let i = 0; i < n; i++) {
+            const a0 = pts[(i + n - 1) % n], b0 = pts[(i + 1) % n];
+            let tx = b0[0] - a0[0], tz = b0[1] - a0[1];
+            const tl = Math.hypot(tx, tz) || 1;
+            tx /= tl;
+            tz /= tl;
+            let nx = tz, nz = -tx; // outward: the outline runs stern -> bow up the starboard side, so the right-hand side of travel is toward the keel line: flip it
+            if (nx * pts[i][0] + nz * (pts[i][1]) < 0 && Math.abs(pts[i][0]) > 0.05) {
+                nx = -nx;
+                nz = -nz;
+            }
+            if (Math.abs(pts[i][0]) <= 0.05) {
+                nx = 0;
+                nz = pts[i][1] > 0 ? 1 : -1;
+            }
+            const bowBoost = pts[i][1] > L * 0.7 ? 1.5 : 1;
+            pos.push(pts[i][0], wl, pts[i][1], pts[i][0] + nx * w * bowBoost, wl, pts[i][1] + nz * w * bowBoost);
+            col.push(0.55, 0.58, 0.58, 0, 0, 0);
+        }
+        for (let i = 0; i < n; i++) {
+            const j = (i + 1) % n;
+            ind.push(2 * i, 2 * i + 1, 2 * j, 2 * j, 2 * i + 1, 2 * j + 1);
+        }
+        const fg = new THREE.BufferGeometry();
+        fg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+        fg.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+        fg.setIndex(ind);
+        const fm = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+        fm.name = "waterFoam";
+        fm.renderOrder = 2;
+        fm.frustumCulled = false;
+        fm.userData.keep = true;
+        fm.userData.noShadow = true;
+        group.add(fm);
+    }
     group.userData.hull = { L, B, depth, gw, plan, pw, sheerAt, keelAt, wallT, rm, topY };
     return group;
 }
@@ -6630,7 +6678,7 @@ const GEAR_STAT_TEXT = {
 const GEAR_STAT_SHORT = { window: "Strike window", drain: "Tiring", speed: "Retrieve", drag: "Line lost", strength: "Line strength", bite: "Bite speed", range: "Sonar range", topSpeed: "Top speed", accel: "Accel", rock: "Boat roll", turn: "Turning", xpMult: "XP", missionMult: "Mission pay", sellMult: "Fish value", discoverR: "Spot radius" };
 const GEAR_LOWER_IS_BETTER = { drag: true, rock: true };
 function gearHullStats(item) { const b = BOATS[item.hullIndex]; return b ? { stats: { topSpeed: b.maxSpeed, rock: b.rockFactor, turn: b.turnRate } } : item; } // a hull compared like any other item
-function gearHullLine(item) { const b = BOATS[item.hullIndex]; return b ? b.kind + " · " + b.length + " ft · top speed " + b.maxSpeed + " · " + (b.rockFactor <= 0.7 ? "very steady" : b.rockFactor <= 1.05 ? "steady" : "lively in a swell") + " · " + (b.turnRate >= 0.8 ? "very nimble" : b.turnRate >= 0.5 ? "handles well" : "slow to turn") : ""; }
+function gearHullLine(item) { const b = BOATS[item.hullIndex]; return b ? b.kind + " · " + b.length + " ft · top speed " + (Math.round(b.maxSpeed * (b.planeMul || 1) * 10) / 10) + " · " + (b.rockFactor <= 0.7 ? "very steady" : b.rockFactor <= 1.05 ? "steady" : "lively in a swell") + " · " + (b.turnRate >= 0.8 ? "very nimble" : b.turnRate >= 0.5 ? "handles well" : "slow to turn") : ""; }
 function gearDeltaChips(item, cur) {
     if (item.slot === "hull") {
         item = gearHullStats(item);
@@ -9913,9 +9961,9 @@ const FISH_LOOKS = {
     "Redfish": {
         len: 3.4, seed: 11,
         prof: [[0, 0, 0, 0, 0], [0.035, 0.075, 0.065, 0.045], [0.1, 0.145, 0.125, 0.085], [0.25, 0.205, 0.17, 0.112], [0.45, 0.215, 0.175, 0.118], [0.7, 0.175, 0.13, 0.082], [0.88, 0.095, 0.072, 0.042], [1, 0.07, 0.06, 0.035]],
-        pal: { back: 0x8a4a28, flank: 0xbf7843, belly: 0xf0e4d2 },
+        pal: { back: 0x7a5232, flank: 0xa8794c, belly: 0xf1e9da },
         pat: [{ type: "spots", list: [[0.835, 0.42, 0.034], [0.9, 0.3, 0.02], [0.78, 0.5, 0.016]], color: 0x0f0f0f, a: 1 }, { type: "scales", a: 0.04 }],
-        fins: [{ kind: "dorsal", t0: 0.3, t1: 0.5, h: 0.095, shape: "spiny", color: 0x9e5430 }, { kind: "dorsal", t0: 0.53, t1: 0.67, h: 0.08, shape: "soft", color: 0xa75a33 },
+        fins: [{ kind: "dorsal", t0: 0.3, t1: 0.5, h: 0.095, shape: "spiny", color: 0x8a6038 }, { kind: "dorsal", t0: 0.53, t1: 0.67, h: 0.08, shape: "soft", color: 0x946a40 },
             { kind: "anal", t0: 0.63, t1: 0.72, h: 0.07, shape: "soft", color: 0xb06236 }, { kind: "pec", t: 0.2, len: 0.14, out: 0.06, drop: 0.07, color: 0xb86d3c },
             { kind: "pelvic", t: 0.28, len: 0.1, out: 0.05, drop: 0.08, color: 0xb86d3c }, { kind: "tail", style: "trunc", lobe: 0.15, span: 0.12, color: 0xa4572f, edge: 0x7a3f22 }],
         eye: { t: 0.085, c: 0.12, r: 0.024, iris: 0xe0b060 }, mouth: { end: 0.1, c: -0.15 },
@@ -10264,8 +10312,8 @@ const SEA_SPECIES = (() => {
         sharkstout: [[0, 0, 0, 0], [0.02, 0.04, 0.035, 0.03], [0.07, 0.1, 0.09, 0.08], [0.18, 0.19, 0.16, 0.125], [0.35, 0.23, 0.18, 0.15], [0.55, 0.18, 0.14, 0.115], [0.75, 0.1, 0.08, 0.06], [0.9, 0.055, 0.045, 0.035], [1, 0.045, 0.04, 0.03]],
         sharknurse: [[0, 0, 0, 0], [0.02, 0.03, 0.025, 0.03], [0.08, 0.09, 0.07, 0.085], [0.2, 0.15, 0.1, 0.12], [0.38, 0.17, 0.12, 0.125], [0.58, 0.13, 0.1, 0.095], [0.76, 0.08, 0.065, 0.055], [0.9, 0.05, 0.045, 0.035], [1, 0.045, 0.04, 0.03]],
         sharkmako: [[0, 0, 0, 0], [0.03, 0.04, 0.035, 0.03], [0.1, 0.09, 0.08, 0.07], [0.25, 0.17, 0.15, 0.115], [0.42, 0.19, 0.165, 0.13], [0.62, 0.14, 0.12, 0.095], [0.8, 0.07, 0.06, 0.05], [0.92, 0.04, 0.035, 0.03], [1, 0.035, 0.032, 0.03]],
-        sharkbonnet: [[0, 0, 0, 0], [0.015, 0.02, 0.02, 0.05], [0.06, 0.05, 0.045, 0.1], [0.12, 0.085, 0.075, 0.09], [0.26, 0.15, 0.13, 0.1], [0.42, 0.16, 0.135, 0.105], [0.6, 0.12, 0.1, 0.08], [0.78, 0.07, 0.06, 0.045], [0.9, 0.045, 0.04, 0.03], [1, 0.04, 0.036, 0.025]],
-        sharkhammer: [[0, 0, 0, 0], [0.012, 0.014, 0.014, 0.13], [0.04, 0.028, 0.026, 0.19], [0.08, 0.036, 0.032, 0.19], [0.115, 0.07, 0.06, 0.095], [0.2, 0.14, 0.12, 0.095], [0.36, 0.18, 0.15, 0.11], [0.55, 0.14, 0.115, 0.09], [0.75, 0.08, 0.065, 0.05], [0.9, 0.045, 0.04, 0.03], [1, 0.04, 0.036, 0.025]],
+        sharkbonnet: [[0, 0, 0, 0], [0.012, 0.05, 0.022, 0.06], [0.05, 0.095, 0.04, 0.09], [0.1, 0.1, 0.06, 0.09], [0.16, 0.11, 0.1, 0.095], [0.26, 0.15, 0.13, 0.1], [0.42, 0.16, 0.135, 0.105], [0.6, 0.12, 0.1, 0.08], [0.78, 0.07, 0.06, 0.045], [0.9, 0.045, 0.04, 0.03], [1, 0.04, 0.036, 0.025]],
+        sharkhammer: [[0, 0, 0, 0], [0.008, 0.07, 0.012, 0.15], [0.02, 0.17, 0.022, 0.185], [0.045, 0.215, 0.028, 0.19], [0.07, 0.19, 0.03, 0.19], [0.095, 0.085, 0.05, 0.13], [0.13, 0.075, 0.07, 0.1], [0.2, 0.14, 0.12, 0.095], [0.36, 0.18, 0.15, 0.11], [0.55, 0.14, 0.115, 0.09], [0.75, 0.08, 0.065, 0.05], [0.9, 0.045, 0.04, 0.03], [1, 0.04, 0.036, 0.025]],
         bill: [[0, 0, 0, 0], [0.1, 0.004, 0.004, 0.004], [0.2, 0.014, 0.012, 0.01], [0.24, 0.04, 0.035, 0.025], [0.32, 0.105, 0.09, 0.06], [0.5, 0.13, 0.115, 0.07], [0.72, 0.1, 0.09, 0.055], [0.9, 0.045, 0.04, 0.025], [1, 0.03, 0.03, 0.018]],
     };
     const fn = {
@@ -10796,6 +10844,36 @@ SEA_GROUNDS.forEach((g) => {
     SEA_GROUND_BY_ID[g.id] = g;
     REMOTE_SPOT_DATA.push({ id: g.id, name: g.name, type: g.type, x: g.x, z: g.z, fish: g.fish });
 });
+// ---------- (v0.70) Sea finds: six hidden places, ten messages in bottles, a treasure chest, drifting crates and birds working over bait ----------
+// The hidden places are ordinary sea landmarks (so they draw in the world and show on the chart once seen) with a reward for sailing up to them.
+const SEA_SECRETS = [
+    { id: "sec_cannery", name: "Old Cannery Pilings", lm: "pilings", b: 150, d: 700, xp: 70, cash: 40, blurb: "Black pilings, all that is left of the cannery pier. The gulls still use it as a landing and the old-timers say the snapper never left." },
+    { id: "sec_skiff", name: "Marlow's First Skiff", lm: "hulk", b: 215, d: 820, xp: 90, cash: 60, blurb: "A little wooden skiff, rotted down to its ribs. Marlow never sold her and never says how she ended up out here." },
+    { id: "sec_ruth", name: "Ruth's Rock", lm: "stack", b: 232, d: 1060, xp: 110, cash: 80, blurb: "A lone rock with R.C. cut into the weathered face. Ruth Calloway named it after herself and fished it for a whole summer." },
+    { id: "sec_shack", name: "Smuggler's Shack", lm: "stilthouse", b: 100, d: 1250, xp: 130, cash: 100, blurb: "A stilt shack the tide has been trying to take for sixty years. Local story says rum ran through here in '58." },
+    { id: "sec_cay", name: "Lost Palm Cay", lm: "palmcay", b: 178, d: 1650, xp: 160, cash: 140, blurb: "Three palms on a bar of white sand that is not on any old chart. Whoever left the map bottles meant you to find it." },
+    { id: "sec_light", name: "The Drowned Light", lm: "lighthouse", b: 262, d: 1850, xp: 200, cash: 200, blurb: "What is left of a lighthouse the sea took before anyone now living was born. At night a ghost of its beam is said to turn." },
+];
+const SEA_SECRET_BY_ID = {};
+SEA_SECRETS.forEach((q) => { SEA_SECRET_BY_ID[q.id] = q; SEA_MARKS.push({ id: q.id, name: q.name, lm: q.lm, b: q.b, d: q.d, secret: true }); });
+const SEA_BOTTLES = [
+    { id: "bt1", b: 352, d: 470, xp: 20, cash: 15, note: "First bottle of the season. If you are reading this you found the fairway the hard way too. Keep the green on your right going out. R.C." },
+    { id: "bt2", b: 330, d: 520, xp: 20, cash: 15, note: "Pete says the redfish bite is best on the last of the outgoing tide. Pete says a lot of things. He is usually right." },
+    { id: "bt3", b: 30, d: 520, xp: 25, cash: 20, note: "Look south-west of the marina for the old skiff. It was Marlow's first boat. He will not talk about it, but he never sold her." },
+    { id: "bt4", b: 140, d: 900, xp: 25, cash: 20, note: "I hid nothing. I only left it where the cannery pier used to be. Ask the gulls. They saw everything." },
+    { id: "bt5", b: 250, d: 700, xp: 30, cash: 25, note: "Day 188. The rock out to the south-west is mine now. Carved my name in it. Come and see if the tide has taken it. Ruth." },
+    { id: "bt6", b: 110, d: 1100, xp: 30, cash: 25, note: "Rum ran through the stilt shack in '58 and the old pole light showed them the way. Torn here: a palm cay, far to the south, an X beside it." },
+    { id: "bt7", b: 20, d: 900, xp: 35, cash: 30, note: "Watch the birds. When the gulls start working low over the water there are fish under them, and the bite will be wild." },
+    { id: "bt8", b: 190, d: 1400, xp: 35, cash: 30, note: "The light that fell still turns underwater, they say. Look west of the bell buoy and keep your eyes open after dark." },
+    { id: "bt9", b: 292, d: 1500, xp: 40, cash: 35, note: "Whoever collects all of these has seen more of this coast than the charts have. Keep going. The sea is bigger than it looks." },
+    { id: "bt10", b: 140, d: 1700, xp: 45, cash: 40, note: "The palms were my mark. The chest is near them, in the shallows, where the tide cannot take it. Be kind to the water. R.C." },
+];
+SEA_BOTTLES.forEach((q) => { const p = seaPoint(q.b, q.d); q.x = p.x; q.z = p.z; });
+const SEA_CHEST = (() => { const c = SEA_SECRET_BY_ID.sec_cay, p = seaPoint(c.b, c.d); return { x: p.x + 16, z: p.z - 13, xp: 500, cash: 750 }; })(); // floating in the shallows by Lost Palm Cay
+function findsOf(qs) { const st = qs.stats; if (!st.finds)
+    st.finds = { bottles: {}, places: {}, crates: 0, chest: false, frenzies: 0 }; const f = st.finds; if (!f.bottles)
+    f.bottles = {}; if (!f.places)
+    f.places = {}; return f; }
 SEA_MARKS.forEach((m) => { const p = seaPoint(m.b, m.d); m.x = p.x; m.z = p.z; });
 Object.keys(REGION_POOLS).forEach((k) => { const seen = {}; REGION_FISH[k] = poolParse(REGION_POOLS[k].pool).map((e) => e.n).filter((n) => !seen[n] && (seen[n] = 1)); });
 function seaRuleFor(id, region) {
@@ -18507,6 +18585,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         let boatPos = new THREE.Vector3(0, 0, 0);
         let boatHeading = 0;
         let boatSpeed = 0;
+        let hmaxLast = 10, trimCur = 0, planeCur = 0; // (v0.70) the last top speed in the old scale, and the eased bow trim and plane amounts
         let shoalToastCd = 0, chanTipShown = false;
         function shoalFactor(x, z) { if (Math.hypot(x - keyCenter.x, z - keyCenter.z) > 520)
             return 1; return Math.max(0.15, Math.min(1, (bathyDepth(x, z) - 2.0) / 4.0)); } // 1 in the dredged channel and open water, down to 0.15 in the thin water by the shore
@@ -20876,7 +20955,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             });
         }
         // ---------- Boat wake: soft foam puffs left at the stern (and a little at the bow) that spread and fade. One instanced mesh, so it costs a single draw call. ----------
-        const WAKE_N = 44, wakeData = [];
+        const WAKE_N = 96, wakeData = [];
         const wakeTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, "rgba(255,255,255,0.95)"); gr.addColorStop(0.45, "rgba(255,255,255,0.45)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
         const wakeMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: wakeTex, color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }), WAKE_N);
         wakeMesh.frustumCulled = false;
@@ -20891,20 +20970,20 @@ function DeepWaterPrototype({ onExit, newLook }) {
         function updateWake(dt) {
             const spd = Math.abs(boatSpeed), dx = Math.sin(boatHeading), dz = Math.cos(boatHeading), L = boatDef.length, B = boatDef.beam;
             wakeClock += dt;
-            if (spd > 1.2 && !ashoreMode && wakeClock > 0.16 - Math.min(0.1, spd * 0.006)) {
+            if (spd > 1.2 && !ashoreMode && wakeClock > 0.16 - Math.min(0.06, spd * 0.005)) {
                 wakeClock = 0;
-                const k = Math.min(1, spd / 14), sg = boatSpeed >= 0 ? -1 : 1;
+                const k = Math.min(1, spd / 14), sg = boatSpeed >= 0 ? -1 : 1, pk = 1 + planeCur * 0.7;
                 [[0, 1.0], [-1, 0.8], [1, 0.8]].forEach(([side, sz]) => {
                     const w = wakeData[wakeNext];
                     wakeNext = (wakeNext + 1) % WAKE_N;
                     const along = sg * L * 0.5 + (side ? sg * L * 0.08 : 0), lat = side * B * 0.42;
                     w.x = boatPos.x + dx * along + dz * lat;
                     w.z = boatPos.z + dz * along - dx * lat;
-                    w.vx = dz * side * (0.5 + k);
-                    w.vz = -dx * side * (0.5 + k);
+                    w.vx = dz * side * (0.5 + k) * pk;
+                    w.vz = -dx * side * (0.5 + k) * pk;
                     w.age = 0;
-                    w.life = 2.2 + k * 1.6;
-                    w.size = (B * 0.55 + k * B * 0.3) * sz;
+                    w.life = 2.2 + k * 1.1;
+                    w.size = (B * 0.55 + k * B * 0.3) * sz * pk;
                 });
             }
             for (let i = 0; i < WAKE_N; i++) {
@@ -20930,6 +21009,383 @@ function DeepWaterPrototype({ onExit, newLook }) {
             wakeMesh.instanceMatrix.needsUpdate = true;
             if (wakeMesh.instanceColor)
                 wakeMesh.instanceColor.needsUpdate = true;
+        }
+        // ---------- (v0.70) Bow spray and a rooster tail: soft white billboards thrown out and up from the hull once the boat is up on the plane. One instanced mesh. ----------
+        const SPRAY_N = 72, sprayData = [];
+        const sprayMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: wakeTex, color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }), SPRAY_N);
+        sprayMesh.frustumCulled = false;
+        sprayMesh.renderOrder = 4;
+        scene.add(sprayMesh);
+        for (let i = 0; i < SPRAY_N; i++) {
+            sprayData.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 9, life: 1, size: 1 });
+            sprayMesh.setColorAt(i, new THREE.Color(0, 0, 0));
+        }
+        let sprayNext = 0, sprayClock = 0;
+        const sprayDummy = new THREE.Object3D(), sprayCol = new THREE.Color();
+        function updateSpray(dt) {
+            const spd = Math.abs(boatSpeed), r = spd / Math.max(1, hmaxLast), dx = Math.sin(boatHeading), dz = Math.cos(boatHeading), L = boatDef.length, B = boatDef.beam;
+            sprayClock += dt;
+            const amt = Math.max(0, Math.min(1, (r - 0.55) / 0.5)); // spray starts at about two thirds of the old top speed and builds
+            if (amt > 0.02 && boatSpeed > 0 && !ashoreMode && sprayClock > 0.055 - amt * 0.02) {
+                sprayClock = 0;
+                for (let side = -1; side <= 1; side += 2) { // two sheets off the bow, thrown out to each side
+                    const s0 = sprayData[sprayNext];
+                    sprayNext = (sprayNext + 1) % SPRAY_N;
+                    const along = L * 0.34, lat = side * B * 0.34, y0 = splashWaveAt(boatPos.x + dx * along, boatPos.z + dz * along) + 0.15;
+                    s0.x = boatPos.x + dx * along + dz * lat;
+                    s0.z = boatPos.z + dz * along - dx * lat;
+                    s0.y = y0;
+                    s0.vx = dz * side * (1.5 + amt * 2.5) + dx * spd * 0.55;
+                    s0.vz = -dx * side * (1.5 + amt * 2.5) + dz * spd * 0.55;
+                    s0.vy = 2.4 + amt * 2.6 + Math.random() * 0.8;
+                    s0.age = 0;
+                    s0.life = 0.5 + amt * 0.25;
+                    s0.size = 0.32 + amt * 0.38;
+                }
+                if (r > 1.1) { // a rooster tail churned up astern
+                    const s1 = sprayData[sprayNext];
+                    sprayNext = (sprayNext + 1) % SPRAY_N;
+                    s1.x = boatPos.x - dx * L * 0.52 + (Math.random() - 0.5) * B * 0.3;
+                    s1.z = boatPos.z - dz * L * 0.52 + (Math.random() - 0.5) * B * 0.3;
+                    s1.y = splashWaveAt(s1.x, s1.z) + 0.25;
+                    s1.vx = -dx * 1.2 + (Math.random() - 0.5) * 1.2;
+                    s1.vz = -dz * 1.2 + (Math.random() - 0.5) * 1.2;
+                    s1.vy = 3 + Math.random() * 1.5;
+                    s1.age = 0;
+                    s1.life = 0.7;
+                    s1.size = 0.6 + amt * 0.4;
+                }
+            }
+            for (let i = 0; i < SPRAY_N; i++) {
+                const q = sprayData[i];
+                if (q.age >= q.life) {
+                    sprayDummy.scale.setScalar(0.0001);
+                    sprayDummy.position.set(0, -50, 0);
+                    sprayDummy.updateMatrix();
+                    sprayMesh.setMatrixAt(i, sprayDummy.matrix);
+                    continue;
+                }
+                q.age += dt;
+                q.vy -= 9 * dt;
+                q.x += q.vx * dt;
+                q.y += q.vy * dt;
+                q.z += q.vz * dt;
+                const u = Math.min(1, q.age / q.life), water = splashWaveAt(q.x, q.z) + 0.05;
+                if (q.y < water) {
+                    q.y = water;
+                    q.vy = 0;
+                    q.vx *= 0.8;
+                    q.vz *= 0.8;
+                }
+                sprayDummy.position.set(q.x, q.y, q.z);
+                sprayDummy.quaternion.copy(camera.quaternion);
+                sprayDummy.scale.setScalar(q.size * (0.5 + u * 1.1));
+                sprayDummy.updateMatrix();
+                sprayMesh.setMatrixAt(i, sprayDummy.matrix);
+                sprayCol.setScalar(0.85 * (1 - u) * (1 - u) * (u < 0.1 ? u / 0.1 : 1));
+                sprayMesh.setColorAt(i, sprayCol);
+            }
+            sprayMesh.instanceMatrix.needsUpdate = true;
+            if (sprayMesh.instanceColor)
+                sprayMesh.instanceColor.needsUpdate = true;
+        }
+        // ---------- (v0.70) Sea finds: message bottles, a treasure chest, drifting crates, hidden places and birds working over bait ----------
+        const FD = { bottles: [], crates: [], chest: null, bird: null, frenzy: null, squall: null, squallT: 360 + Math.random() * 240, frenzyT: 90 + Math.random() * 60, checkT: 0, crateT: 40 + Math.random() * 30 };
+        const fdGlintMat = (c, o) => new THREE.SpriteMaterial({ map: wakeTex, color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending });
+        const fdMat = (c, o) => new THREE.MeshPhongMaterial(Object.assign({ color: c, flatShading: true }, o || {}));
+        function fdBottleMesh() {
+            const g = new THREE.Group(), glass = fdMat(0x3fa56a, { transparent: true, opacity: 0.8, shininess: 90 }), cork = fdMat(0x8a6a42), paper = fdMat(0xf1e6c2);
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.7, 8), glass);
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.32, 8), glass);
+            neck.position.y = 0.5;
+            const plug = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.07, 0.1, 6), cork);
+            plug.position.y = 0.7;
+            const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.5, 6), paper);
+            roll.position.y = 0.05;
+            g.add(body, neck, plug, roll);
+            const bundle = new THREE.Group();
+            bundle.add(g);
+            g.rotation.z = 1.25;
+            g.scale.setScalar(1.7);
+            mergeStaticMeshes(g);
+            return bundle;
+        }
+        function fdCrateMesh() {
+            const g = new THREE.Group(), wood = fdMat(0x9a7040), dark = fdMat(0x5a3f22), orange = fdMat(0xff7a1a);
+            const box = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.2, 1.7), wood);
+            g.add(box);
+            [-0.5, 0.5].forEach((x) => { const strap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.26, 1.76), dark); strap.position.x = x; g.add(strap); });
+            const lid = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.12, 1.76), dark);
+            lid.position.y = 0.6;
+            g.add(lid);
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.12, 5, 10), orange);
+            ring.position.set(0.95, 0.15, 0.2);
+            ring.rotation.y = Math.PI / 2;
+            g.add(ring);
+            mergeStaticMeshes(g);
+            return g;
+        }
+        function fdChestMesh() {
+            const g = new THREE.Group(), wood = fdMat(0x6b4423), gold = fdMat(0xd9b24a, { shininess: 80 }), dark = fdMat(0x3c2614);
+            const base = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.95, 1.3), wood);
+            g.add(base);
+            const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 2.1, 10, 1, false, 0, Math.PI), wood);
+            lid.rotation.z = Math.PI / 2;
+            lid.rotation.y = 0;
+            lid.position.y = 0.47;
+            lid.rotation.x = 0;
+            g.add(lid);
+            [-0.7, 0.7].forEach((x) => { const band = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.0, 1.36), gold); band.position.set(x, 0.02, 0); g.add(band); });
+            const lock = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.34, 0.1), gold);
+            lock.position.set(0, 0.5, 0.67);
+            g.add(lock);
+            const float = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.12, 10), dark);
+            float.position.y = -0.55;
+            g.add(float);
+            mergeStaticMeshes(g);
+            return g;
+        }
+        function fdAdd(kind, x, z, extra) {
+            const mesh = kind === "bottle" ? fdBottleMesh() : kind === "chest" ? fdChestMesh() : fdCrateMesh();
+            const glint = new THREE.Sprite(fdGlintMat(kind === "chest" ? 0xffd860 : kind === "bottle" ? 0xd8fff0 : 0xfff0c8, kind === "chest" ? 0.9 : 0.7));
+            glint.scale.setScalar(kind === "chest" ? 9 : 5.5);
+            glint.position.y = 1.6;
+            mesh.add(glint);
+            const o = Object.assign({ kind, x, z, mesh, glint, ph: Math.random() * 6.28, vx: 0, vz: 0, born: 0 }, extra || {});
+            mesh.position.set(x, 0, z);
+            mesh.visible = false;
+            scene.add(mesh);
+            return o;
+        }
+        // birds: one instanced mesh of 12 gulls, each a flat V that flaps by squashing in height
+        FD.bird = (() => {
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0.45, -1.3, 0.25, -0.1, 0, 0, -0.4, 0, 0, 0.45, 0, 0, -0.4, 1.3, 0.25, -0.1], 3));
+            geo.computeVertexNormals();
+            const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false }), 12);
+            m.frustumCulled = false;
+            m.visible = false;
+            scene.add(m);
+            return m;
+        })();
+        const fdDummy = new THREE.Object3D();
+        function fdReward(xp, cash) { quest.money += cash || 0; if (cash)
+            quest.stats.earned = (quest.stats.earned || 0) + cash; const res = awardXp(xp || 0); questSave(quest); questPush(); return res; }
+        function fdBottleCollect(o) {
+            const f = findsOf(quest);
+            f.bottles[o.def.id] = true;
+            const n = SEA_BOTTLES.filter((b) => f.bottles[b.id]).length;
+            fdReward(o.def.xp, o.def.cash);
+            marineShowToast("🍾 Message " + n + "/" + SEA_BOTTLES.length + ": “" + o.def.note + "”  +" + o.def.xp + " XP · +$" + o.def.cash, "#9fe8c8", 9);
+            if (n === 6 && !f.chest)
+                setTimeout(() => marineShowToast("🗺️ A torn map in the bottle: a treasure chest sits in the shallows near a palm cay, far to the south. It is on your chart once you see it.", "#ffd36b", 8), 3500);
+            if (n === SEA_BOTTLES.length)
+                setTimeout(() => marineShowToast("🏅 Every message found. You have read the whole coast.", "#ffd36b", 6), 3500);
+            scene.remove(o.mesh);
+            o.dead = true;
+        }
+        function fdCrateSpawn() {
+            for (let k = 0; k < 24; k++) {
+                const a = Math.random() * 6.28, r = 140 + Math.random() * 220, x = boatPos.x + Math.cos(a) * r, z = boatPos.z + Math.sin(a) * r;
+                if (isTerrainAt(x, z) || bathyDepth(x, z) < 6 || Math.hypot(x - 46, z + 23) < 130)
+                    continue;
+                const o = fdAdd("crate", x, z, { vx: (Math.random() - 0.5) * 0.5, vz: (Math.random() - 0.5) * 0.5, born: clock.elapsedTime });
+                FD.crates.push(o);
+                return true;
+            }
+            return false;
+        }
+        function fdCrateCollect(o) {
+            const f = findsOf(quest);
+            f.crates = (f.crates || 0) + 1;
+            const roll = Math.random();
+            if (roll < 0.55) {
+                const cash = 20 + Math.floor(Math.random() * 60);
+                fdReward(10, cash);
+                marineShowToast("📦 Drifting crate: a waterproof bag with $" + cash + " in wet bills.", "#ffd36b", 4);
+            }
+            else if (roll < 0.85) {
+                const xp = 25 + Math.floor(Math.random() * 40);
+                fdReward(xp, 0);
+                marineShowToast("📦 Drifting crate: an old fisherman's logbook. +" + xp + " XP", "#9fe8c8", 4);
+            }
+            else {
+                stateRef.current.chumUntil = clock.elapsedTime + 150;
+                fdReward(10, 0);
+                marineShowToast("📦 Drifting crate: a sealed tub of chum. Bites come faster for a couple of minutes.", "#ffb84d", 5);
+            }
+            scene.remove(o.mesh);
+            o.dead = true;
+        }
+        function fdSecretFound(q) {
+            const f = findsOf(quest);
+            f.places[q.id] = true;
+            const n = SEA_SECRETS.filter((x) => f.places[x.id]).length;
+            fdReward(q.xp, q.cash);
+            marineShowToast("🏝️ Hidden place found (" + n + "/" + SEA_SECRETS.length + "): " + q.name + ". " + q.blurb + "  +" + q.xp + " XP · +$" + q.cash, "#8fd9e6", 9);
+            if (n === SEA_SECRETS.length)
+                setTimeout(() => marineShowToast("🏅 Every hidden place found. Not many captains can say that.", "#ffd36b", 6), 4000);
+        }
+        function fdFrenzyStart() {
+            const spots = (stateRef.current.fishSpots || []).filter((sp) => { const d = Math.hypot(sp.x - boatPos.x, sp.z - boatPos.z); return d > 250 && d < 1800 && !isTerrainAt(sp.x, sp.z); });
+            if (!spots.length)
+                return false;
+            const sp = spots[Math.floor(Math.random() * spots.length)];
+            FD.frenzy = { x: sp.x + (Math.random() - 0.5) * 24, z: sp.z + (Math.random() - 0.5) * 24, until: clock.elapsedTime + 260, hot: false, name: sp.name, ripT: 0 };
+            const dx = FD.frenzy.x - boatPos.x, dz = FD.frenzy.z - boatPos.z;
+            marineShowToast("🐦 Birds are working low over bait to the " + seaBearingText(dx, dz) + ", " + seaDistText(Math.hypot(dx, dz)) + " away. Fish will be biting hard under them.", "#ffd36b", 7);
+            return true;
+        }
+        function updateFinds(dt, t) {
+            const atSea = !ashoreMode && !travelAnim && !fishingState.docked, f = findsOf(quest), bx = boatPos.x, bz = boatPos.z;
+            if (!FD.inited) {
+                FD.inited = true;
+                SEA_BOTTLES.forEach((q) => { if (!f.bottles[q.id])
+                    FD.bottles.push(fdAdd("bottle", q.x, q.z, { def: q })); });
+            } // (built on the first frame: the saved game is loaded after this code is defined)
+            // the chest shows once six bottles are read
+            const nb = SEA_BOTTLES.filter((b) => f.bottles[b.id]).length;
+            if (!FD.chest && !f.chest && nb >= 6) {
+                FD.chest = fdAdd("chest", SEA_CHEST.x, SEA_CHEST.z);
+            }
+            const things = FD.bottles.concat(FD.crates, FD.chest ? [FD.chest] : []);
+            for (let i = 0; i < things.length; i++) {
+                const o = things[i];
+                if (o.dead)
+                    continue;
+                const d = Math.hypot(bx - o.x, bz - o.z);
+                o.mesh.visible = d < (o.kind === "chest" ? 900 : o.kind === "crate" ? 520 : 460);
+                if (!o.mesh.visible)
+                    continue;
+                if (o.kind === "crate") {
+                    o.x += o.vx * dt;
+                    o.z += o.vz * dt;
+                }
+                const y = splashWaveAt(o.x, o.z);
+                o.mesh.position.set(o.x, y + (o.kind === "bottle" ? 0.05 : 0.3) + Math.sin(t * 1.7 + o.ph) * 0.06, o.z);
+                o.mesh.rotation.z = Math.sin(t * 1.3 + o.ph) * 0.12;
+                o.mesh.rotation.x = Math.cos(t * 1.1 + o.ph) * 0.1;
+                o.glint.material.opacity = (o.kind === "chest" ? 0.55 : 0.4) + 0.35 * Math.sin(t * 2.4 + o.ph);
+                if (atSea && d < 10) {
+                    if (o.kind === "bottle")
+                        fdBottleCollect(o);
+                    else if (o.kind === "crate")
+                        fdCrateCollect(o);
+                    else if (o.kind === "chest") {
+                        f.chest = true;
+                        fdReward(SEA_CHEST.xp, SEA_CHEST.cash);
+                        marineShowToast("🪙 TREASURE! The chest holds old coins and a Calloway medal. +" + SEA_CHEST.xp + " XP · +$" + SEA_CHEST.cash, "#ffd36b", 9);
+                        scene.remove(o.mesh);
+                        o.dead = true;
+                        FD.chest = null;
+                    }
+                }
+            }
+            FD.bottles = FD.bottles.filter((o) => !o.dead);
+            FD.crates = FD.crates.filter((o) => { if (o.dead)
+                return false; if (Math.hypot(bx - o.x, bz - o.z) > 800 || t - o.born > 420) {
+                scene.remove(o.mesh);
+                return false;
+            } return true; });
+            FD.checkT -= dt;
+            if (FD.checkT <= 0) {
+                FD.checkT = 0.4;
+                if (atSea)
+                    SEA_SECRETS.forEach((q) => { if (!f.places[q.id] && Math.hypot(bx - SEA_LANDMARKS.find((l) => l.id === q.id).x, bz - SEA_LANDMARKS.find((l) => l.id === q.id).z) < 130)
+                        fdSecretFound(q); });
+            }
+            // crates: keep up to two drifting somewhere near
+            if (atSea && Math.hypot(bx - 46, bz + 23) > 160) {
+                FD.crateT -= dt;
+                if (FD.crateT <= 0) {
+                    FD.crateT = 70 + Math.random() * 80;
+                    if (FD.crates.length < 2)
+                        fdCrateSpawn();
+                }
+            }
+            // birds over bait
+            if (atSea && !FD.frenzy && Math.hypot(bx - 46, bz + 23) > 160) {
+                FD.frenzyT -= dt;
+                if (FD.frenzyT <= 0) {
+                    FD.frenzyT = 240 + Math.random() * 180;
+                    fdFrenzyStart();
+                }
+            }
+            // a squall now and then well out at sea: a warning, a short blow of rain and rough water, then it clears and the sky goes back to what you chose
+            const sq = FD.squall, offshore = atSea && Math.hypot(bx - 46, bz + 23) > 220;
+            if (!sq && offshore) {
+                FD.squallT -= dt;
+                if (FD.squallT <= 0) {
+                    FD.squallT = 480 + Math.random() * 360;
+                    const st = stateRef.current;
+                    if (st.sky !== "storm" && st.sky !== "fog") {
+                        FD.squall = { phase: "warn", t: 22, sky: st.sky, sea: st.seaState };
+                        marineShowToast("⛈ A squall is building on the horizon. It will hit in a few seconds: slow down, or run for the marina.", "#ffb84d", 6);
+                    }
+                }
+            }
+            if (sq) {
+                sq.t -= dt;
+                const st = stateRef.current;
+                if (sq.phase === "warn" && sq.t <= 0) {
+                    sq.phase = "blow";
+                    sq.t = 80;
+                    st.sky = "storm";
+                    if (st.seaState !== "rough")
+                        st.seaState = "rough";
+                    marineShowToast("🌧 The squall is here. Rough water and heavy rain.", "#9fb4bb", 4);
+                }
+                else if (sq.phase === "blow" && sq.t <= 0) {
+                    st.sky = sq.sky;
+                    st.seaState = sq.sea;
+                    FD.squall = null;
+                    const f2 = findsOf(quest);
+                    f2.squalls = (f2.squalls || 0) + 1;
+                    fdReward(30, 0);
+                    marineShowToast("🌤 The squall has passed. You rode it out. +30 XP", "#7fe6a8", 4);
+                }
+            }
+            const fr = FD.frenzy;
+            stateRef.current.frenzyHot = false;
+            if (fr) {
+                const d = Math.hypot(bx - fr.x, bz - fr.z);
+                if (t > fr.until) {
+                    FD.frenzy = null;
+                    FD.bird.visible = false;
+                    if (fr.hot)
+                        marineShowToast("🐦 The birds have moved on.", "#9fb4bb", 3);
+                }
+                else {
+                    FD.bird.visible = d < 1600;
+                    if (FD.bird.visible) {
+                        for (let i = 0; i < 12; i++) {
+                            const a = t * (0.5 + (i % 3) * 0.12) + i * 0.52, R = 11 + (i % 4) * 4, h = 15 + (i % 5) * 2.4 + Math.sin(t * 0.8 + i) * 1.2;
+                            fdDummy.position.set(fr.x + Math.cos(a) * R, h, fr.z + Math.sin(a) * R);
+                            fdDummy.rotation.set(0, -a + Math.PI, 0);
+                            fdDummy.rotation.z = 0.25;
+                            const flap = Math.sin(t * 9 + i * 1.7);
+                            fdDummy.scale.set(1.9, 0.25 + Math.abs(flap) * 1.1 * (flap > 0 ? 1 : -1), 1.9);
+                            fdDummy.updateMatrix();
+                            FD.bird.setMatrixAt(i, fdDummy.matrix);
+                        }
+                        FD.bird.instanceMatrix.needsUpdate = true;
+                        fr.ripT -= dt;
+                        if (fr.ripT <= 0 && d < 520) {
+                            fr.ripT = 0.5 + Math.random() * 0.5;
+                            spawnSplash(fr.x + (Math.random() - 0.5) * 16, fr.z + (Math.random() - 0.5) * 16, 0.9 + Math.random() * 0.8);
+                        }
+                    }
+                    if (atSea && d < 70) {
+                        stateRef.current.frenzyHot = true;
+                        if (!fr.hot) {
+                            fr.hot = true;
+                            f.frenzies = (f.frenzies || 0) + 1;
+                            fdReward(35, 0);
+                            marineShowToast("🐟 Feeding frenzy! The fish are biting hard under the birds.", "#7fe6a8", 5);
+                        }
+                    }
+                }
+            }
         }
         // ---------- Travel between regions: a short fade, then the boat is moved to the other region's arrival point ----------
         function regionCurrent() { return REGIONS.find((r) => r.id === regionIdAt(boatPos.x, boatPos.z)) || REGIONS[0]; }
@@ -21688,7 +22144,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ===== sea landmarks (end) =====
         if (BUILD.dev)
-            window.__charter = { get gp() { return gp; }, DOCK_RECTS, SOLID_DISCS, DOCK_HOLD_DISCS, DOCK_SLOTS, dockResidents, DOCK_DIMS, get hullHitsRects() { return hullHitsRects; }, get hullHitsDiscs() { return hullHitsDiscs; }, get hullHitsTerrain() { return hullHitsTerrain; }, get isTerrainAt() { return isTerrainAt; }, get hullCapsule() { return hullCapsule; }, get hullsOverlap() { return hullsOverlap; }, get segSegDist() { return segSegDist; }, get planBerth() { return planBerth; }, get dockRequest() { return dockRequest; }, get planDockPath() { return planDockPath; }, get jk() { return jk; }, jkTools: { jkUpdate, jkNews, jkBucketNow, jkHoldUp, JK_STOPS, JK_LEGS }, JKD: { questAddXp, progSellValue, playStats, progXpMult, jkPickTalk, jkBucket, jkKnowledge, jkLessonPay, jkRankFor, jkBuffNow, jkTier, jkSanitize, jkFresh, JK_FISH, JK_RANKS, JK_BUFFS, jkCatchWeight, jkBuffText }, gpTools: { gpUpdate, gpEnterMode, gpSwingClear, gpSweepClear, gpClear, gpAheadClear, gpTurn, gpTryMove, gpSpinWatch, gpSwapBoat, gpPickBoat, gpOffScreen, gpPlan, gpFishPoint, gpSpotList, gpClearAny, gpDockSpot, gpDeepPoint, gpSegClear, gpNextStep, gpModeLabel }, get GP_DISCS() { return GP_DISCS; }, gpPickTalk, GP_STORIES, GP_CHATTER, GP_CHEER, GP_INTRO, GP_GREET, get camBlockers() { return camBlockers; }, get jumpY() { return jumpY; }, get sprintAmt() { return sprintAmt; }, get walkMode() { return walkMode; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get colResolve() { return colResolve; }, get deckColGenerate() { return deckColGenerate; }, get deckResolve() { return deckResolve; }, get currentBoatGroup() { return currentBoatGroup; }, get walkPos() { return walkPos; }, get quest2() { return { QUEST_LINES, QUEST_GIVERS, qlTick, qlPendingFor, qlApplyScene, qlInfo, qlReward, questGenerate, HOME_NPC_WORLD, lineMarkFor, wardrobeItem, STORY_CAST, questLevelForXp, questXpForLevel, storyCondLine, qlGoalLines }; }, get boatHeading() { return boatHeading; }, set boatHeading(v) { boatHeading = v; }, get DECK_R() { return DECK_R; }, get hullBlockedAt() { return hullBlockedAt; }, get hullSlide() { return hullSlide; }, get hullTurn() { return hullTurn; }, get hullAway() { return hullAway; }, get hullFreeSpot() { return hullFreeSpot; }, MARINA_BASINS, get camClipCur() { return camClipCur; }, get AUTO_COL() { return AUTO_COL; }, PLAYER_R, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
+            window.__charter = { get boatSpeed() { return boatSpeed; }, set boatSpeed(v) { boatSpeed = v; }, FD, fdReward, SEA_BOTTLES, SEA_SECRETS, SEA_CHEST, SEA_LANDMARKS, isTerrainAt, bathyDepth, buildBoat, BOATS, buildSpeciesFish, get SPECIES() { return SPECIES; }, get gp() { return gp; }, DOCK_RECTS, SOLID_DISCS, DOCK_HOLD_DISCS, DOCK_SLOTS, dockResidents, DOCK_DIMS, get hullHitsRects() { return hullHitsRects; }, get hullHitsDiscs() { return hullHitsDiscs; }, get hullHitsTerrain() { return hullHitsTerrain; }, get isTerrainAt() { return isTerrainAt; }, get hullCapsule() { return hullCapsule; }, get hullsOverlap() { return hullsOverlap; }, get segSegDist() { return segSegDist; }, get planBerth() { return planBerth; }, get dockRequest() { return dockRequest; }, get planDockPath() { return planDockPath; }, get jk() { return jk; }, jkTools: { jkUpdate, jkNews, jkBucketNow, jkHoldUp, JK_STOPS, JK_LEGS }, JKD: { questAddXp, progSellValue, playStats, progXpMult, jkPickTalk, jkBucket, jkKnowledge, jkLessonPay, jkRankFor, jkBuffNow, jkTier, jkSanitize, jkFresh, JK_FISH, JK_RANKS, JK_BUFFS, jkCatchWeight, jkBuffText }, gpTools: { gpUpdate, gpEnterMode, gpSwingClear, gpSweepClear, gpClear, gpAheadClear, gpTurn, gpTryMove, gpSpinWatch, gpSwapBoat, gpPickBoat, gpOffScreen, gpPlan, gpFishPoint, gpSpotList, gpClearAny, gpDockSpot, gpDeepPoint, gpSegClear, gpNextStep, gpModeLabel }, get GP_DISCS() { return GP_DISCS; }, gpPickTalk, GP_STORIES, GP_CHATTER, GP_CHEER, GP_INTRO, GP_GREET, get camBlockers() { return camBlockers; }, get jumpY() { return jumpY; }, get sprintAmt() { return sprintAmt; }, get walkMode() { return walkMode; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get colResolve() { return colResolve; }, get deckColGenerate() { return deckColGenerate; }, get deckResolve() { return deckResolve; }, get currentBoatGroup() { return currentBoatGroup; }, get walkPos() { return walkPos; }, get quest2() { return { QUEST_LINES, QUEST_GIVERS, qlTick, qlPendingFor, qlApplyScene, qlInfo, qlReward, questGenerate, HOME_NPC_WORLD, lineMarkFor, wardrobeItem, STORY_CAST, questLevelForXp, questXpForLevel, storyCondLine, qlGoalLines }; }, get boatHeading() { return boatHeading; }, set boatHeading(v) { boatHeading = v; }, get DECK_R() { return DECK_R; }, get hullBlockedAt() { return hullBlockedAt; }, get hullSlide() { return hullSlide; }, get hullTurn() { return hullTurn; }, get hullAway() { return hullAway; }, get hullFreeSpot() { return hullFreeSpot; }, MARINA_BASINS, get camClipCur() { return camClipCur; }, get AUTO_COL() { return AUTO_COL; }, PLAYER_R, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
         // Pays out XP (with the streak and perk multipliers) and any level rewards.
         function awardXp(base) {
             const res = questAddXp(quest, base);
@@ -24604,7 +25060,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         }
                     } // the bait panics: the rod tip jumps
                     // The equipped lure speeds up bites, and a specialist lure bites faster still in the kind of water it is made for.
-                    const lureMult = gearNow.bite * (nearest && nearest.spot && gearNow.affinity[nearest.spot.type] ? gearNow.affinity[nearest.spot.type] : 1);
+                    const lureMult = gearNow.bite * (nearest && nearest.spot && gearNow.affinity[nearest.spot.type] ? gearNow.affinity[nearest.spot.type] : 1) * (stateRef.current.frenzyHot ? 1.9 : 1) * (clock.elapsedTime < (stateRef.current.chumUntil || 0) ? 1.4 : 1);
                     const methodRate = { bottom: 1, cast: 1.5, jig: 1.3, troll: 1.4, live: 1.15 }[mth] || 1;
                     const biteChancePerSec = eff > 0 ? (0.05 + eff * 0.12) * lureMult * methodRate * tideNow().biteMult : 0;
                     if (Math.random() < biteChancePerSec * dt) {
@@ -25005,6 +25461,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 updateSeaLandmarks(dt);
                 updateSplashes(dt);
                 updateWake(dt);
+                updateSpray(dt);
+                updateFinds(dt, t);
                 travelStep(dt);
                 if (fs.mode === "idle") {
                     lineMesh.visible = false;
@@ -25232,7 +25690,10 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     const handlingMax = boatDef.maxSpeed * gearNow.topSpeed * (0.5 + 0.5 * handling);
                     const gearMax = gear === "low" ? handlingMax * LOW_GEAR_FRACTION : handlingMax;
                     const fastM = gear === "high" ? fastMulNow : 1; // fast sail (see seaNavStep)
-                    let targetSpeed = throttle >= 0 ? throttle * gearMax * fastM : throttle * handlingMax * REVERSE_FRACTION;
+                    hmaxLast = handlingMax;
+                    const planeMul = boatDef.planeMul || 1; // (v0.70) the third detent is a planing gear: the first two keep the trolling speeds, the last climbs past the old top speed
+                    const thrCurve = gear === "high" && throttle > 0.67 ? 0.67 + (throttle - 0.67) / 0.33 * (planeMul - 0.67) : throttle;
+                    let targetSpeed = throttle >= 0 ? thrCurve * gearMax * fastM : throttle * handlingMax * REVERSE_FRACTION;
                     { // (v0.69) the shallows near the marina: the water shoals toward the land, so outside the dredged channel the boat drags and slows. Follow the markers to keep your speed.
                         const sf = shoalFactor(boatPos.x, boatPos.z);
                         if (sf < 0.98 && targetSpeed > 0) {
@@ -25248,11 +25709,12 @@ function DeepWaterPrototype({ onExit, newLook }) {
                             marineShowToast("⚓ Channel markers: leaving, keep GREEN squares on your right and RED triangles on your left. The south channel runs to the sea buoy HB; the West Cut (A) and East Cut (B) are the other ways out.", "#7fe6a8", 10);
                         }
                     }
-                    const accel = 6 * handling * gearNow.accel * (1 + (fastM - 1) * 0.8);
+                    const humpR = Math.abs(boatSpeed) / handlingMax;
+                    const accel = 6 * handling * gearNow.accel * (1 + (fastM - 1) * 0.8) * (humpR > 0.65 && humpR < 1.15 ? 0.6 : (humpR >= 1.15 ? 0.85 : 1)); // pushing through the hump takes longer
                     if (boatSpeed < targetSpeed)
                         boatSpeed = Math.min(targetSpeed, boatSpeed + accel * dt);
                     else if (boatSpeed > targetSpeed)
-                        boatSpeed = Math.max(targetSpeed, boatSpeed - accel * dt * (boatSpeed > handlingMax * 1.1 ? 3 : 1));
+                        boatSpeed = Math.max(targetSpeed, boatSpeed - accel * dt * (boatSpeed > handlingMax * 1.1 ? 1.6 : 1));
                     // The wheel moves while you hold a direction, and now eases back toward
                     // center on its own once you let go — no more holding a turn forever.
                     // Steering: the camera is fixed behind the boat and always looks straight down it, so the two never move differently. A sideways drag on
@@ -25271,7 +25733,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     }
                     // Steerage: a rudder barely bites at low speed, full effect by a moderate cruise speed.
                     const steerage = Math.min(1, Math.abs(boatSpeed) / (handlingMax * 0.28));
-                    const targetYawRate = wheelAngle * boatDef.turnRate * handling * steerage / (1 + 0.3 * (fastM - 1)); // (a gentler wheel at fast-sail speed)
+                    const targetYawRate = wheelAngle * boatDef.turnRate * handling * steerage / (1 + 0.3 * (fastM - 1)) / (1 + 0.5 * Math.max(0, Math.abs(boatSpeed) / handlingMax - 1)); // (a planing boat carves a wider turn) // (a gentler wheel at fast-sail speed)
                     // The hull lags behind the wheel — bigger boats take longer to spool into
                     // and out of a turn.
                     if (wheelHudRef.current)
@@ -25332,7 +25794,16 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     currentBoatGroup.position.set(boatPos.x, centerY - 0.15, boatPos.z);
                     currentBoatGroup.rotation.y = boatHeading;
                     const rock = boatDef.rockFactor * gearNow.rock;
-                    currentBoatGroup.rotation.x = Math.atan2(sternY - bowY, boatDef.length) * rock;
+                    { // (v0.70) planing: the bow lifts through the hump, then settles flatter and the hull rides a little higher on top of the water
+                        const r = Math.abs(boatSpeed) / Math.max(1, hmaxLast), ss = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+                        const hump = ss(0.35, 0.95, r) * (1 - 0.62 * ss(1.0, 1.5, r)), pl = ss(1.05, 1.6, r);
+                        trimCur += (hump - trimCur) * Math.min(1, dt * 2.2);
+                        planeCur += (pl - planeCur) * Math.min(1, dt * 2);
+                        if (boatSpeed < 0)
+                            trimCur *= 0.9;
+                        currentBoatGroup.position.y += planeCur * 0.1;
+                    }
+                    currentBoatGroup.rotation.x = Math.atan2(sternY - bowY, boatDef.length) * rock - trimCur * (boatDef.trim || 0.06);
                     currentBoatGroup.rotation.z = Math.atan2(stbdY - portY, boatDef.beam) * rock * -1;
                     if (boatBump > 0.001) {
                         currentBoatGroup.rotation.z += Math.sin(t * 26) * 0.06 * boatBump;
@@ -26147,7 +26618,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         camera.lookAt(s.freeCam.t[0], s.freeCam.t[1], s.freeCam.t[2]);
                     } // (test tool: put the camera anywhere)
                     { // speed opens the view up a little; and anything between you and the player (a sign, a gate beam) is hidden while it is in the way
-                        const wantFov = drivingNow && !ashoreMode ? 55 + 8 * Math.min(1, Math.abs(boatSpeed) / Math.max(4, boatDef.maxSpeed || 12)) : 55 + 5 * sprintAmt; // (sprinting opens the view a touch)
+                        const wantFov = drivingNow && !ashoreMode ? 55 + 8 * Math.min(1, Math.abs(boatSpeed) / Math.max(4, (boatDef.maxSpeed || 12) * (boatDef.planeMul || 1))) : 55 + 5 * sprintAmt; // (sprinting opens the view a touch)
                         if (Math.abs(camera.fov - wantFov) > 0.05) {
                             camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 2.5);
                             camera.updateProjectionMatrix();
@@ -26810,6 +27281,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     return React.createElement(LinesPanel, { qs: uiQuest, send: send, showTesting: BUILD.dev });
                 if (uiJTab === "jobs")
                     return React.createElement(JobsPanel, { qs: uiQuest, send: send, showTesting: BUILD.dev });
+                if (uiJTab === "finds")
+                    return React.createElement(FindsPanel, { qs: uiQuest });
                 return React.createElement(StoryPanel, { qs: uiQuest, send: send, showTesting: BUILD.dev });
             })())),
         uiQuestDialog && uiQuest && (() => {
@@ -27193,7 +27666,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             "\u23E9",
             uiFastSail ? (uiFastOk ? " FAST" : " ready") : "",
             !TOUCH_UI && React.createElement("span", { style: { fontSize: 8, opacity: 0.55, marginLeft: 5 } }, keyLabel("fast"))),
-        uiChartOpen && React.createElement(SeaChart, { getData: getSeaData, onClose: () => setUiChartOpen(false), onWaypoint: seaSetWaypoint, fastSail: uiFastSail, onFastSail: seaToggleFast, fastOk: uiFastOk, topSpeed: BOATS[uiBoatIndex].maxSpeed, touch: TOUCH_UI }),
+        uiChartOpen && React.createElement(SeaChart, { getData: getSeaData, onClose: () => setUiChartOpen(false), onWaypoint: seaSetWaypoint, fastSail: uiFastSail, onFastSail: seaToggleFast, fastOk: uiFastOk, topSpeed: BOATS[uiBoatIndex].maxSpeed * Math.min(1.5, BOATS[uiBoatIndex].planeMul || 1), touch: TOUCH_UI }),
         React.createElement("div", { onClick: TOUCH_UI ? () => setUiReadoutOpen((o) => !o) : undefined, style: { position: "absolute", bottom: 14, right: 14, ...panelStyle, textAlign: "right", ...(TOUCH_UI ? { padding: "6px 10px", cursor: "pointer" } : {}) } },
             TOUCH_UI && !uiReadoutOpen && React.createElement("div", { style: { ...monoStyle, fontSize: 13, color: "#ffb84d", whiteSpace: "nowrap" } },
                 speedReadout.toFixed(1),
@@ -29961,7 +30434,7 @@ function AdPlaceholder({ boost, onDone }) {
 function JournalTabs({ qs, tab, setTab }) {
     const lineAttn = QUEST_LINES.filter((l) => { const L = qs.lines && qs.lines[l.id]; return L && (L.st === "offer" || L.st === "ready"); }).length;
     const jobAttn = qs.missions.filter((m) => m.status === "ready").length;
-    const tabs = [["story", "★ Story", 0], ["lines", "📜 Area stories", lineAttn], ["jobs", "📋 Daily jobs", jobAttn]];
+    const tabs = [["story", "★ Story", 0], ["lines", "📜 Areas", lineAttn], ["jobs", "📋 Jobs", jobAttn], ["finds", "🧭 Finds", 0]];
     return (React.createElement("div", { style: { maxWidth: 560, margin: "0 auto 12px", display: "flex", gap: 6 } }, tabs.map(([id, label, n]) => (React.createElement("button", { key: id, onClick: () => setTab(id), style: { flex: 1, fontSize: 12, padding: "8px 4px", borderRadius: 6, cursor: "pointer", border: "1px solid " + (tab === id ? "#ffb84d" : "rgba(255,255,255,0.2)"), background: tab === id ? "rgba(255,184,77,0.14)" : "rgba(255,255,255,0.04)", color: tab === id ? "#ffb84d" : "#eaf3f5", fontWeight: tab === id ? 700 : 400 } },
         label,
         n > 0 && React.createElement("span", { style: { marginLeft: 5, fontSize: 10, padding: "1px 5px", borderRadius: 8, background: "#7fe6a8", color: "#04101a", fontWeight: 700 } }, n))))));
@@ -30017,6 +30490,53 @@ function LinesPanel({ qs, send, showTesting }) {
         showTesting && (React.createElement("div", { style: { ...card, marginTop: 12, border: "1px dashed rgba(255,184,77,0.5)" } },
             React.createElement("div", { style: { fontSize: 10, letterSpacing: 1.4, color: "#ffb84d", textTransform: "uppercase" } }, "Testing"),
             React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 } }, [["Unlock all lines", { type: "testline", op: "unlock" }], ["Finish current steps", { type: "testline", op: "skip" }], ["Reset lines", { type: "testline", op: "reset" }]].map(([label, a]) => (React.createElement("button", { key: label, onClick: () => send(a), style: { fontSize: 12, padding: "6px 12px", borderRadius: 5, cursor: "pointer", border: "1px solid rgba(255,184,77,0.6)", background: "rgba(255,255,255,0.05)", color: "#ffb84d" } }, label))))))));
+}
+function FindsPanel({ qs }) {
+    const f = findsOf(qs), nb = SEA_BOTTLES.filter((b) => f.bottles[b.id]).length, np = SEA_SECRETS.filter((q) => f.places[q.id]).length;
+    const card = { border: "1px solid rgba(255,255,255,0.14)", borderRadius: 8, padding: "9px 11px", background: "rgba(255,255,255,0.04)", marginBottom: 8 };
+    return (React.createElement("div", { style: { maxWidth: 560, margin: "0 auto", color: "#eaf3f5", fontSize: 13 } },
+        React.createElement("div", { style: { ...card, display: "flex", gap: 14, flexWrap: "wrap", fontSize: 12 } },
+            React.createElement("span", null,
+                "\uD83C\uDFDD\uFE0F Places ",
+                React.createElement("b", null,
+                    np,
+                    "/",
+                    SEA_SECRETS.length)),
+            React.createElement("span", null,
+                "\uD83C\uDF7E Bottles ",
+                React.createElement("b", null,
+                    nb,
+                    "/",
+                    SEA_BOTTLES.length)),
+            React.createElement("span", null,
+                "\uD83D\uDCE6 Crates ",
+                React.createElement("b", null, f.crates || 0)),
+            React.createElement("span", null,
+                "\uD83D\uDC26 Frenzies ",
+                React.createElement("b", null, f.frenzies || 0)),
+            React.createElement("span", null,
+                "\u26C8 Squalls ",
+                React.createElement("b", null, f.squalls || 0)),
+            React.createElement("span", null,
+                "\uD83E\uDE99 Chest ",
+                React.createElement("b", null, f.chest ? "found" : nb >= 6 ? "somewhere south" : "?"))),
+        React.createElement("div", { style: { fontWeight: 700, color: "#ffb84d", margin: "6px 0" } }, "Hidden places"),
+        SEA_SECRETS.map((q) => React.createElement("div", { key: q.id, style: { ...card, opacity: f.places[q.id] ? 1 : 0.55 } },
+            React.createElement("b", null, f.places[q.id] ? q.name : "??? Not found yet"),
+            React.createElement("div", { style: { fontSize: 12, opacity: 0.8, marginTop: 3 } }, f.places[q.id] ? q.blurb : "Somewhere out on the water. The bottles hint at where."))),
+        React.createElement("div", { style: { fontWeight: 700, color: "#ffb84d", margin: "10px 0 6px" } }, "Messages in bottles"),
+        SEA_BOTTLES.map((b, i) => f.bottles[b.id] ? React.createElement("div", { key: b.id, style: card },
+            React.createElement("div", { style: { fontSize: 11, opacity: 0.6 } },
+                "Bottle ",
+                i + 1),
+            React.createElement("div", { style: { fontStyle: "italic", fontSize: 12, marginTop: 2 } },
+                "\u201C",
+                b.note,
+                "\u201D")) : React.createElement("div", { key: b.id, style: { ...card, opacity: 0.4 } },
+            "\uD83C\uDF7E Bottle ",
+            i + 1,
+            ": not found")),
+        React.createElement("div", { style: { fontSize: 11, opacity: 0.55, margin: "8px 0 20px" } }, "Bottles float in fixed places. Crates drift near you now and then. Birds working low over the water mean a hot fishing spot: bites come about twice as fast there. Squalls blow in now and then well offshore.")));
 }
 function JobsPanel({ qs, send, showTesting }) {
     const lvl = questLevelForXp(qs.xp), shown = qs.missions.filter((m) => { const g = QUEST_GIVERS.find((x) => x.id === m.giver); return g && (!g.region || (qs.story && qs.story.arrived[g.region])) && (!g.level || lvl >= g.level); });
