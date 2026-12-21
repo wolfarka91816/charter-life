@@ -49,8 +49,8 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.71.0", // shown on the title screen and badges (bump it when a batch of changes ships)
-    build: "19 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
+    version: "0.72.0", // shown on the title screen and badges (bump it when a batch of changes ships)
+    build: "21 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
 };
@@ -9418,6 +9418,234 @@ function makeQuestMark(ch, fg) {
     spr.visible = false;
     spr.renderOrder = 20;
     return spr;
+}
+// ======================= Dogs: Zeus and Kujo (v0.72) =======================
+// Two marina dogs. Zeus is a big golden lab-type: he rides with Captain G.P., keeps J.K. company, chases butterflies and sits on the dock watching the waves.
+// Kujo is J.K.'s very vocal husky-type: she stays with J.K. and now and then trots over to play with Zeus. To change how either looks, edit DOG_LOOKS
+// (colours, size, ear and tail style). Their day lives in the DG engine inside the game component (search "Zeus and Kujo").
+const DOG_LOOKS = {
+    zeus: { name: "Zeus", scale: 1.0, fur: 0xbf893b, belly: 0xdcc08a, dark: 0xa06f2d, muzzle: 0xcfa05a, paw: 0xbf893b, ear: "floppy", tail: "otter", snout: 1.0, collar: 0x2f6fb5 },
+    kujo: { name: "Kujo", scale: 0.84, fur: 0x70757e, belly: 0xefece4, dark: 0x3d4046, muzzle: 0xf1efe9, paw: 0xf1efe9, mask: 0x3f4248, ear: "prick", tail: "curl", snout: 0.86, collar: 0xd9577e, earIn: 0xd8aaa6 },
+};
+let DOG_GEO = null;
+function buildDog(L) {
+    if (!DOG_GEO) {
+        const cyl = new THREE.CylinderGeometry(1, 0.8, 1, 8);
+        cyl.translate(0, -0.5, 0);
+        const cone = new THREE.ConeGeometry(1, 1, 6);
+        cone.translate(0, 0.5, 0);
+        DOG_GEO = { sph: new THREE.SphereGeometry(1, 14, 10), cyl, cone, box: new THREE.BoxGeometry(1, 1, 1), tor: new THREE.TorusGeometry(1, 0.13, 6, 16), disc: new THREE.CircleGeometry(1, 16) };
+    }
+    const G = DOG_GEO, mt = (c) => new THREE.MeshLambertMaterial({ color: c });
+    const M = { fur: mt(L.fur), belly: mt(L.belly), paw: mt(L.paw), muz: mt(L.muzzle), dark: mt(L.dark), nose: mt(0x15100e), eye: mt(0x120b08), collar: mt(L.collar), tag: new THREE.MeshPhongMaterial({ color: 0xe6b73c, shininess: 70 }), tongue: mt(0xe0707f), inner: mt(L.earIn || 0xc58a82), mask: mt(L.mask || L.fur), glint: new THREE.MeshBasicMaterial({ color: 0xffffff }) };
+    const R = { root: new THREE.Group() };
+    const add = (par, geo, mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); par.add(m); return m; };
+    const grp = (par, x, y, z) => { const o = new THREE.Group(); o.position.set(x, y, z); par.add(o); return o; };
+    const sh = new THREE.Mesh(G.disc, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.26, depthWrite: false })); // soft blob shadow
+    sh.rotation.x = -Math.PI / 2;
+    sh.position.y = 0.05;
+    sh.scale.set(0.75 * L.scale, 1.5 * L.scale, 1);
+    sh.renderOrder = 2;
+    R.root.add(sh);
+    R.shadow = sh;
+    const body = grp(R.root, 0, 0, 0);
+    body.scale.setScalar(L.scale);
+    R.body = body;
+    const pel = grp(body, 0, 1.12, -0.5);
+    R.pel = pel;
+    add(pel, G.sph, M.fur, 0, 0.02, -0.02, 0.4, 0.4, 0.44); // rump
+    add(pel, G.sph, M.fur, 0, 0, 0.55, 0.4, 0.38, 0.72); // barrel
+    add(pel, G.sph, M.belly, 0, -0.13, 0.5, 0.32, 0.27, 0.62); // the lighter underside
+    const fwd = grp(pel, 0, 0, 1.0);
+    R.fwd = fwd;
+    add(fwd, G.sph, M.fur, 0, 0.02, 0, 0.42, 0.45, 0.46); // chest
+    add(fwd, G.sph, M.belly, 0, -0.13, 0.17, 0.27, 0.27, 0.27); // chest bib
+    // neck, collar and head
+    const neck = grp(fwd, 0, 0.16, 0.3);
+    neck.rotation.order = "YXZ";
+    R.neck = neck;
+    add(neck, G.sph, M.fur, 0, 0, 0.22, 0.2, 0.21, 0.34);
+    add(neck, G.tor, M.collar, 0, 0, 0.12, 0.215, 0.215, 0.5);
+    const head = grp(neck, 0, 0, 0.46);
+    head.rotation.order = "YXZ";
+    R.head = head;
+    add(head, G.sph, M.fur, 0, 0, 0, 0.25, 0.23, 0.26); // skull
+    if (L.mask)
+        add(head, G.sph, M.mask, 0, 0.05, -0.04, 0.255, 0.19, 0.245); // a darker cap over the head
+    add(head, G.sph, M.muz, 0, -0.05, 0.24, 0.13, 0.11, 0.2 * L.snout); // muzzle
+    add(head, G.sph, M.nose, 0, -0.012, 0.24 + 0.19 * L.snout, 0.065, 0.05, 0.05); // nose
+    const jaw = grp(head, 0, -0.105, 0.1);
+    R.jaw = jaw;
+    add(jaw, G.sph, M.muz, 0, -0.005, 0.14 * L.snout + 0.04, 0.095, 0.04, 0.17 * L.snout);
+    R.tongue = add(jaw, G.box, M.tongue, 0, 0.004, 0.17 * L.snout + 0.03, 0.065, 0.014, 0.15);
+    R.tongue.visible = false;
+    [-1, 1].forEach((sd) => { add(head, G.sph, M.eye, sd * 0.115, 0.075, 0.175, 0.04, 0.046, 0.03); });
+    R.ears = [-1, 1].map((sd) => {
+        const p = grp(head, sd * 0.17, 0.15, -0.04);
+        p.userData.sd = sd;
+        if (L.ear === "floppy")
+            add(p, G.sph, M.dark, sd * 0.05, -0.13, 0, 0.05, 0.19, 0.13);
+        else {
+            add(p, G.cone, M.fur, 0, 0, 0, 0.14, 0.4, 0.08);
+            add(p, G.cone, M.inner, 0, 0, 0.03, 0.085, 0.3, 0.04);
+        }
+        return p;
+    });
+    // tail: a thick otter tail, or a bushy curl over the back
+    const tail = grp(pel, 0, 0.14, -0.38);
+    R.tail = tail;
+    const tseg = (par, len, r, mat) => { const s = grp(par, 0, 0, 0); s.rotation.x = Math.PI / 2; add(s, G.cyl, mat, 0, 0, 0, r, len, r); return s; };
+    if (L.tail === "curl") {
+        tseg(tail, 0.34, 0.105, M.fur);
+        const b = grp(tail, 0, 0, -0.34);
+        b.rotation.x = 0.75;
+        tseg(b, 0.3, 0.1, M.fur);
+        const c = grp(b, 0, 0, -0.3);
+        c.rotation.x = 0.8;
+        tseg(c, 0.28, 0.085, M.belly);
+    }
+    else
+        tseg(tail, 0.98, 0.105, M.fur);
+    // legs: [thigh pivot, knee pivot]
+    R.fl = [-1, 1].map((sd) => { const th = grp(fwd, sd * 0.19, -0.2, 0); add(th, G.cyl, M.fur, 0, 0, 0, 0.105, 0.44, 0.115); const kn = grp(th, 0, -0.44, 0); add(kn, G.cyl, M.paw, 0, 0, 0, 0.075, 0.42, 0.085); add(kn, G.sph, M.paw, 0, -0.43, 0.045, 0.1, 0.07, 0.15); return { th, kn }; });
+    R.hl = [-1, 1].map((sd) => { const th = grp(pel, sd * 0.22, -0.06, -0.06); add(th, G.sph, M.fur, 0, -0.2, 0, 0.17, 0.3, 0.2); const kn = grp(th, 0, -0.46, 0); add(kn, G.cyl, M.paw, 0, 0, 0, 0.075, 0.52, 0.085); add(kn, G.sph, M.paw, 0, -0.52, 0.07, 0.1, 0.07, 0.16); return { th, kn }; });
+    R.look = L;
+    return R;
+}
+// The pose state P (all numbers; the caller eases them): ph gait phase, walk/run 0..1, sit/lie 0..1, play (play bow), hop (jump pose), hopUp (-1..1),
+// yaw/pit (where the head looks, radians relative to the body), tilt, mouth 0..1, wag amount, wagRate, tailUp, flap (ear flap), bark 0..1 (a bark in progress).
+function dogPose(R, P, t) {
+    const sit = P.sit, lie = P.lie, st = Math.max(0, 1 - sit - lie), run = P.run, hop = P.hop;
+    const A = P.walk * 0.42 + run * 0.8, S = Math.sin, C = Math.cos;
+    const pelRx = -0.98 * sit + 0.16 * run * S(P.ph * 2 + 0.6) + P.play * 0.4 + hop * -0.3 * P.hopUp + P.bark * -0.1;
+    R.pel.rotation.x = pelRx;
+    R.pel.position.y = 1.12 - 0.76 * sit - 0.7 * lie - 0.17 * P.play + run * 0.07 * Math.abs(S(P.ph + 0.3)) + P.walk * 0.018 * Math.abs(S(P.ph * 2)) + S(t * 2.1) * 0.008;
+    for (let i = 0; i < 2; i++) {
+        const pF = P.ph + i * Math.PI * (1 - run), pH = P.ph + (1 - i) * Math.PI * (1 - run) + run * Math.PI * 0.85;
+        const sF = S(pF), lF = Math.max(0, -C(pF)), sH = S(pH), lH = Math.max(0, -C(pH));
+        const fw = A * sF * (1 - lie) - 1.5 * lie - 0.8 * hop - 0.55 * P.play, fk = A * 1.0 * lF * (1 - lie) + 0.3 * lie + 0.95 * hop;
+        R.fl[i].th.rotation.x = fw - pelRx;
+        R.fl[i].kn.rotation.x = fk;
+        const hw = (0.35 + 0.9 * A * sH) * st - 1.1 * sit - 1.15 * lie + 0.75 * hop, hk = (-0.55 - 0.9 * A * lH) * st + 1.5 * sit + 1.4 * lie - 0.9 * hop;
+        R.hl[i].th.rotation.x = hw - pelRx;
+        R.hl[i].kn.rotation.x = hk;
+        R.hl[i].th.rotation.z = (lie + sit * 0.4) * (i ? 0.25 : -0.25);
+        R.fl[i].th.rotation.z = lie * (i ? -0.12 : 0.12);
+    }
+    // neck and head: pitch is set in world terms, then the body's tilt is taken back out so the head stays level
+    const neckW = -0.55 * st - 0.95 * sit - 0.3 * lie - 0.22 * run - 0.3 * P.bark + P.pit * 0.4 + P.play * 0.3;
+    R.neck.rotation.x = neckW - pelRx;
+    R.neck.rotation.y = P.yaw * 0.55;
+    R.head.rotation.x = -neckW + P.pit * 0.6 - 0.12 * P.bark - 0.1 * sit;
+    R.head.rotation.y = P.yaw * 0.45;
+    R.head.rotation.z = P.tilt;
+    R.jaw.rotation.x = P.mouth * 0.5;
+    R.tongue.visible = P.mouth > 0.14;
+    R.ears.forEach((e) => {
+        const sd = e.userData.sd, fl = P.flap * S(t * 19 + sd * 1.7), floppy = R.look.ear === "floppy";
+        e.rotation.z = sd * ((floppy ? 0.3 : 0.12) + (floppy ? 0.3 : 0.05) * fl);
+        e.rotation.x = (floppy ? 0.55 : 0.3) * run + (floppy ? 0.35 : 0.1) * P.flap * (0.6 + 0.4 * C(t * 17)) - (floppy ? 0 : 0.12) + (floppy ? 0 : 0.18 * P.bark);
+    });
+    R.tail.rotation.y = P.wag * S(t * P.wagRate);
+    R.tail.rotation.x = P.tailUp;
+    R.fwd.scale.y = 1 + 0.016 * S(t * 2.4);
+    R.body.position.z = -0.06 * P.bark;
+}
+// A speech bubble for the dogs' barks, drawn once per phrase.
+const DOG_BUBBLES = {};
+function dogBubbleTex(text) {
+    if (DOG_BUBBLES[text])
+        return DOG_BUBBLES[text];
+    const c = document.createElement("canvas");
+    c.width = 192;
+    c.height = 80;
+    const g = c.getContext("2d");
+    g.fillStyle = "rgba(255,255,255,0.94)";
+    g.strokeStyle = "rgba(20,30,36,0.85)";
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(16, 6);
+    g.lineTo(176, 6);
+    g.quadraticCurveTo(188, 6, 188, 18);
+    g.lineTo(188, 44);
+    g.quadraticCurveTo(188, 56, 176, 56);
+    g.lineTo(108, 56);
+    g.lineTo(96, 74);
+    g.lineTo(88, 56);
+    g.lineTo(16, 56);
+    g.quadraticCurveTo(4, 56, 4, 44);
+    g.lineTo(4, 18);
+    g.quadraticCurveTo(4, 6, 16, 6);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.fillStyle = "#1c2a31";
+    g.font = "bold 30px system-ui, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(text, 96, 33);
+    const tex = new THREE.CanvasTexture(c);
+    DOG_BUBBLES[text] = tex;
+    return tex;
+}
+// Butterflies of the Florida coast, each wing drawn once on a tiny canvas (the right wing; the left is its mirror).
+const BF_KINDS = ["monarch", "sulphur", "zebra", "white"];
+const BF_TEX = {};
+function bfTexture(kind) {
+    if (BF_TEX[kind])
+        return BF_TEX[kind];
+    const c = document.createElement("canvas");
+    c.width = 64;
+    c.height = 64;
+    const g = c.getContext("2d");
+    const wings = () => { g.beginPath(); g.moveTo(2, 30); g.quadraticCurveTo(14, 2, 48, 4); g.quadraticCurveTo(62, 14, 54, 30); g.quadraticCurveTo(40, 36, 2, 33); g.closePath(); g.moveTo(2, 34); g.quadraticCurveTo(34, 36, 50, 42); g.quadraticCurveTo(54, 58, 34, 60); g.quadraticCurveTo(12, 58, 2, 38); g.closePath(); };
+    const P = { monarch: ["#e2741b", "#17110d", "#ffffff"], sulphur: ["#efe04a", "#9c8a1a", null], zebra: ["#1b1816", "#1b1816", "#f2e46a"], white: ["#f4f1e6", "#7d8187", null] }[kind];
+    wings();
+    g.fillStyle = P[0];
+    g.fill("nonzero");
+    g.save();
+    wings();
+    g.clip();
+    if (kind === "monarch") {
+        g.strokeStyle = P[1];
+        g.lineWidth = 2.4;
+        [[8, 32, 42, 10], [8, 33, 54, 30], [8, 35, 44, 54], [8, 34, 28, 58]].forEach((v) => { g.beginPath(); g.moveTo(v[0], v[1]); g.lineTo(v[2], v[3]); g.stroke(); });
+        g.lineWidth = 7;
+        wings();
+        g.stroke();
+        g.fillStyle = P[2];
+        [[50, 12], [56, 22], [46, 8], [44, 56], [36, 59]].forEach((v) => { g.beginPath(); g.arc(v[0], v[1], 1.6, 0, 6.3); g.fill(); });
+    }
+    else if (kind === "zebra") {
+        g.fillStyle = P[2];
+        [[18, 6, 4, 30], [30, 4, 5, 30], [42, 6, 5, 28], [16, 40, 5, 20], [29, 40, 5, 20], [41, 42, 5, 16]].forEach((v) => g.fillRect(v[0], v[1], v[2], v[3]));
+    }
+    else {
+        g.lineWidth = 6;
+        g.strokeStyle = P[1];
+        wings();
+        g.stroke();
+        if (kind === "sulphur") {
+            g.fillStyle = "#c9b22e";
+            g.beginPath();
+            g.arc(30, 24, 2.4, 0, 6.3);
+            g.fill();
+        }
+    }
+    g.restore();
+    const tex = new THREE.CanvasTexture(c);
+    BF_TEX[kind] = tex;
+    return tex;
+}
+function buildButterfly(kind) {
+    const g = new THREE.Group(), tex = bfTexture(kind);
+    const wg = new THREE.PlaneGeometry(0.3, 0.34);
+    wg.rotateX(-Math.PI / 2);
+    wg.translate(0.15, 0, 0);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, depthWrite: false });
+    const wings = [-1, 1].map((sd) => { const p = new THREE.Group(); const m = new THREE.Mesh(wg, mat); m.scale.x = sd; p.add(m); g.add(p); return p; });
+    g.userData.wings = wings;
+    return g;
 }
 function MissionCard({ m, giverName }) {
     const st = { offered: ["New", "#ffb84d"], active: ["In progress", "#6fd6e8"], ready: ["Ready to turn in", "#7fe6a8"], done: ["Completed", "#8a9aa0"] }[m.status] || ["", "#fff"];
@@ -20110,6 +20338,889 @@ function DeepWaterPrototype({ onExit, newLook }) {
             questSave(quest);
             questPush();
         }
+        // ---------- Zeus and Kujo, the marina dogs (v0.72) ----------
+        // Zeus: rides with Captain G.P., keeps J.K. company, chases the butterflies, and some days just sits on the dock watching the waves.
+        // Kujo: J.K.'s vocal one. She stays near J.K., barks a lot, and now and then trots over to play with Zeus.
+        // They walk the same loop J.K. walks (checked against the player's collision), plus the east pier as a spur. They never block the player.
+        const DG = { ready: false, zeus: null, kujo: null, bf: [], t: 0, gpMode: "", lastFish: false, spots: [], pl: null };
+        const DG_RING = (() => { const p = []; JK_LEGS.forEach((leg, li) => leg.forEach((q, i) => { if (li > 0 && i === 0)
+            return; p.push([q[0], q[1]]); })); const a = p[0], b = p[p.length - 1]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01)
+            p.pop(); return p; })();
+        const DG_RING_S = (() => { const s = [0]; for (let i = 1; i <= DG_RING.length; i++) {
+            const a = DG_RING[i - 1], b = DG_RING[i % DG_RING.length];
+            s.push(s[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]));
+        } return s; })();
+        const DG_RING_LEN = DG_RING_S[DG_RING.length];
+        const DG_SPUR = [[75, -2], [74.3, 0.5], [74, 6], [74, 44]]; // the east pier, a branch off the loop at the shore stop
+        const DG_WATCH = [
+            [74.0, 43.2, 0], [46.0, 42.6, 0], [57.0, -8.0, 4.712], [45.6, -8.0, 4.712],
+        ];
+        const DG_SEAT = { def: [0.95, -1.15], 4: { x: 1.6, z: -3.2, top: 3.6 }, cache: {} }; // where Zeus sits on G.P.'s boat: beside the captain at the helm [x, z] (hull 4, the cabin boat, has its own spot in the open cockpit). The deck height comes from a ray cast down onto the hull, once per hull
+        const dgAng = (a) => { while (a > Math.PI)
+            a -= 6.2832; while (a < -Math.PI)
+            a += 6.2832; return a; };
+        function dgProj(poly, closed, x, z) {
+            const n = poly.length, m = closed ? n : n - 1;
+            let best = null, acc = 0;
+            for (let i = 0; i < m; i++) {
+                const a = poly[i], b = poly[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1e-6;
+                let u = ((x - a[0]) * dx + (z - a[1]) * dz) / (l * l);
+                u = Math.max(0, Math.min(1, u));
+                const px = a[0] + dx * u, pz = a[1] + dz * u, d = Math.hypot(x - px, z - pz);
+                if (!best || d < best.d)
+                    best = { d, px, pz, i, s: acc + l * u };
+                acc += l;
+            }
+            return best;
+        }
+        function dgRingWalk(a, b) {
+            const L = DG_RING_LEN, n = DG_RING.length, fwd = (b.s - a.s + L) % L, back = L - fwd, ds = [];
+            for (let j = 0; j < n; j++) {
+                const ahead = (DG_RING_S[j] - a.s + L) % L;
+                if (fwd <= back) {
+                    if (ahead > 0.01 && ahead < fwd - 0.01)
+                        ds.push([ahead, j]);
+                }
+                else {
+                    const behind = (L - ahead) % L;
+                    if (behind > 0.01 && behind < back - 0.01)
+                        ds.push([behind, j]);
+                }
+            }
+            ds.sort((p, q) => p[0] - q[0]);
+            return ds.map((e) => DG_RING[e[1]]);
+        }
+        function dgOk(x, z) { if (groundHeightAt(x, z) === null)
+            return false; if (z > -1.2 && z < 49 && ((x > 44 && x < 48 && Math.abs(x - dockX) > 0.8) || (x > 72 && x < 76 && Math.abs(x - 74) > 0.8)))
+            return false; /* on a pier: stay on the planks, inside the rails */ /* on a pier: stay on the planks, inside the rails */ const q = colResolve(x, z, 0.35, 0); return Math.abs(q[0] - x) < 0.03 && Math.abs(q[1] - z) < 0.03; }
+        function dgLineClear(x0, z0, x1, z1) { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / 0.6); for (let i = 1; i <= n; i++) {
+            const u = i / n;
+            if (!dgOk(x0 + (x1 - x0) * u, z0 + (z1 - z0) * u))
+                return false;
+        } return true; }
+        function dgPlan(x0, z0, x1, z1) {
+            if (dgLineClear(x0, z0, x1, z1))
+                return [[x1, z1]];
+            const onSpur = (x, z) => { const r = dgProj(DG_RING, true, x, z), q = dgProj(DG_SPUR, false, x, z); return q.d < r.d && q.d < 6 ? q : null; };
+            const sa = onSpur(x0, z0), sb = onSpur(x1, z1), rj = dgProj(DG_RING, true, DG_SPUR[0][0], DG_SPUR[0][1]), out = [];
+            let a, b;
+            if (sa) {
+                for (let k = sa.i; k >= 0; k--)
+                    out.push(DG_SPUR[k]);
+                a = rj;
+            }
+            else {
+                a = dgProj(DG_RING, true, x0, z0);
+                out.push([a.px, a.pz]);
+            }
+            b = sb ? rj : dgProj(DG_RING, true, x1, z1);
+            dgRingWalk(a, b).forEach((p) => out.push(p));
+            out.push([b.px, b.pz]);
+            if (sb)
+                for (let k = 1; k <= sb.i; k++)
+                    out.push(DG_SPUR[k]);
+            out.push([x1, z1]);
+            return out;
+        }
+        function dgGround(d, x, z) { const g = groundHeightAt(x, z); if (g !== null)
+            d.lastY = g; return g === null ? (d.lastY || 0) : g; }
+        function dgNewDog(id) {
+            const L = DOG_LOOKS[id], R = buildDog(L);
+            const d = { id, R, P: { ph: 0, walk: 0, run: 0, sit: 0, lie: 0, play: 0, hop: 0, hopUp: 0, yaw: 0, pit: 0, tilt: 0, mouth: 0, wag: 0.3, wagRate: 8, tailUp: 0.2, flap: 0, bark: 0 },
+                x: 0, z: 0, h: 0, spd: 0, mode: "", modeT: 0, modeDur: 10, path: [], pathT: 0, goal: null, post: "stand", idleT: 0, faceH: null, look: null, excite: 0, barkQ: [], barkU: 0, nextBark: 5 + Math.random() * 8,
+                stuckT: 0, skips: 0, aboard: false, hop: null, pounce: 0, lastY: 0, cd: { chase: 3, greet: 0, visit: 25 + Math.random() * 30 }, bub: null, bubT: 0, slotT: 0, slot: null, lh: 0, stage: "", vis: false, panting: false, goTrip: false, bfTarget: null, pounces: 0, postT: 8, spot: -1, hopLog: 0 };
+            R.root.visible = false;
+            R.root.userData.dogRoot = true;
+            scene.add(R.root);
+            const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dogBubbleTex("Woof!"), transparent: true, depthWrite: false }));
+            sp.scale.set(1.45, 0.6, 1);
+            sp.position.y = 3.0 * L.scale;
+            sp.visible = false;
+            sp.renderOrder = 21;
+            R.root.add(sp);
+            d.bub = sp;
+            return d;
+        }
+        function dgCamDist(x, z) { return Math.hypot(camera.position.x - x, camera.position.z - z); }
+        function dgSound(d, kind) {
+            if (!fx.on || !fx.ctx)
+                return;
+            const dist = dgCamDist(d.x, d.z);
+            if (dist > 130)
+                return;
+            const v = 0.17 * Math.pow(1 - dist / 130, 1.4);
+            if (d.id === "kujo") {
+                if (kind === "howl") {
+                    fxTone(430, 0.55, "sine", v * 0.7, 720);
+                    fxTone(720, 0.7, "sine", v * 0.7, 470, 0.5);
+                }
+                else {
+                    fxTone(660, 0.12, "sawtooth", v * 0.55, 390);
+                    fxTone(1250, 0.07, "square", v * 0.22, 700);
+                    fxNoise(0.09, v * 0.6, 1500, 1.2, 800);
+                }
+            }
+            else {
+                fxTone(250, 0.2, "sawtooth", v * 0.7, 130);
+                fxNoise(0.14, v * 0.55, 620, 1, 300);
+            }
+        }
+        function dgBark(d, text, n, gap, delay) { for (let i = 0; i < n && d.barkQ.length < 6; i++)
+            d.barkQ.push({ t: (delay || 0) + i * (gap || 0.36), text }); }
+        function dgSetMode(d, mode, dur) { d.mode = mode; d.modeT = 0; d.modeDur = dur || 20; d.path = []; d.goal = null; d.stage = ""; d.slotT = 0; d.cd.stageT = 0; }
+        function dgGo(d, x, z) { d.goal = [x, z]; d.path = dgPlan(d.x, d.z, x, z); d.pathT = 1.0; }
+        function dgFar(d) { return dgCamDist(d.x, d.z) > 230; }
+        function dgStepMove(d, dt, want) {
+            const wp = d.path[0];
+            if (!wp) {
+                d.spd += (0 - d.spd) * Math.min(1, dt * 7);
+                if (d.spd < 0.05)
+                    d.spd = 0;
+                return true;
+            }
+            const dx = wp[0] - d.x, dz = wp[1] - d.z, dist = Math.hypot(dx, dz);
+            if (dist < (d.path.length > 1 ? 0.45 : 0.28)) {
+                d.path.shift();
+                return d.path.length === 0;
+            }
+            const dh = dgAng(Math.atan2(dx, dz) - d.h);
+            d.h += dh * Math.min(1, dt * (d.spd > 3 ? 5 : 9));
+            d.spd += (want * Math.max(0, Math.cos(dh)) - d.spd) * Math.min(1, dt * 5);
+            const step = Math.min(d.spd * dt, dist);
+            let nx = d.x + Math.sin(d.h) * step, nz = d.z + Math.cos(d.h) * step;
+            const q = colResolve(nx, nz, 0.35, 0);
+            nx = q[0];
+            nz = q[1];
+            if (groundHeightAt(nx, nz) === null) {
+                nx = d.x;
+                nz = d.z;
+            }
+            const moved = Math.hypot(nx - d.x, nz - d.z);
+            d.x = nx;
+            d.z = nz;
+            if (step > 0.01 && moved < step * 0.3) {
+                d.stuckT += dt;
+                if (d.stuckT > 2.2) {
+                    d.stuckT = 0;
+                    d.skips++;
+                    if (BUILD.dev)
+                        (d.skipLog || (d.skipLog = [])).push([+d.x.toFixed(2), +d.z.toFixed(2), wp.map((v) => +v.toFixed(2)), d.mode, d.stage]);
+                    if (dgOk(wp[0], wp[1])) {
+                        d.x = wp[0];
+                        d.z = wp[1];
+                        d.path.shift();
+                    }
+                    else
+                        d.path = [];
+                }
+            }
+            else
+                d.stuckT = Math.max(0, d.stuckT - dt);
+            return false;
+        }
+        function dgTurnTo(d, h, dt, rate) { d.h += dgAng(h - d.h) * Math.min(1, dt * (rate || 4)); }
+        function dgBfNear(d, maxD) { let best = null, bd = maxD; DG.bf.forEach((b) => { if (!b.g.visible || b.flee > 0.5)
+            return; const dd = Math.hypot(b.x - d.x, b.z - d.z); if (dd < bd) {
+            bd = dd;
+            best = b;
+        } }); return best; }
+        function dgSlot(d) {
+            const jh = jk.h, fx = Math.sin(jh), fz = Math.cos(jh), lx = -Math.cos(jh), lz = Math.sin(jh), walking = jk.mode === "walk" && jk.talkHold <= 0, isZ = d.id === "zeus";
+            const side = isZ ? 1 : -1, back = walking ? (isZ ? 2.5 : 1.6) : (isZ ? 1.7 : 1.1), sd = walking ? 0.7 : (isZ ? 1.5 : 1.2), c = [];
+            [1, 0.65, 0.35].forEach((k) => c.push([jk.x - fx * back * k + lx * side * sd * k, jk.z - fz * back * k + lz * side * sd * k]));
+            c.push([jk.x - fx * 1.3, jk.z - fz * 1.3], [jk.x, jk.z - (isZ ? 1.6 : 1.0)], [jk.x, jk.z + (isZ ? 1.6 : 1.0)], [jk.x, jk.z]);
+            const o = isZ ? DG.kujo : DG.zeus;
+            for (const q of c)
+                if (dgOk(q[0], q[1]) && (!o || o.aboard || Math.hypot(o.x - q[0], o.z - q[1]) > 0.9))
+                    return q;
+            return c[c.length - 1];
+        }
+        function dgLanding() {
+            if (!gp.def)
+                return null;
+            const dir = dockX > gp.x ? 1 : -1, half = gp.def.beam / 2;
+            for (let r = half + 0.2; r < half + 9; r += 0.4) {
+                const x = gp.x + dir * r;
+                if (groundHeightAt(x, gp.z) !== null && dgOk(x, gp.z))
+                    return [x, gp.z];
+            }
+            return null;
+        }
+        const dgRay = new THREE.Raycaster();
+        function dgSeatLocal() {
+            const an = gp.angler, g = gp.group;
+            if (!an || !g)
+                return null;
+            const ds = dockX > gp.x ? 1 : -1, key = gp.fi + ":" + ds; // (he sits on the dock side of the helm, so the hop on and off is short)
+            let c = DG_SEAT.cache[key];
+            if (!c) {
+                const so = DG_SEAT[gp.fi], x = so ? so.x * ds : an.position.x + DG_SEAT.def[0] * ds, z = so ? so.z : an.position.z + DG_SEAT.def[1], top = so ? so.top : an.position.y + 0.9;
+                let y = an.position.y;
+                g.updateMatrixWorld(true);
+                const meshes = [];
+                g.traverse((o) => { if (!o.isMesh || o.name === "waterFoam")
+                    return; for (let q = o; q; q = q.parent)
+                    if (q.userData && q.userData.dogRoot)
+                        return; meshes.push(o); });
+                const o = g.localToWorld(new THREE.Vector3(x, top, z));
+                dgRay.set(o, new THREE.Vector3(0, -1, 0));
+                dgRay.far = 6;
+                const hit = dgRay.intersectObjects(meshes, false)[0];
+                if (hit)
+                    y = g.worldToLocal(hit.point.clone()).y;
+                c = DG_SEAT.cache[key] = { x, y: y + 0.03, z };
+            }
+            return new THREE.Vector3(c.x, c.y, c.z);
+        }
+        function dgHop(d, dur, toFn, after) { d.hop = { u: 0, dur, x0: d.x, z0: d.z, y0: dgGround(d, d.x, d.z), toFn, after }; d.spd = 0; d.path = []; }
+        function dgHopTick(d, dt) {
+            const hp = d.hop;
+            hp.u = Math.min(1, hp.u + dt / hp.dur);
+            const T = hp.toFn(), u = hp.u, e = u * u * (3 - 2 * u);
+            d.x = hp.x0 + (T.x - hp.x0) * e;
+            d.z = hp.z0 + (T.z - hp.z0) * e;
+            d.hopY = hp.y0 + (T.y - hp.y0) * e + Math.sin(Math.PI * u) * 1.1;
+            d.h += dgAng(Math.atan2(T.x - hp.x0, T.z - hp.z0) - d.h) * Math.min(1, dt * 12);
+            d.P.hop = Math.sin(Math.PI * u);
+            d.P.hopUp = u < 0.5 ? 1 : -1;
+            if (hp.u >= 1) {
+                d.hop = null;
+                d.P.hop = 0;
+                hp.after();
+            }
+        }
+        function dgPlayer() { return ashoreMode ? { x: ashorePos.x, z: ashorePos.z } : null; }
+        function dgIdleLook(d, t) {
+            const pl = dgPlayer();
+            let tx = null, ty = 1.4, tz = null;
+            const b = dgBfNear(d, 13);
+            if (b) {
+                tx = b.x;
+                tz = b.z;
+                ty = b.g.position.y;
+            }
+            else if (pl && Math.hypot(pl.x - d.x, pl.z - d.z) < 9) {
+                tx = pl.x;
+                tz = pl.z;
+                ty = 4.2;
+            }
+            if (tx !== null) {
+                const yaw = dgAng(Math.atan2(tx - d.x, tz - d.z) - d.h);
+                if (Math.abs(yaw) < 2.0) {
+                    d.look = { yaw: Math.max(-1.1, Math.min(1.1, yaw)), pit: Math.max(-0.5, Math.min(0.5, (ty - 1.8) * 0.12)) };
+                    return;
+                }
+            }
+            if (d.mode === "watch" && d.stage === "sit")
+                d.look = { yaw: 0.35 * Math.sin(t * 0.37 + 1.1), pit: -0.12 + 0.09 * Math.sin(t * 0.9) };
+            else
+                d.look = null;
+        }
+        function dgNextMode(d) {
+            const r = Math.random();
+            if (d.id === "zeus") {
+                if (r < 0.42)
+                    dgSetMode(d, "jk", 28 + Math.random() * 35);
+                else if (r < 0.75)
+                    dgSetMode(d, "watch", 28 + Math.random() * 30);
+                else
+                    dgSetMode(d, "sniff", 12 + Math.random() * 8);
+            }
+            else
+                dgSetMode(d, "jk", 30 + Math.random() * 40);
+        }
+        function dgFollowJK(d, dt, t) {
+            d.slotT -= dt;
+            if (d.slotT <= 0 || !d.slot) {
+                d.slotT = 0.4;
+                d.slot = dgSlot(d);
+            }
+            const sl = d.slot, dist = Math.hypot(sl[0] - d.x, sl[1] - d.z), walking = jk.mode === "walk" && jk.talkHold <= 0;
+            if (dist > 0.7) {
+                d.pathT -= dt;
+                if (!d.goal || Math.hypot(d.goal[0] - sl[0], d.goal[1] - sl[1]) > 0.9 || (!d.path.length && dist > 1.0) || d.pathT <= 0)
+                    dgGo(d, sl[0], sl[1]);
+                const want = dist > 10 ? 5.6 : dist > 3.5 ? 3.6 : Math.max(0.9, Math.min(2.3, 0.7 + dist * 0.8));
+                dgStepMove(d, dt, want);
+                d.post = "stand";
+                d.idleT = 0;
+            }
+            else {
+                dgStepMove(d, dt, 0);
+                d.idleT += dt;
+                d.faceH = d.id === "zeus" ? jk.h : Math.atan2(jk.x - d.x, jk.z - d.z);
+                if (!walking) {
+                    if (d.idleT > 2.5 && d.post === "stand")
+                        d.post = "sit";
+                    if (d.idleT > 14 && d.post === "sit" && d.id === "zeus" && Math.random() < dt * 0.1)
+                        d.post = "lie";
+                }
+                else
+                    d.post = "stand";
+            }
+            if (jk.fish) {
+                d.excite = 1;
+                d.post = "stand";
+                d.look = { yaw: dgAng(Math.atan2(jk.x - d.x, jk.z - d.z) - d.h), pit: 0.45 };
+                d.faceH = Math.atan2(jk.x - d.x, jk.z - d.z);
+            }
+        }
+        function dgRide(d, dt, t, gdock) {
+            const g = gp.group, seat = dgSeatLocal();
+            if (!g || !seat)
+                return;
+            if (d.R.root.parent !== g)
+                g.add(d.R.root);
+            const spd = Math.abs(gp.spd), gm = gp.mode;
+            const wantH = spd > 2.5 ? 0 : gm === "fish" ? -1.1 : gm === "dolphins" ? -0.9 : -0.6;
+            d.lh += dgAng(wantH - d.lh) * Math.min(1, dt * 2.5);
+            d.R.root.position.copy(seat);
+            d.R.root.rotation.y = d.lh;
+            d.postT -= dt;
+            if (d.postT <= 0) {
+                d.postT = 9 + Math.random() * 12;
+                d.post = gm === "fish" && Math.random() < 0.55 ? "lie" : "sit";
+            }
+            if (spd > 2.5 || gm === "dolphins")
+                d.post = gm === "dolphins" ? "stand" : "sit";
+            d.panting = spd > 1.5 || gm === "dolphins";
+            d.excite = gm === "dolphins" ? 1 : spd > 5 ? 0.5 : (gp.talkHold > 0 ? 0.7 : 0);
+            const pb = ashoreMode ? null : { x: boatPos.x, z: boatPos.z }, wy = Math.sin(t * 0.42 + 2) * 0.35;
+            d.look = { yaw: wy, pit: -0.1 + 0.08 * Math.sin(t * 1.3) };
+            if (spd > 2.5)
+                d.look = { yaw: 0, pit: 0.15 };
+            else if (pb && Math.hypot(pb.x - gp.x, pb.z - gp.z) < 55) {
+                const w = dgAng(Math.atan2(pb.x - gp.x, pb.z - gp.z) - (gp.h + d.lh));
+                if (Math.abs(w) < 2.2) {
+                    d.look = { yaw: Math.max(-1.1, Math.min(1.1, w)), pit: 0.05 };
+                    d.excite = Math.max(d.excite, 0.6);
+                }
+            }
+            else if (gm === "dolphins")
+                d.look = { yaw: -0.5 + 0.3 * Math.sin(t * 0.8), pit: -0.15 };
+            d.x = gp.x;
+            d.z = gp.z;
+            d.spd = 0;
+            if (gp.mode !== "dock")
+                d.away = true;
+            if (gdock && d.away && gp.modeT > 2.5 && !d.hop) { // back from a trip and tied up: hop off onto the dock
+                const ld = dgLanding(), sw = ld ? g.localToWorld(seat.clone()) : null;
+                if (ld && Math.hypot(sw.x - ld[0], sw.z - ld[1]) < 9.5) {
+                    scene.add(d.R.root);
+                    d.x = sw.x;
+                    d.z = sw.z;
+                    d.h = gp.h + d.lh;
+                    d.R.root.rotation.y = d.h;
+                    d.hopY = sw.y;
+                    d.aboard = false;
+                    d.R.root.position.copy(sw);
+                    const gy = groundHeightAt(ld[0], ld[1]) || 0;
+                    dgHop(d, 0.8, () => ({ x: ld[0], z: ld[1], y: gy }), () => { d.mode = ""; d.goTrip = Math.random() < 0.6; dgNextMode(d); if (Math.random() < 0.7)
+                        dgBark(d, "Woof!", 1); });
+                    d.hop.y0 = sw.y;
+                }
+            }
+        }
+        function dgZeusBrain(d, dt, t, gdock) {
+            if (d.aboard) {
+                dgRide(d, dt, t, gdock);
+                return;
+            }
+            if (d.hop)
+                return;
+            if (!d.mode)
+                dgNextMode(d);
+            d.modeT += dt;
+            d.cd.chase -= dt;
+            d.cd.greet -= dt;
+            const pl = dgPlayer(), idleMode = d.mode === "jk" || d.mode === "watch" || d.mode === "sniff";
+            // time to catch the boat?
+            if (gdock && d.goTrip && gp.modeDur - gp.modeT < 26 && idleMode) {
+                if (dgLanding())
+                    dgSetMode(d, "board", 40);
+                else
+                    d.goTrip = false;
+            }
+            // the player has stepped over: say hello
+            if (idleMode && pl && d.cd.greet <= 0 && Math.hypot(pl.x - d.x, pl.z - d.z) < 13) {
+                dgSetMode(d, "greet", 12);
+                d.cd.greet = 150;
+            }
+            // a butterfly close by
+            if (idleMode && d.cd.chase <= 0) {
+                d.cd.chase = 3;
+                const b = dgBfNear(d, 17);
+                if (b && dgOk(b.x, b.z) && dgLineClear(d.x, d.z, b.x, b.z) && Math.random() < 0.7) {
+                    dgSetMode(d, "chase", 11);
+                    d.bfTarget = b;
+                    d.pounces = 0;
+                }
+            }
+            dgIdleLook(d, t);
+            if (d.mode === "jk") {
+                dgFollowJK(d, dt, t);
+                if (d.modeT > d.modeDur && d.post !== "stand")
+                    dgNextMode(d);
+                else if (d.modeT > d.modeDur && !jk.fish)
+                    dgNextMode(d);
+            }
+            else if (d.mode === "watch") {
+                if (d.spot < 0 || !d.goal) {
+                    const ok = DG_WATCH.map((s, i) => [s, i]).filter((e) => dgOk(e[0][0], e[0][1]));
+                    const e = ok[Math.floor(Math.random() * ok.length)];
+                    if (!e) {
+                        dgSetMode(d, "jk", 20);
+                        return;
+                    }
+                    d.spot = e[1];
+                    dgGo(d, e[0][0], e[0][1]);
+                }
+                const s = DG_WATCH[d.spot];
+                const dist = Math.hypot(s[0] - d.x, s[1] - d.z);
+                if (dist > 0.5) {
+                    dgStepMove(d, dt, dist > 8 ? 3.6 : 2.2);
+                    d.post = "stand";
+                    d.idleT = 0;
+                    d.stage = "";
+                }
+                else {
+                    dgStepMove(d, dt, 0);
+                    d.faceH = s[2];
+                    d.idleT += dt;
+                    if (d.idleT > 1.5 && d.post === "stand") {
+                        d.post = "sit";
+                        d.stage = "sit";
+                    }
+                    if (d.idleT > 16 && d.post === "sit" && Math.random() < dt * 0.12)
+                        d.post = "lie";
+                }
+                if (d.modeT > d.modeDur) {
+                    d.spot = -1;
+                    dgNextMode(d);
+                }
+            }
+            else if (d.mode === "sniff") {
+                if (!d.goal) {
+                    const k = Math.floor(Math.random() * DG_RING.length), p = DG_RING[k];
+                    dgGo(d, p[0], p[1]);
+                }
+                const done = dgStepMove(d, dt, 1.6);
+                d.post = "stand";
+                if (done) {
+                    d.look = { yaw: 0, pit: -0.55 };
+                    d.cd.stageT += dt;
+                    if (d.cd.stageT > 4)
+                        dgNextMode(d);
+                }
+                else
+                    d.look = { yaw: 0, pit: -0.35 };
+                if (d.modeT > d.modeDur + 10)
+                    dgNextMode(d);
+            }
+            else if (d.mode === "chase") {
+                const b = d.bfTarget;
+                d.post = "stand";
+                d.excite = 1;
+                d.panting = true;
+                if (!b || !b.g.visible || d.modeT > d.modeDur || d.pounces >= 3) {
+                    d.cd.chase = 18 + Math.random() * 14;
+                    dgNextMode(d);
+                }
+                else {
+                    const dist = Math.hypot(b.x - d.x, b.z - d.z);
+                    d.look = { yaw: 0, pit: 0.1 };
+                    if (d.pounce > 0) {
+                        dgStepMove(d, dt, 0);
+                    }
+                    else if (dist < 1.9) {
+                        d.pounce = 0.55;
+                        d.pounces++;
+                        b.flee = 2.6;
+                        b.wait = 0;
+                        if (Math.random() < 0.5)
+                            dgBark(d, "Woof!", 1);
+                    }
+                    else if (!dgOk(b.x, b.z) || !dgLineClear(d.x, d.z, b.x, b.z)) {
+                        d.path = [];
+                        d.spd *= 0.9;
+                        d.look = { yaw: dgAng(Math.atan2(b.x - d.x, b.z - d.z) - d.h), pit: 0.4 };
+                        if (d.modeT > 5)
+                            d.modeT = d.modeDur;
+                    }
+                    else {
+                        d.path = [[b.x, b.z]];
+                        dgStepMove(d, dt, 5.4);
+                    }
+                }
+            }
+            else if (d.mode === "board") {
+                const ld = dgLanding();
+                if (!gdock || !ld || gp.modeDur - gp.modeT < 1.5) {
+                    dgNextMode(d);
+                    return;
+                }
+                if (!d.goal || Math.hypot(d.goal[0] - ld[0], d.goal[1] - ld[1]) > 0.8)
+                    dgGo(d, ld[0], ld[1]);
+                const dist = Math.hypot(ld[0] - d.x, ld[1] - d.z);
+                d.post = "stand";
+                d.excite = 0.8;
+                if (dist > 0.6)
+                    dgStepMove(d, dt, dist > 8 ? 5.0 : 3.0);
+                else {
+                    const seat = dgSeatLocal();
+                    if (!seat)
+                        return;
+                    dgBark(d, "Woof!", 1);
+                    dgHop(d, 0.85, () => { const w = gp.group.localToWorld(seat.clone()); return { x: w.x, z: w.z, y: w.y }; }, () => { d.aboard = true; d.away = false; d.mode = "ride"; d.lh = dgAng(d.h - gp.h); d.postT = 3; d.post = "stand"; d.goal = null; if (DG.kujo && !DG.kujo.aboard && Math.random() < 0.8)
+                        dgBark(DG.kujo, "Aroo!", 1, 0, 0.5); });
+                }
+            }
+            else if (d.mode === "greet") {
+                if (!pl || Math.hypot(pl.x - d.x, pl.z - d.z) > 22 || d.modeT > d.modeDur) {
+                    dgNextMode(d);
+                    return;
+                }
+                const dd = Math.hypot(d.x - pl.x, d.z - pl.z) || 1, tx = pl.x + (d.x - pl.x) / dd * 2.3, tz = pl.z + (d.z - pl.z) / dd * 2.3;
+                if (d.stage !== "sit") {
+                    if (!d.goal || Math.hypot(d.goal[0] - tx, d.goal[1] - tz) > 2.5) {
+                        if (dgOk(tx, tz))
+                            dgGo(d, tx, tz);
+                        else
+                            dgGo(d, pl.x, pl.z);
+                    }
+                    const done = dgStepMove(d, dt, dd > 8 ? 4.6 : 2.8);
+                    d.post = "stand";
+                    d.excite = 0.8;
+                    d.panting = true;
+                    if (done || Math.hypot(d.x - tx, d.z - tz) < 0.8) {
+                        d.stage = "sit";
+                        d.idleT = 0;
+                        dgBark(d, "Woof!", 1);
+                    }
+                }
+                else {
+                    dgStepMove(d, dt, 0);
+                    d.post = "sit";
+                    d.faceH = Math.atan2(pl.x - d.x, pl.z - d.z);
+                    d.excite = 0.8;
+                    d.look = { yaw: 0, pit: 0.2 };
+                }
+            }
+        }
+        function dgKujoBrain(d, dt, t) {
+            if (d.hop)
+                return;
+            if (!d.mode)
+                dgSetMode(d, "jk", 40);
+            d.modeT += dt;
+            d.cd.greet -= dt;
+            d.cd.visit -= dt;
+            const pl = dgPlayer(), z = DG.zeus, idleMode = d.mode === "jk";
+            if (idleMode && pl && d.cd.greet <= 0 && Math.hypot(pl.x - d.x, pl.z - d.z) < 13) {
+                dgSetMode(d, "greet", 11);
+                d.cd.greet = 150;
+                dgBark(d, "Arf! Arf!", 2, 0.4);
+            }
+            if (idleMode && d.cd.visit <= 0) {
+                d.cd.visit = 50 + Math.random() * 45;
+                if (z && !z.aboard && !z.hop && z.mode !== "board" && Math.hypot(z.x - d.x, z.z - d.z) > 5 && Math.hypot(z.x - d.x, z.z - d.z) < 95) {
+                    dgSetMode(d, "visit", 30);
+                    d.stage = "go";
+                    d.dashes = 0;
+                }
+            }
+            dgIdleLook(d, t);
+            if (d.mode === "jk") {
+                dgFollowJK(d, dt, t);
+                if (d.modeT > d.modeDur)
+                    d.modeT = 0;
+            }
+            else if (d.mode === "visit") {
+                if (!z || z.aboard || z.mode === "board" || d.modeT > d.modeDur) {
+                    dgSetMode(d, "jk", 40);
+                    return;
+                }
+                const dz = Math.hypot(z.x - d.x, z.z - d.z);
+                if (d.stage === "go") {
+                    if (!d.goal || d.pathT <= 0) {
+                        dgGo(d, z.x, z.z);
+                        d.pathT = 1.2;
+                    }
+                    d.pathT -= dt;
+                    dgStepMove(d, dt, dz > 12 ? 5.6 : 3.8);
+                    d.post = "stand";
+                    d.panting = true;
+                    if (dz < 2.2) {
+                        d.stage = "bow";
+                        d.cd.stageT = 0;
+                        d.path = [];
+                        dgBark(d, "Arf! Arf!", 2, 0.35);
+                    }
+                }
+                else if (d.stage === "bow") {
+                    dgStepMove(d, dt, 0);
+                    d.cd.stageT += dt;
+                    d.post = "stand";
+                    d.faceH = Math.atan2(z.x - d.x, z.z - d.z);
+                    d.playBow = true;
+                    d.excite = 1;
+                    if (d.cd.stageT > 3.2) {
+                        d.stage = "dash";
+                        d.playBow = false;
+                        d.cd.stageT = 0;
+                        d.goal = null;
+                    }
+                }
+                else if (d.stage === "dash") {
+                    if (!d.goal || !d.path.length) {
+                        if (d.dashes >= 3) {
+                            d.stage = "sit";
+                            d.cd.stageT = 0;
+                        }
+                        else {
+                            let p = null;
+                            for (let k = 0; k < 8 && !p; k++) {
+                                const a = Math.random() * 6.28, r = 2.5 + Math.random() * 2.5, x = z.x + Math.sin(a) * r, zz = z.z + Math.cos(a) * r;
+                                if (dgOk(x, zz) && dgLineClear(d.x, d.z, x, zz))
+                                    p = [x, zz];
+                            }
+                            d.dashes++;
+                            if (p)
+                                dgGo(d, p[0], p[1]);
+                            else {
+                                d.dashes = 9;
+                            }
+                        }
+                    }
+                    dgStepMove(d, dt, 5.6);
+                    d.post = "stand";
+                    d.excite = 1;
+                    d.panting = true;
+                }
+                else {
+                    const sl = [z.x + Math.cos(z.h) * 1.1, z.z - Math.sin(z.h) * 1.1];
+                    const ok = dgOk(sl[0], sl[1]) ? sl : [z.x - Math.sin(z.h) * 1.2, z.z - Math.cos(z.h) * 1.2];
+                    if (Math.hypot(ok[0] - d.x, ok[1] - d.z) > 0.8) {
+                        if (!d.goal || d.pathT <= 0) {
+                            dgGo(d, ok[0], ok[1]);
+                            d.pathT = 1.0;
+                        }
+                        d.pathT -= dt;
+                        dgStepMove(d, dt, 2.6);
+                        d.post = "stand";
+                    }
+                    else {
+                        dgStepMove(d, dt, 0);
+                        d.idleT += dt;
+                        d.post = "sit";
+                        d.faceH = z.h;
+                        d.cd.stageT += dt;
+                        if (d.cd.stageT > 9) {
+                            dgSetMode(d, "jk", 40);
+                        }
+                    }
+                }
+            }
+            else if (d.mode === "greet") {
+                if (!pl || Math.hypot(pl.x - d.x, pl.z - d.z) > 22 || d.modeT > d.modeDur) {
+                    dgSetMode(d, "jk", 40);
+                    return;
+                }
+                const dd = Math.hypot(d.x - pl.x, d.z - pl.z) || 1, tx = pl.x + (d.x - pl.x) / dd * 2.1, tz = pl.z + (d.z - pl.z) / dd * 2.1;
+                if (d.stage !== "sit") {
+                    if (!d.goal || Math.hypot(d.goal[0] - tx, d.goal[1] - tz) > 2.5) {
+                        if (dgOk(tx, tz))
+                            dgGo(d, tx, tz);
+                        else
+                            dgGo(d, pl.x, pl.z);
+                    }
+                    const done = dgStepMove(d, dt, dd > 8 ? 4.4 : 2.6);
+                    d.post = "stand";
+                    d.excite = 1;
+                    d.panting = true;
+                    if (done || Math.hypot(d.x - tx, d.z - tz) < 0.8) {
+                        d.stage = "sit";
+                        d.idleT = 0;
+                    }
+                }
+                else {
+                    dgStepMove(d, dt, 0);
+                    d.post = "sit";
+                    d.faceH = Math.atan2(pl.x - d.x, pl.z - d.z);
+                    d.excite = 1;
+                    d.look = { yaw: 0, pit: 0.25 };
+                }
+            }
+        }
+        function dgPoseTick(d, dt, t) {
+            const P = d.P, e = (k, v, r) => { P[k] += (v - P[k]) * Math.min(1, dt * r); };
+            const moving = d.spd > 0.3 && !d.aboard, run = Math.max(0, Math.min(1, (d.spd - 3.2) / 2.3)), walkAmt = moving ? Math.min(1, d.spd / 2.6) * (1 - 0.6 * run) : 0;
+            e("walk", walkAmt, 9);
+            e("run", moving ? run : 0, 8);
+            e("sit", d.post === "sit" && !moving && !d.hop ? 1 : 0, 5);
+            e("lie", d.post === "lie" && !moving && !d.hop ? 1 : 0, 3.5);
+            const playT = d.playBow ? 1 : 0;
+            e("play", playT, 7);
+            if (moving)
+                P.ph += dt * d.spd * 6.283 / (0.9 + 0.9 * P.walk + 1.3 * P.run);
+            const pounceU = d.pounce > 0 ? 1 - d.pounce / 0.55 : 0;
+            if (d.pounce > 0) {
+                d.pounce -= dt;
+                if (d.pounce < 0)
+                    d.pounce = 0;
+                P.hop = Math.sin(Math.PI * pounceU) * 0.85;
+                P.hopUp = pounceU < 0.5 ? 1 : -1;
+            }
+            else if (!d.hop)
+                P.hop += (0 - P.hop) * Math.min(1, dt * 10);
+            d.barkU = Math.max(0, d.barkU - dt * 4.5);
+            P.bark = d.barkU;
+            const pant = (d.panting || run > 0.3) && P.sit + P.lie < 1.2 ? 0.26 + 0.1 * Math.sin(t * 13) : 0;
+            e("mouth", Math.max(pant, d.barkU * 0.95), 14);
+            const ex = d.excite, calm = d.post === "lie" ? 0.08 : 0.25;
+            e("wag", ex > 0.3 ? 0.75 : calm, 5);
+            e("wagRate", ex > 0.3 ? 17 : 6, 4);
+            e("tailUp", d.R.look.tail === "curl" ? 0.4 + 0.2 * ex : (run > 0.3 ? 0.5 : d.post === "lie" ? 0.05 : 0.22 + 0.25 * ex), 4);
+            e("flap", d.aboard && Math.abs(gp.spd) > 2.5 ? Math.min(1, Math.abs(gp.spd) / 8) : run > 0.3 ? 0.4 : 0, 4);
+            const lk = d.look;
+            e("yaw", lk ? lk.yaw : 0, 5);
+            e("pit", lk ? lk.pit : 0, 5);
+            e("tilt", d.excite > 0.3 ? 0.12 * Math.sin(t * 2.2) : 0, 3);
+            d.excite = Math.max(0, d.excite - dt * 0.5);
+            d.panting = false;
+            d.look = null;
+            dogPose(d.R, P, t);
+        }
+        function dgButterflies(dt, t) {
+            const sk = stateRef.current.sky, okSky = !sk || sk === "clear" || sk === "overcast";
+            DG.bf.forEach((b, i) => {
+                const vis = okSky && Math.hypot(camera.position.x - b.hx, camera.position.z - b.hz) < 170;
+                b.g.visible = vis;
+                if (!vis)
+                    return;
+                b.t += dt;
+                b.flee = Math.max(0, b.flee - dt);
+                b.wait -= dt;
+                if (b.wait <= 0 || Math.hypot(b.tx - b.x, b.tz - b.z) < 0.5) {
+                    b.tx = b.hx + (Math.random() - 0.5) * 9;
+                    b.tz = b.hz + (Math.random() - 0.5) * 9;
+                    b.wait = 3 + Math.random() * 4;
+                }
+                const dx = b.tx - b.x, dz = b.tz - b.z, dl = Math.hypot(dx, dz) || 1, sp = (b.flee > 0 ? 4.4 : 1.5) * (0.8 + 0.2 * Math.sin(b.t * 3 + i));
+                b.x += dx / dl * sp * dt + Math.sin(b.t * 2.3 + i) * 0.35 * dt;
+                b.z += dz / dl * sp * dt + Math.cos(b.t * 1.9 + i * 2) * 0.35 * dt;
+                const g = groundHeightAt(b.x, b.z), gy = g === null ? 0.6 : g, y = gy + 1.5 + 0.5 * Math.sin(b.t * 1.7 + b.ph) + (b.flee > 0 ? 1.3 : 0);
+                b.g.position.set(b.x, y, b.z);
+                b.g.rotation.y = Math.atan2(dx, dz);
+                b.g.rotation.z = Math.sin(b.t * 2.1 + i) * 0.25;
+                const f = 0.12 + 0.88 * Math.abs(Math.sin(b.t * (b.flee > 0 ? 24 : 13) + b.ph));
+                b.wings[0].rotation.z = -f;
+                b.wings[1].rotation.z = f;
+            });
+        }
+        function dgInit() {
+            DG.ready = true;
+            DG.zeus = dgNewDog("zeus");
+            DG.kujo = dgNewDog("kujo");
+            const homes = [[62, -19], [69, -18], [84, -14], [60.5, -9.5], [66, -12.5], [52, -22], [47, -17], [78, -20]];
+            homes.forEach((h, i) => { const kind = BF_KINDS[i % 4], g = buildButterfly(kind); g.scale.setScalar(0.9); g.visible = false; scene.add(g); DG.bf.push({ g, wings: g.userData.wings, hx: h[0], hz: h[1], x: h[0], z: h[1], tx: h[0], tz: h[1], t: Math.random() * 9, ph: Math.random() * 6, flee: 0, wait: 0 }); });
+            const st = dgSlot(DG.zeus);
+            DG.zeus.x = st[0];
+            DG.zeus.z = st[1];
+            DG.zeus.h = jk.h;
+            DG.zeus.goTrip = Math.random() < 0.5;
+            const s2 = dgSlot(DG.kujo);
+            DG.kujo.x = s2[0];
+            DG.kujo.z = s2[1];
+            DG.kujo.h = jk.h;
+        }
+        function dgUpdate(dt, t) {
+            dt = Math.min(dt, 0.1);
+            if (!jk.ready || !gp.ready)
+                return;
+            if (!DG.ready)
+                dgInit();
+            DG.t += dt;
+            const z = DG.zeus, k = DG.kujo, gdock = gp.mode === "dock" && Math.abs(gp.spd) < 0.5;
+            if (gp.mode !== DG.gpMode) {
+                DG.gpMode = gp.mode;
+                if (gp.mode === "dock")
+                    z.goTrip = Math.random() < 0.6;
+            }
+            if (!!jk.fish && !DG.lastFish) {
+                dgBark(k, "Arf! Arf!", 3, 0.33, 0.2);
+                if (!z.aboard) {
+                    if (Math.random() < 0.5)
+                        dgBark(z, "Woof!", 1, 0, 0.6);
+                }
+            }
+            DG.lastFish = !!jk.fish;
+            dgButterflies(dt, t);
+            dgZeusBrain(z, dt, t, gdock);
+            dgKujoBrain(k, dt, t);
+            [z, k].forEach((d) => {
+                const wasHop = !!d.hop;
+                if (d.hop)
+                    dgHopTick(d, dt);
+                const cd = d.aboard ? dgCamDist(gp.x, gp.z) : dgCamDist(d.x, d.z), vis = cd < 230 && (!d.aboard || gp.group.visible);
+                d.vis = vis;
+                d.R.root.visible = vis;
+                if (!d.aboard) {
+                    d.R.root.position.set(d.x, d.hop ? d.hopY : dgGround(d, d.x, d.z), d.z);
+                    d.R.root.rotation.y = d.h;
+                }
+                // idle turn, barks
+                if (!d.aboard && !d.hop && d.spd < 0.3 && d.faceH !== null && d.faceH !== undefined)
+                    dgTurnTo(d, d.faceH, dt, 3);
+                if (d.mode === "jk" || d.mode === "watch" || d.mode === "sniff") {
+                    d.nextBark -= dt;
+                    if (d.nextBark <= 0) {
+                        if (d.id === "kujo") {
+                            const r = Math.random();
+                            if (r < 0.4)
+                                dgBark(d, "Woof!", 1);
+                            else if (r < 0.75)
+                                dgBark(d, "Arf! Arf!", 2, 0.4);
+                            else if (r < 0.9)
+                                dgBark(d, "Yap yap yap!", 3, 0.28);
+                            else
+                                dgBark(d, "Aroo!", 1);
+                            d.nextBark = 6 + Math.random() * 11;
+                        }
+                        else {
+                            dgBark(d, "Woof!", 1);
+                            d.nextBark = 45 + Math.random() * 50;
+                        }
+                    }
+                }
+                else if (d.aboard) {
+                    d.nextBark -= dt;
+                    if (d.nextBark <= 0) {
+                        if (gp.mode === "dolphins" || Math.random() < 0.3)
+                            dgBark(d, "Woof!", 1);
+                        d.nextBark = 30 + Math.random() * 40;
+                    }
+                }
+                d.barkQ.forEach((b) => { b.t -= dt; });
+                while (d.barkQ.length && d.barkQ[0].t <= 0) {
+                    const b = d.barkQ.shift();
+                    d.barkU = 1;
+                    d.bubT = 1.15;
+                    d.bub.material.map = dogBubbleTex(b.text);
+                    d.bub.material.needsUpdate = true;
+                    dgSound(d, b.text === "Aroo!" ? "howl" : "bark");
+                }
+                if (d.bubT > 0) {
+                    d.bubT -= dt;
+                    d.bub.visible = vis && cd < 75;
+                    d.bub.material.opacity = Math.min(1, d.bubT * 4);
+                }
+                else
+                    d.bub.visible = false;
+                if (vis)
+                    dgPoseTick(d, dt, t);
+            });
+        }
         // ---------- Fish ----------
         const baitGeo = new THREE.SphereGeometry(0.35, 8, 6);
         baitGeo.scale(1, 0.5, 2.2);
@@ -22147,7 +23258,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ===== sea landmarks (end) =====
         if (BUILD.dev)
-            window.__charter = { get boatGroup() { return currentBoatGroup; }, camera, get boatSpeed() { return boatSpeed; }, set boatSpeed(v) { boatSpeed = v; }, FD, fdReward, SEA_BOTTLES, SEA_SECRETS, SEA_CHEST, SEA_LANDMARKS, isTerrainAt, bathyDepth, buildBoat, BOATS, buildSpeciesFish, get SPECIES() { return SPECIES; }, get gp() { return gp; }, DOCK_RECTS, SOLID_DISCS, DOCK_HOLD_DISCS, DOCK_SLOTS, dockResidents, DOCK_DIMS, get hullHitsRects() { return hullHitsRects; }, get hullHitsDiscs() { return hullHitsDiscs; }, get hullHitsTerrain() { return hullHitsTerrain; }, get isTerrainAt() { return isTerrainAt; }, get hullCapsule() { return hullCapsule; }, get hullsOverlap() { return hullsOverlap; }, get segSegDist() { return segSegDist; }, get planBerth() { return planBerth; }, get dockRequest() { return dockRequest; }, get planDockPath() { return planDockPath; }, get jk() { return jk; }, jkTools: { jkUpdate, jkNews, jkBucketNow, jkHoldUp, JK_STOPS, JK_LEGS }, JKD: { questAddXp, progSellValue, playStats, progXpMult, jkPickTalk, jkBucket, jkKnowledge, jkLessonPay, jkRankFor, jkBuffNow, jkTier, jkSanitize, jkFresh, JK_FISH, JK_RANKS, JK_BUFFS, jkCatchWeight, jkBuffText }, gpTools: { gpUpdate, gpEnterMode, gpSwingClear, gpSweepClear, gpClear, gpAheadClear, gpTurn, gpTryMove, gpSpinWatch, gpSwapBoat, gpPickBoat, gpOffScreen, gpPlan, gpFishPoint, gpSpotList, gpClearAny, gpDockSpot, gpDeepPoint, gpSegClear, gpNextStep, gpModeLabel }, get GP_DISCS() { return GP_DISCS; }, gpPickTalk, GP_STORIES, GP_CHATTER, GP_CHEER, GP_INTRO, GP_GREET, get camBlockers() { return camBlockers; }, get jumpY() { return jumpY; }, get sprintAmt() { return sprintAmt; }, get walkMode() { return walkMode; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get colResolve() { return colResolve; }, get deckColGenerate() { return deckColGenerate; }, get deckResolve() { return deckResolve; }, get currentBoatGroup() { return currentBoatGroup; }, get walkPos() { return walkPos; }, get quest2() { return { QUEST_LINES, QUEST_GIVERS, qlTick, qlPendingFor, qlApplyScene, qlInfo, qlReward, questGenerate, HOME_NPC_WORLD, lineMarkFor, wardrobeItem, STORY_CAST, questLevelForXp, questXpForLevel, storyCondLine, qlGoalLines }; }, get boatHeading() { return boatHeading; }, set boatHeading(v) { boatHeading = v; }, get DECK_R() { return DECK_R; }, get hullBlockedAt() { return hullBlockedAt; }, get hullSlide() { return hullSlide; }, get hullTurn() { return hullTurn; }, get hullAway() { return hullAway; }, get hullFreeSpot() { return hullFreeSpot; }, MARINA_BASINS, get camClipCur() { return camClipCur; }, get AUTO_COL() { return AUTO_COL; }, PLAYER_R, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
+            window.__charter = { DG, dgUpdate, dgPlan, dgOk, dgLanding, dgSlot, dgLineClear, buildDog, dogPose, DOG_LOOKS, buildButterfly, get boatGroup() { return currentBoatGroup; }, camera, get boatSpeed() { return boatSpeed; }, set boatSpeed(v) { boatSpeed = v; }, FD, fdReward, SEA_BOTTLES, SEA_SECRETS, SEA_CHEST, SEA_LANDMARKS, isTerrainAt, bathyDepth, buildBoat, BOATS, buildSpeciesFish, get SPECIES() { return SPECIES; }, get gp() { return gp; }, DOCK_RECTS, SOLID_DISCS, DOCK_HOLD_DISCS, DOCK_SLOTS, dockResidents, DOCK_DIMS, get hullHitsRects() { return hullHitsRects; }, get hullHitsDiscs() { return hullHitsDiscs; }, get hullHitsTerrain() { return hullHitsTerrain; }, get isTerrainAt() { return isTerrainAt; }, get hullCapsule() { return hullCapsule; }, get hullsOverlap() { return hullsOverlap; }, get segSegDist() { return segSegDist; }, get planBerth() { return planBerth; }, get dockRequest() { return dockRequest; }, get planDockPath() { return planDockPath; }, get jk() { return jk; }, jkTools: { jkUpdate, jkNews, jkBucketNow, jkHoldUp, JK_STOPS, JK_LEGS }, JKD: { questAddXp, progSellValue, playStats, progXpMult, jkPickTalk, jkBucket, jkKnowledge, jkLessonPay, jkRankFor, jkBuffNow, jkTier, jkSanitize, jkFresh, JK_FISH, JK_RANKS, JK_BUFFS, jkCatchWeight, jkBuffText }, gpTools: { gpUpdate, gpEnterMode, gpSwingClear, gpSweepClear, gpClear, gpAheadClear, gpTurn, gpTryMove, gpSpinWatch, gpSwapBoat, gpPickBoat, gpOffScreen, gpPlan, gpFishPoint, gpSpotList, gpClearAny, gpDockSpot, gpDeepPoint, gpSegClear, gpNextStep, gpModeLabel }, get GP_DISCS() { return GP_DISCS; }, gpPickTalk, GP_STORIES, GP_CHATTER, GP_CHEER, GP_INTRO, GP_GREET, get camBlockers() { return camBlockers; }, get jumpY() { return jumpY; }, get sprintAmt() { return sprintAmt; }, get walkMode() { return walkMode; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get colResolve() { return colResolve; }, get deckColGenerate() { return deckColGenerate; }, get deckResolve() { return deckResolve; }, get currentBoatGroup() { return currentBoatGroup; }, get walkPos() { return walkPos; }, get quest2() { return { QUEST_LINES, QUEST_GIVERS, qlTick, qlPendingFor, qlApplyScene, qlInfo, qlReward, questGenerate, HOME_NPC_WORLD, lineMarkFor, wardrobeItem, STORY_CAST, questLevelForXp, questXpForLevel, storyCondLine, qlGoalLines }; }, get boatHeading() { return boatHeading; }, set boatHeading(v) { boatHeading = v; }, get DECK_R() { return DECK_R; }, get hullBlockedAt() { return hullBlockedAt; }, get hullSlide() { return hullSlide; }, get hullTurn() { return hullTurn; }, get hullAway() { return hullAway; }, get hullFreeSpot() { return hullFreeSpot; }, MARINA_BASINS, get camClipCur() { return camClipCur; }, get AUTO_COL() { return AUTO_COL; }, PLAYER_R, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
         // Pays out XP (with the streak and perk multipliers) and any level rewards.
         function awardXp(base) {
             const res = questAddXp(quest, base);
@@ -26796,6 +27907,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                     const sfn = (x, z) => waveHeight(x, z, t, waveMult * shelterDamping(x, z));
                     gpUpdate(dt, t, sfn);
                     jkUpdate(dt, t, sfn);
+                    dgUpdate(dt, t);
                     dockResidentsUpdate(t, sfn);
                 }
                 skyDome.position.set(camera.position.x, 0, camera.position.z);
@@ -29926,6 +31038,8 @@ const GP_GREET = {
     dolphins: ["Look at them play. Nobody's catching anything out here and nobody minds.", "Best company on the water. Cut the throttle and let them have a look at you."],
 };
 const GP_CHATTER = [
+    { id: "zeus", lines: [["gp", "That's Zeus riding with me. Best first mate I ever had. Never once asked for a day off.", "proud"], ["gp", "He'll sit at the bow till we turn for home, just watching the waves come in.", "happy"]] },
+    { id: "zeus2", lines: [["gp", "When the dolphins show up, Zeus loses his mind. He's convinced they're talking to him.", "happy"], ["gp", "Who's to say they aren't?", "smug"]] },
     { id: "tide", lines: [["gp", "Watch the tide. When the water's moving, the fish are feeding. At slack water, have a sandwich.", "neutral"]] },
     { id: "nibble", lines: [["gp", "Little tugs are the fish tasting your bait. Hit it too early and you'll spook him.", "neutral"], ["gp", "Wait for the rod to slam down, then set the hook. Everybody loses a few learning that.", "happy"]] },
     { id: "hookset", lines: [["gp", "When the strike comes, don't sleep on it. The quicker the hookset, the better he's pinned.", "neutral"]] },
@@ -30071,7 +31185,7 @@ const JK_GREET = [
 ];
 const JK_CHEER = [
     "Keep at it, captain. Something's bound to bite.", "Thanks for the lesson! I'll go get my hook wet.", "See you at the rail. I'll save you a spot.",
-    "Patience, bucket, and a good journal. That's the whole plan.", "If I catch something even bigger, I'm telling the whole dock.", "Go write more in that journal. I'll be here, waiting for a bite.",
+    "Patience, bucket, and a good journal. That's the whole plan.", "Kujo barks at every pelican. She thinks they started it.", "Zeus keeps stealing the shade by my bucket. I stopped arguing.", "If Kujo gets loud, just wave. It's how she says hello.", "If I catch something even bigger, I'm telling the whole dock.", "Go write more in that journal. I'll be here, waiting for a bite.",
 ];
 function jkPickTalk(qs, dayKey, rnd) {
     const j = qs.jk || jkFresh(), K = jkKnowledge(qs), newRank = Math.max(j.rank, jkRankFor(K.frac)), rk = j.rank, L = [], lessons = [];
