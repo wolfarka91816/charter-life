@@ -49,8 +49,8 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.72.0", // shown on the title screen and badges (bump it when a batch of changes ships)
-    build: "21 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
+    version: "0.72.1", // shown on the title screen and badges (bump it when a batch of changes ships)
+    build: "22 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
 };
@@ -9424,8 +9424,8 @@ function makeQuestMark(ch, fg) {
 // Kujo is J.K.'s very vocal husky-type: she stays with J.K. and now and then trots over to play with Zeus. To change how either looks, edit DOG_LOOKS
 // (colours, size, ear and tail style). Their day lives in the DG engine inside the game component (search "Zeus and Kujo").
 const DOG_LOOKS = {
-    zeus: { name: "Zeus", scale: 1.0, fur: 0xbf893b, belly: 0xdcc08a, dark: 0xa06f2d, muzzle: 0xcfa05a, paw: 0xbf893b, ear: "floppy", tail: "otter", snout: 1.0, collar: 0x2f6fb5 },
-    kujo: { name: "Kujo", scale: 0.84, fur: 0x70757e, belly: 0xefece4, dark: 0x3d4046, muzzle: 0xf1efe9, paw: 0xf1efe9, mask: 0x3f4248, ear: "prick", tail: "curl", snout: 0.86, collar: 0xd9577e, earIn: 0xd8aaa6 },
+    zeus: { name: "Zeus", scale: 0.96, bulk: 1.05, fur: 0xf4f1ea, belly: 0xf8f5ef, dark: 0x4e3526, head: 0xf4f1ea, patch: 0x924f2a, tailC: 0x924f2a, muzzle: 0xf4f1ea, paw: 0xf4f1ea, ear: "floppy", tail: "otter", snout: 0.95, collar: 0x86cf3a },
+    kujo: { name: "Kujo", scale: 0.92, bulk: 1.14, fur: 0xf2eee6, belly: 0xf7f4ee, dark: 0x6e5646, head: 0xc6a97d, cape: 0xbda27a, muzzle: 0xf4f0e9, paw: 0xf2eee6, ear: "floppy", tail: "otter", snout: 0.92, collar: 0x1b1b1f },
 };
 let DOG_GEO = null;
 function buildDog(L) {
@@ -9437,7 +9437,7 @@ function buildDog(L) {
         DOG_GEO = { sph: new THREE.SphereGeometry(1, 14, 10), cyl, cone, box: new THREE.BoxGeometry(1, 1, 1), tor: new THREE.TorusGeometry(1, 0.13, 6, 16), disc: new THREE.CircleGeometry(1, 16) };
     }
     const G = DOG_GEO, mt = (c) => new THREE.MeshLambertMaterial({ color: c });
-    const M = { fur: mt(L.fur), belly: mt(L.belly), paw: mt(L.paw), muz: mt(L.muzzle), dark: mt(L.dark), nose: mt(0x15100e), eye: mt(0x120b08), collar: mt(L.collar), tag: new THREE.MeshPhongMaterial({ color: 0xe6b73c, shininess: 70 }), tongue: mt(0xe0707f), inner: mt(L.earIn || 0xc58a82), mask: mt(L.mask || L.fur), glint: new THREE.MeshBasicMaterial({ color: 0xffffff }) };
+    const M = { patch: mt(L.patch || L.fur), tailC: mt(L.tailC || L.fur), head: mt(L.head || L.fur), cape: mt(L.cape || L.fur), fur: mt(L.fur), belly: mt(L.belly), paw: mt(L.paw), muz: mt(L.muzzle), dark: mt(L.dark), nose: mt(0x15100e), eye: mt(0x120b08), collar: mt(L.collar), tag: new THREE.MeshPhongMaterial({ color: 0xe6b73c, shininess: 70 }), tongue: mt(0xe0707f), inner: mt(L.earIn || 0xc58a82), mask: mt(L.mask || L.fur), glint: new THREE.MeshBasicMaterial({ color: 0xffffff }) };
     const R = { root: new THREE.Group() };
     const add = (par, geo, mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); par.add(m); return m; };
     const grp = (par, x, y, z) => { const o = new THREE.Group(); o.position.set(x, y, z); par.add(o); return o; };
@@ -9449,29 +9449,43 @@ function buildDog(L) {
     R.root.add(sh);
     R.shadow = sh;
     const body = grp(R.root, 0, 0, 0);
-    body.scale.setScalar(L.scale);
+    body.scale.set(L.scale * (L.bulk || 1), L.scale, L.scale);
     R.body = body;
     const pel = grp(body, 0, 1.12, -0.5);
     R.pel = pel;
     add(pel, G.sph, M.fur, 0, 0.02, -0.02, 0.4, 0.4, 0.44); // rump
     add(pel, G.sph, M.fur, 0, 0, 0.55, 0.4, 0.38, 0.72); // barrel
     add(pel, G.sph, M.belly, 0, -0.13, 0.5, 0.32, 0.27, 0.62); // the lighter underside
+    if (L.patch) {
+        add(pel, G.sph, M.patch, 0, 0.09, 0.5, 0.415, 0.37, 0.7);
+        add(pel, G.sph, M.patch, 0, 0.1, -0.04, 0.415, 0.36, 0.45);
+        add(pel, G.sph, M.fur, 0.06, 0.455, 0.36, 0.11, 0.04, 0.17);
+    } // a brown saddle and rump with a white splash on the back
     const fwd = grp(pel, 0, 0, 1.0);
     R.fwd = fwd;
     add(fwd, G.sph, M.fur, 0, 0.02, 0, 0.42, 0.45, 0.46); // chest
     add(fwd, G.sph, M.belly, 0, -0.13, 0.17, 0.27, 0.27, 0.27); // chest bib
+    if (L.cape) {
+        add(fwd, G.sph, M.cape, 0, 0.1, 0.2, 0.41, 0.37, 0.28);
+    } // a thick tan ruff over the shoulders and neck
     // neck, collar and head
     const neck = grp(fwd, 0, 0.16, 0.3);
     neck.rotation.order = "YXZ";
     R.neck = neck;
-    add(neck, G.sph, M.fur, 0, 0, 0.22, 0.2, 0.21, 0.34);
+    add(neck, G.sph, M.head, 0, 0, 0.22, 0.2, 0.21, 0.34);
+    if (L.cape)
+        add(neck, G.sph, M.cape, 0, -0.01, 0.1, 0.25, 0.25, 0.22);
     add(neck, G.tor, M.collar, 0, 0, 0.12, 0.215, 0.215, 0.5);
     const head = grp(neck, 0, 0, 0.46);
     head.rotation.order = "YXZ";
     R.head = head;
-    add(head, G.sph, M.fur, 0, 0, 0, 0.25, 0.23, 0.26); // skull
+    add(head, G.sph, M.head, 0, 0, 0, 0.25, 0.23, 0.26); // skull
     if (L.mask)
         add(head, G.sph, M.mask, 0, 0.05, -0.04, 0.255, 0.19, 0.245); // a darker cap over the head
+    if (L.patch) {
+        [-1, 1].forEach((sd) => add(head, G.sph, M.patch, sd * 0.17, 0.04, -0.05, 0.1, 0.14, 0.15));
+        add(head, G.sph, M.patch, 0.05, 0.205, 0.1, 0.045, 0.03, 0.045);
+    } // brown patches round the ears and a spot on the forehead
     add(head, G.sph, M.muz, 0, -0.05, 0.24, 0.13, 0.11, 0.2 * L.snout); // muzzle
     add(head, G.sph, M.nose, 0, -0.012, 0.24 + 0.19 * L.snout, 0.065, 0.05, 0.05); // nose
     const jaw = grp(head, 0, -0.105, 0.1);
@@ -9505,7 +9519,7 @@ function buildDog(L) {
         tseg(c, 0.28, 0.085, M.belly);
     }
     else
-        tseg(tail, 0.98, 0.105, M.fur);
+        tseg(tail, 0.98, 0.105, M.tailC);
     // legs: [thigh pivot, knee pivot]
     R.fl = [-1, 1].map((sd) => { const th = grp(fwd, sd * 0.19, -0.2, 0); add(th, G.cyl, M.fur, 0, 0, 0, 0.105, 0.44, 0.115); const kn = grp(th, 0, -0.44, 0); add(kn, G.cyl, M.paw, 0, 0, 0, 0.075, 0.42, 0.085); add(kn, G.sph, M.paw, 0, -0.43, 0.045, 0.1, 0.07, 0.15); return { th, kn }; });
     R.hl = [-1, 1].map((sd) => { const th = grp(pel, sd * 0.22, -0.06, -0.06); add(th, G.sph, M.fur, 0, -0.2, 0, 0.17, 0.3, 0.2); const kn = grp(th, 0, -0.46, 0); add(kn, G.cyl, M.paw, 0, 0, 0, 0.075, 0.52, 0.085); add(kn, G.sph, M.paw, 0, -0.52, 0.07, 0.1, 0.07, 0.16); return { th, kn }; });
