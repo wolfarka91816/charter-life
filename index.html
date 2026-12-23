@@ -49,7 +49,7 @@ const BUILD = {
     dev: false, // true in the dev build: testing shortcuts, Summon, debug bar, DEV badge
     demo: true, // true in the demo: level cap, limited regions, no homes, no test shortcuts, DEMO badge
     fullscreen: true, // true in the standalone web page: the game fills the window instead of a 640 px box
-    version: "0.72.1", // shown on the title screen and badges (bump it when a batch of changes ships)
+    version: "0.73.0", // shown on the title screen and badges (bump it when a batch of changes ships)
     build: "22 Dec 2026", // the build date: build.py stamps it, so every page says exactly which build it is
     demoMaxLevel: 12, // the demo stops levelling here
     demoRegions: ["marina", "cypress", "tarpon", "shoals", "flats", "jetty", "lighthouse", "fort"], // regions the demo can reach (Blue Water Banks and The Canyon, the far endgame, show "Full game")
@@ -12445,6 +12445,16 @@ function DeepWaterPrototype({ onExit, newLook }) {
     const [uiStoryOpen, setUiStoryOpen] = useState(false); // the quest journal (story chapters, area stories, daily jobs)
     const [uiJTab, setUiJTab] = useState("story"); // which tab of the journal: story | lines | jobs
     const [uiStoryScene, setUiStoryScene] = useState(null); // the scene being played: { id, kind, who, how, lines }
+    const [uiIntro, setUiIntro] = useState(null); // the opening fly-around: null, or { mode: "in" | "out", id, a, b } (a, b = the caption on screen)
+    const introMode = uiIntro ? uiIntro.mode : "";
+    useEffect(() => {
+        if (introMode !== "in")
+            return undefined;
+        const k = (e) => { if (!e.repeat)
+            stateRef.current.introSkip = true; };
+        window.addEventListener("keydown", k);
+        return () => window.removeEventListener("keydown", k);
+    }, [introMode]);
     const [uiSpotHint, setUiSpotHint] = useState(""); // radar hint toward the nearest unexplored fishing ground (top-tier sonar only)
     const [uiRackOpen, setUiRackOpen] = useState(false); // the boat tackle rack tray (swap rigs and gear while fishing)
     const [uiGearOpen, setUiGearOpen] = useState(false); // tackle (rod / reel / line) panel opened from the wheel
@@ -19057,6 +19067,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
                 marineShowToast(byDock ? "🪵 Easy on the dock!" : "💥 Bumped the shore", "#ffb84d", 2);
             }
         }
+        const intro = { on: false, t: 0, T: 18, sh: 0, hold: 0, out: null, cap: -1, id: 0, caps: null }; // the opening fly-around (v0.73): see introStart below
         let skiffGate = true; // false while the skiff has not arrived yet (a new game starts on foot): the hull is built but hidden
         function spawnBoat(index) {
             if (currentBoatGroup) {
@@ -19811,7 +19822,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
             gp.talkHold = Math.max(0, gp.talkHold - dt);
             const talking = gp.talkHold > 0 || !!storyScene && storyScene.gp;
             gpFleetPrep(dt);
-            if (gp.swapWant && gp.mode === "dock" && !talking && gp.modeT > 3 && (!gp.group.visible || pd > 600 || gpOffScreen())) {
+            if (gp.swapWant && gp.mode === "dock" && !talking && gp.modeT > 3 && !intro.on && (!gp.group.visible || pd > 600 || gpOffScreen())) {
                 const i = gpPickBoat();
                 if (i >= 0 && gpSwapBoat(i))
                     gp.swapWant = false;
@@ -23272,7 +23283,7 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ===== sea landmarks (end) =====
         if (BUILD.dev)
-            window.__charter = { DG, dgUpdate, dgPlan, dgOk, dgLanding, dgSlot, dgLineClear, buildDog, dogPose, DOG_LOOKS, buildButterfly, get boatGroup() { return currentBoatGroup; }, camera, get boatSpeed() { return boatSpeed; }, set boatSpeed(v) { boatSpeed = v; }, FD, fdReward, SEA_BOTTLES, SEA_SECRETS, SEA_CHEST, SEA_LANDMARKS, isTerrainAt, bathyDepth, buildBoat, BOATS, buildSpeciesFish, get SPECIES() { return SPECIES; }, get gp() { return gp; }, DOCK_RECTS, SOLID_DISCS, DOCK_HOLD_DISCS, DOCK_SLOTS, dockResidents, DOCK_DIMS, get hullHitsRects() { return hullHitsRects; }, get hullHitsDiscs() { return hullHitsDiscs; }, get hullHitsTerrain() { return hullHitsTerrain; }, get isTerrainAt() { return isTerrainAt; }, get hullCapsule() { return hullCapsule; }, get hullsOverlap() { return hullsOverlap; }, get segSegDist() { return segSegDist; }, get planBerth() { return planBerth; }, get dockRequest() { return dockRequest; }, get planDockPath() { return planDockPath; }, get jk() { return jk; }, jkTools: { jkUpdate, jkNews, jkBucketNow, jkHoldUp, JK_STOPS, JK_LEGS }, JKD: { questAddXp, progSellValue, playStats, progXpMult, jkPickTalk, jkBucket, jkKnowledge, jkLessonPay, jkRankFor, jkBuffNow, jkTier, jkSanitize, jkFresh, JK_FISH, JK_RANKS, JK_BUFFS, jkCatchWeight, jkBuffText }, gpTools: { gpUpdate, gpEnterMode, gpSwingClear, gpSweepClear, gpClear, gpAheadClear, gpTurn, gpTryMove, gpSpinWatch, gpSwapBoat, gpPickBoat, gpOffScreen, gpPlan, gpFishPoint, gpSpotList, gpClearAny, gpDockSpot, gpDeepPoint, gpSegClear, gpNextStep, gpModeLabel }, get GP_DISCS() { return GP_DISCS; }, gpPickTalk, GP_STORIES, GP_CHATTER, GP_CHEER, GP_INTRO, GP_GREET, get camBlockers() { return camBlockers; }, get jumpY() { return jumpY; }, get sprintAmt() { return sprintAmt; }, get walkMode() { return walkMode; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get colResolve() { return colResolve; }, get deckColGenerate() { return deckColGenerate; }, get deckResolve() { return deckResolve; }, get currentBoatGroup() { return currentBoatGroup; }, get walkPos() { return walkPos; }, get quest2() { return { QUEST_LINES, QUEST_GIVERS, qlTick, qlPendingFor, qlApplyScene, qlInfo, qlReward, questGenerate, HOME_NPC_WORLD, lineMarkFor, wardrobeItem, STORY_CAST, questLevelForXp, questXpForLevel, storyCondLine, qlGoalLines }; }, get boatHeading() { return boatHeading; }, set boatHeading(v) { boatHeading = v; }, get DECK_R() { return DECK_R; }, get hullBlockedAt() { return hullBlockedAt; }, get hullSlide() { return hullSlide; }, get hullTurn() { return hullTurn; }, get hullAway() { return hullAway; }, get hullFreeSpot() { return hullFreeSpot; }, MARINA_BASINS, get camClipCur() { return camClipCur; }, get AUTO_COL() { return AUTO_COL; }, PLAYER_R, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
+            window.__charter = { intro, introStart, introEnd, introKeys, introSample, DG, dgUpdate, dgPlan, dgOk, dgLanding, dgSlot, dgLineClear, buildDog, dogPose, DOG_LOOKS, buildButterfly, get boatGroup() { return currentBoatGroup; }, camera, get boatSpeed() { return boatSpeed; }, set boatSpeed(v) { boatSpeed = v; }, FD, fdReward, SEA_BOTTLES, SEA_SECRETS, SEA_CHEST, SEA_LANDMARKS, isTerrainAt, bathyDepth, buildBoat, BOATS, buildSpeciesFish, get SPECIES() { return SPECIES; }, get gp() { return gp; }, DOCK_RECTS, SOLID_DISCS, DOCK_HOLD_DISCS, DOCK_SLOTS, dockResidents, DOCK_DIMS, get hullHitsRects() { return hullHitsRects; }, get hullHitsDiscs() { return hullHitsDiscs; }, get hullHitsTerrain() { return hullHitsTerrain; }, get isTerrainAt() { return isTerrainAt; }, get hullCapsule() { return hullCapsule; }, get hullsOverlap() { return hullsOverlap; }, get segSegDist() { return segSegDist; }, get planBerth() { return planBerth; }, get dockRequest() { return dockRequest; }, get planDockPath() { return planDockPath; }, get jk() { return jk; }, jkTools: { jkUpdate, jkNews, jkBucketNow, jkHoldUp, JK_STOPS, JK_LEGS }, JKD: { questAddXp, progSellValue, playStats, progXpMult, jkPickTalk, jkBucket, jkKnowledge, jkLessonPay, jkRankFor, jkBuffNow, jkTier, jkSanitize, jkFresh, JK_FISH, JK_RANKS, JK_BUFFS, jkCatchWeight, jkBuffText }, gpTools: { gpUpdate, gpEnterMode, gpSwingClear, gpSweepClear, gpClear, gpAheadClear, gpTurn, gpTryMove, gpSpinWatch, gpSwapBoat, gpPickBoat, gpOffScreen, gpPlan, gpFishPoint, gpSpotList, gpClearAny, gpDockSpot, gpDeepPoint, gpSegClear, gpNextStep, gpModeLabel }, get GP_DISCS() { return GP_DISCS; }, gpPickTalk, GP_STORIES, GP_CHATTER, GP_CHEER, GP_INTRO, GP_GREET, get camBlockers() { return camBlockers; }, get jumpY() { return jumpY; }, get sprintAmt() { return sprintAmt; }, get walkMode() { return walkMode; }, stateRef, get quest() { return quest; }, get fs() { return fishingState; }, get gamefish() { return gamefish; }, get ashorePos() { return ashorePos; }, get settings() { return settings; }, get buildSpeciesFish() { return buildSpeciesFish; }, get fishPortraitURL() { return fishPortraitURL; }, get fishLooks() { return FISH_LOOKS; }, get species() { return SPECIES; }, get camDist() { return camDistCur; }, get camBlockers() { return camBlockers; }, get camera() { return camera; }, get skyCur() { return skyCur; }, get sun() { return sun; }, get renderer() { return renderer; }, get buildBoat() { return buildBoat; }, BoatCard, boatLookDefault, boatLookSanitize, boatYardApply, boatsFresh, get BOATS() { return BOATS; }, get npcs() { return npcs; }, get ports() { return PORTS; }, portPoint, portGroundY, get boatPos() { return boatPos; }, get scene() { return scene; }, get dockSpot() { return { x: dockX, z: Math.min(DOCK_FISH_Z1, DOCK_FISH_Z0 + 2) }; }, get keyCenter() { return keyCenter; }, get homeShelf() { return HOME_SHELF; }, bathyDepth, bathyShelfDepth, bathyBase, get groundHeightAt() { return groundHeightAt; }, get walkBlocked() { return walkBlocked; }, get colResolve() { return colResolve; }, get deckColGenerate() { return deckColGenerate; }, get deckResolve() { return deckResolve; }, get currentBoatGroup() { return currentBoatGroup; }, get walkPos() { return walkPos; }, get quest2() { return { QUEST_LINES, QUEST_GIVERS, qlTick, qlPendingFor, qlApplyScene, qlInfo, qlReward, questGenerate, HOME_NPC_WORLD, lineMarkFor, wardrobeItem, STORY_CAST, questLevelForXp, questXpForLevel, storyCondLine, qlGoalLines }; }, get boatHeading() { return boatHeading; }, set boatHeading(v) { boatHeading = v; }, get DECK_R() { return DECK_R; }, get hullBlockedAt() { return hullBlockedAt; }, get hullSlide() { return hullSlide; }, get hullTurn() { return hullTurn; }, get hullAway() { return hullAway; }, get hullFreeSpot() { return hullFreeSpot; }, MARINA_BASINS, get camClipCur() { return camClipCur; }, get AUTO_COL() { return AUTO_COL; }, PLAYER_R, get dock() { return { x: dockX, z0: dockStartZ, len: dockLength, y: dockDeckY }; }, rc: (c) => questRecordCatch(c), sellList: () => sellList(), fightStart, fightTick, landingStart, landingStep, STEER_TUNE, fightStyle, FIGHT_TUNE, charBuildAngler, lookApply, lookFresh, lookSanitize, wardrobeApply, wardrobeFresh, WARDROBE, WARDROBE_SETS, LOOK_AVATARS, lookFromAvatar, CharacterPreview, Portrait, LOOK_DETAIL_LISTS, LOOK_HAIR_STYLES, LOOK_SKINS, LOOK_HAIR_COLORS, lookPiece, charApplyGear, charPoseRelaxed, storyPortraitSpec, STORY_CAST, HomeDesigner, homeDesignApply, homeDesignGet, homePreviewURL, homeSiteMount, homeRebuildAll, homeSites, get seafloorHeightAt() { return seafloorHeightAt; }, get landmasses() { return LANDMASSES; }, HOME_DECOR, HOME_PRESETS, HOME_STYLES, HOME_YARDS, HOME_DOCKS, CH: { charterBoard, charterStart, charterTick, charterOnCatch, charterOnLost, charterFinish, charterScore, charterProgress, charterTierFor, charterFresh, charterSanitize, CHARTER_TIERS, CHARTER_TRIPS, CHARTER_SEATS, CHARTER_PARTIES, charterLiveNow, get vis() { return chVis; } } }; // testing handle (dev build only)
         // Pays out XP (with the streak and perk multipliers) and any level rewards.
         function awardXp(base) {
             const res = questAddXp(quest, base);
@@ -23624,8 +23635,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         // ---------- Story: scenes, rewards and the pace of the main storyline ----------
         function storyOpenScene(p) {
-            if (!p || storyScene || !p.lines || !p.lines.length)
-                return;
+            if (!p || storyScene || !p.lines || !p.lines.length || intro.on)
+                return; // (nothing talks over the opening fly-around)
             storyScene = p;
             storyRadioTimer = 0;
             setUiStoryScene({ id: ++storySceneId, kind: p.kind, who: p.who, how: p.how, lines: p.lines });
@@ -25508,6 +25519,175 @@ function DeepWaterPrototype({ onExit, newLook }) {
         }
         trapSync();
         startOnFoot();
+        // ---------- v0.73: the opening fly-around. A slow, Lakitu-style swoop when you load in: the sea approach, your own boat (whichever hull you are sailing), one of
+        // G.P.'s boats (picked at random each time) and then down behind the captain, where the normal camera takes over. Any tap or key skips it. The camera path is a
+        // spline through keys that are worked out from where things really are (the berths, the boats, the captain), so it follows whichever boats are at the dock. ----------
+        const _ik = [0, 0, 0], _il = [0, 0, 0];
+        function introPickGP() {
+            const j = Math.floor(Math.random() * gp.fleet.length), f = gp.fleet[j];
+            if (j === gp.fi || !f || f.bad)
+                return;
+            if (!f.group) {
+                try {
+                    f.group = buildBoat(f.def, f.look);
+                    f.group.visible = false;
+                    scene.add(f.group);
+                    f.angler = f.group.userData.angler;
+                    if (f.angler)
+                        npcCastApply(f.angler.userData.parts, storyPortraitSpec("gp", null));
+                }
+                catch (e) {
+                    if (f.group)
+                        scene.remove(f.group);
+                    f.group = null;
+                    f.bad = true;
+                    return;
+                }
+            }
+            gpSwapBoat(j);
+        }
+        function introCaps() {
+            let mine = "";
+            try {
+                const l = boatLookFor(quest, stateRef.current.boatIndex);
+                mine = l && l.nm ? String(l.nm) : "";
+            }
+            catch (e) { /* no name */ }
+            const gf = gp.fleet[gp.fi], gname = gf && gf.look && gf.look.nm ? String(gf.look.nm) : gp.def.name;
+            const cn0 = quest.look && quest.look.name ? String(quest.look.name) : "", cn = cn0 && cn0.toLowerCase() !== "captain" ? "CAPT. " + cn0.toUpperCase() : "CAPTAIN", sh = intro.sh;
+            return [
+                { t: 0.9, a: "HORSESHOE BEACH MARINA", b: "Home port \u00b7 Florida\u2019s Big Bend" },
+                { t: 5.0, a: skiffGate ? (mine || boatDef.name).toUpperCase() : "YOUR SLIP", b: skiffGate ? "Your boat · " + boatDef.name : "Reserved for your boat" },
+                { t: 10.4 - sh, a: gname.toUpperCase(), b: "Capt. G.P.'s boat" },
+                { t: 14.4 - sh, a: "WELCOME ABOARD, " + cn, b: "" },
+            ];
+        }
+        function introKeys(nx, ny, nz, lx, ly, lz) {
+            const hx = ashorePos.x, hz = ashorePos.z, bx = boatPos.x, bz = boatPos.z, gx = gp.x, gz = gp.z, sh = intro.sh;
+            const R = Math.max(18, boatDef.length * 1.25 + 4), GR = Math.max(18, gp.def.length * 1.25 + 4), by = skiffGate ? 1.7 : 0.9;
+            const t2 = skiffGate ? [5.0, 7.0, 9.0] : [5.0, 6.2, 7.4]; // (with no boat of yours at the dock yet, there is less to look at: the middle part is shorter)
+            const P = [
+                [0, [dockX + 56, 24, 104]],
+                [3.8, [dockX + 26, 12, 82]],
+                [t2[0], [bx - 0.62 * R, 5.8, bz + 0.85 * R]],
+                [t2[1], [bx - 0.98 * R, 4.6, bz + 0.05 * R]],
+                [t2[2], [bx - 0.62 * R, 5.4, bz - 0.85 * R]],
+                [10.6 - sh, [dockX + 8, 12.5, bz - 24]],
+                [12.0 - sh, [gx + 0.75 * GR, 6.4, gz - 0.65 * GR]],
+                [13.4 - sh, [hx + 8, 12, hz + 12]],
+                [14.8 - sh, [hx + 8.5, 11.5, hz - 1]],
+                [16.0 - sh, [hx + 2, 9.5, hz - 8]],
+                [intro.T, [nx, ny, nz]],
+            ];
+            const L = [
+                [0, [dockX + 4, 0, 22]],
+                [3.8, [dockX + 2, 2, 30]],
+                [t2[0], [bx, by, bz]],
+                [t2[1], [bx, by, bz]],
+                [t2[2], [bx, by, bz]],
+                [10.6 - sh, [gx, 2, gz]],
+                [12.0 - sh, [gx, 2, gz]],
+                [12.6 - sh, [dockX + 1, 1.5, (gz + hz) / 2]],
+                [13.8 - sh, [hx, 1.4, hz]],
+                [16.0 - sh, [hx, 1.4, hz]],
+                [intro.T, [lx, ly, lz]],
+            ];
+            return { P, L };
+        }
+        function introSample(keys, t, out) {
+            const n = keys.length;
+            if (t <= keys[0][0]) {
+                out[0] = keys[0][1][0];
+                out[1] = keys[0][1][1];
+                out[2] = keys[0][1][2];
+                return;
+            }
+            if (t >= keys[n - 1][0]) {
+                const e = keys[n - 1][1];
+                out[0] = e[0];
+                out[1] = e[1];
+                out[2] = e[2];
+                return;
+            }
+            let i = 0;
+            while (i < n - 2 && t > keys[i + 1][0])
+                i++;
+            const a = keys[i], b = keys[i + 1], h = b[0] - a[0], u = (t - a[0]) / h, u2 = u * u, u3 = u2 * u;
+            const h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+            for (let k = 0; k < 3; k++) {
+                const m0 = i === 0 ? 0 : (b[1][k] - keys[i - 1][1][k]) / (b[0] - keys[i - 1][0]);
+                const m1 = i + 1 === n - 1 ? 0 : (keys[i + 2][1][k] - a[1][k]) / (keys[i + 2][0] - a[0]);
+                out[k] = h00 * a[1][k] + h10 * h * m0 + h01 * b[1][k] + h11 * h * m1;
+            }
+        }
+        function introEnd() {
+            intro.on = false;
+            intro.out = null;
+            stateRef.current.introSkip = false;
+            setUiIntro((v) => (v ? { mode: "out", id: v.id, a: "", b: "" } : null));
+            setTimeout(() => { setUiIntro((v) => (v && v.mode === "out" ? null : v)); }, 900);
+        }
+        function introStart() {
+            if (!introWanted() || (BUILD.dev && stateRef.current.freeCam))
+                return;
+            try {
+                introPickGP();
+            }
+            catch (e) { /* G.P. keeps the boat he has */ }
+            intro.sh = skiffGate ? 0 : 1.6;
+            intro.T = 18 - intro.sh;
+            intro.on = true;
+            intro.t = 0;
+            intro.hold = 0.3;
+            intro.out = null;
+            intro.cap = -1;
+            intro.caps = introCaps();
+            stateRef.current.introSkip = false;
+            setUiIntro({ mode: "in", id: 0, a: "", b: "" });
+        }
+        function introCamUpdate(dt, np, lx, ly, lz) {
+            const I = intro, st = stateRef.current;
+            if (BUILD.dev && st.freeCam) {
+                introEnd();
+                return;
+            }
+            if (st.introSkip && !I.out) { // a tap: glide from wherever the camera is to the normal view
+                st.introSkip = false;
+                const f = new THREE.Vector3();
+                camera.getWorldDirection(f);
+                I.out = { t: 0, dur: 0.9, px: camera.position.x, py: camera.position.y, pz: camera.position.z, lx: camera.position.x + f.x * 24, ly: camera.position.y + f.y * 24, lz: camera.position.z + f.z * 24 };
+                setUiIntro((v) => (v ? { mode: "out", id: v.id, a: "", b: "" } : null));
+            }
+            if (I.out) {
+                const O = I.out;
+                O.t += dt;
+                const u = Math.min(1, O.t / O.dur), w = u * u * (3 - 2 * u);
+                camera.position.set(O.px + (np.x - O.px) * w, O.py + (np.y - O.py) * w, O.pz + (np.z - O.pz) * w);
+                camera.lookAt(O.lx + (lx - O.lx) * w, O.ly + (ly - O.ly) * w, O.lz + (lz - O.lz) * w);
+                if (u >= 1)
+                    introEnd();
+                return;
+            }
+            if (I.hold > 0)
+                I.hold -= dt;
+            else
+                I.t += Math.min(dt, 0.05) * 1.15; // (a touch faster than the keys' clock: about 15 seconds all told) // (a loading hitch does not eat the first shot)
+            if (I.t >= I.T) {
+                introEnd();
+                return;
+            }
+            const K = introKeys(np.x, np.y, np.z, lx, ly, lz);
+            introSample(K.P, I.t, _ik);
+            introSample(K.L, I.t, _il);
+            camera.position.set(_ik[0], _ik[1], _ik[2]);
+            camera.lookAt(_il[0], _il[1], _il[2]);
+            while (I.cap + 1 < I.caps.length && I.t >= I.caps[I.cap + 1].t) {
+                const c = I.caps[++I.cap];
+                I.id++;
+                setUiIntro({ mode: "in", id: I.id, a: c.a, b: c.b });
+            }
+        }
+        introStart();
         // Everything solid and small enough throws a shadow, and everything but the sea floor catches one. New things (a swapped boat, people) are picked up as they appear.
         let shadowTick = 0;
         function shadowize() {
@@ -27774,6 +27954,8 @@ function DeepWaterPrototype({ onExit, newLook }) {
                         camera.position.set(s.freeCam.p[0], s.freeCam.p[1], s.freeCam.p[2]);
                         camera.lookAt(s.freeCam.t[0], s.freeCam.t[1], s.freeCam.t[2]);
                     } // (test tool: put the camera anywhere)
+                    if (intro.on)
+                        introCamUpdate(dt, desiredCamPos, orbitTargetX, orbitTargetY + 0.3, orbitTargetZ); // (the opening fly-around has the camera until it ends or is skipped)
                     { // speed opens the view up a little; and anything between you and the player (a sign, a gate beam) is hidden while it is in the way
                         const wantFov = drivingNow && !ashoreMode ? 55 + 8 * Math.min(1, Math.abs(boatSpeed) / Math.max(4, (boatDef.maxSpeed || 12) * (boatDef.planeMul || 1))) : 55 + 5 * sprintAmt; // (sprinting opens the view a touch)
                         if (Math.abs(camera.fov - wantFov) > 0.05) {
@@ -28125,9 +28307,16 @@ function DeepWaterPrototype({ onExit, newLook }) {
     const tapPrompt = !TOUCH_UI ? "" : uiNearGiver && !uiQuestDialog ? "Tap " + ((QUEST_GIVERS.find((g) => g.id === uiNearGiver) || STORY_CAST[uiNearGiver] || {}).name || "them") + " to talk" + (uiQuest && storyMarkFor(uiQuest, uiNearGiver) ? " ★" : "")
         : uiNearShop && !uiShopOpen && !uiNearGiver ? "Tap the store to go in" : uiNearDoor ? "Tap the door to " + (uiDoorOpen ? "close" : "open") : uiNearSeat ? "Tap the seat to sit"
             : uiNearCooler && uiCarriedCount > 0 ? "Tap the cooler to store your catch" : uiSitting ? "🪑 Sitting · move to stand" : "";
-    return (React.createElement("div", { style: { position: "relative", width: "100%", height: STAGE_HEIGHT, background: "#08161c", color: "#eaf3f5", borderRadius: 10, overflow: "hidden", fontFamily: "system-ui, sans-serif" } },
-        React.createElement("div", { ref: mountRef, style: { width: "100%", height: "100%" } }),
-        React.createElement("div", { ref: vignetteRef, "aria-hidden": "true", style: { position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1, opacity: 0.25, background: "radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 52%, rgba(3,9,13,0.62) 100%)" } }),
+    return (React.createElement("div", { className: "cl-gameroot", style: { position: "relative", width: "100%", height: STAGE_HEIGHT, background: "#08161c", color: "#eaf3f5", borderRadius: 10, overflow: "hidden", fontFamily: "system-ui, sans-serif" } },
+        React.createElement("div", { ref: mountRef, className: "cl-keep", style: { width: "100%", height: "100%" } }),
+        uiIntro && (React.createElement("div", { className: "cl-keep", onClick: () => { stateRef.current.introSkip = true; }, style: { position: "absolute", inset: 0, zIndex: 3000, overflow: "hidden", cursor: "pointer", touchAction: "none", pointerEvents: uiIntro.mode === "in" ? "auto" : "none" } },
+            React.createElement("style", null, INTRO_CSS + (uiIntro.mode === "in" ? ".cl-gameroot > *:not(.cl-keep) { visibility: hidden !important; }" : "")),
+            uiIntro.mode === "in" && React.createElement("div", { className: "clI-black" }),
+            React.createElement("div", { className: "clI-bar clI-top " + uiIntro.mode }, uiIntro.mode === "in" && React.createElement("div", { className: "clI-skip" }, TOUCH_UI ? "Tap to skip" : "Press any key to skip")),
+            React.createElement("div", { className: "clI-bar clI-bot " + uiIntro.mode }, uiIntro.a && React.createElement("div", { key: uiIntro.id, className: "clI-cap" },
+                React.createElement("b", null, uiIntro.a),
+                uiIntro.b ? React.createElement("span", null, uiIntro.b) : null)))),
+        React.createElement("div", { ref: vignetteRef, className: "cl-keep", "aria-hidden": "true", style: { position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1, opacity: 0.25, background: "radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 52%, rgba(3,9,13,0.62) 100%)" } }),
         (BUILD.demo || BUILD.dev) && !(TOUCH_UI && uiMarineToast && !uiHudOpen) && !(uiGearOpen || uiShopOpen || uiBoatYardOpen || uiWardrobeOpen || uiProgressOpen || uiStoryOpen || uiMissionsOpen || uiHomeOpen) && (React.createElement("div", { style: { position: "absolute", top: TOUCH_UI ? 68 : 6, right: TOUCH_UI ? 12 : 8, zIndex: 998, pointerEvents: "none", fontSize: 10, fontWeight: 700, letterSpacing: 1.5, color: "#ffb84d", background: "rgba(8,22,28,0.7)", border: "1px solid rgba(255,184,77,0.5)", borderRadius: 4, padding: "2px 7px" } },
             BUILD.dev ? "DEV" : "DEMO",
             " ",
@@ -31833,6 +32022,29 @@ function launcherWipeSave() { try {
         localStorage.removeItem(QUEST_SAVE_KEY);
 }
 catch (e) { /* nothing to erase */ } }
+const INTRO_KEY = "charterlife.intro"; // "off" in localStorage = no opening fly-around (the title screen has the switch)
+function introWanted() { try {
+    return window.localStorage.getItem(INTRO_KEY) !== "off";
+}
+catch (e) {
+    return true;
+} }
+const INTRO_CSS = `
+.clI-black { position: absolute; inset: 0; background: #02080c; animation: clIBlack 1.5s ease-out 0.1s forwards; }
+@keyframes clIBlack { from { opacity: 1; } to { opacity: 0; } }
+.clI-bar { position: absolute; left: 0; right: 0; height: 12%; min-height: 34px; background: #02080c; display: flex; align-items: center; justify-content: center; }
+.clI-top { top: 0; } .clI-bot { bottom: 0; }
+.clI-top.in { animation: clITop 0.9s cubic-bezier(.3,.7,.2,1) both; } .clI-bot.in { animation: clIBot 0.9s cubic-bezier(.3,.7,.2,1) both; }
+.clI-top.out { animation: clITopOut 0.8s ease-in forwards; } .clI-bot.out { animation: clIBotOut 0.8s ease-in forwards; }
+@keyframes clITop { from { transform: translateY(-100%); } to { transform: none; } } @keyframes clIBot { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes clITopOut { from { transform: none; } to { transform: translateY(-100%); } } @keyframes clIBotOut { from { transform: none; } to { transform: translateY(100%); } }
+.clI-cap { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; padding: 0 70px; animation: clICap 4.2s ease-in-out both; pointer-events: none; }
+.clI-cap b { font: 800 clamp(12px, 2.6vw, 20px)/1.1 system-ui, sans-serif; letter-spacing: 0.22em; color: #f4efe2; text-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+.clI-cap span { font: 500 clamp(10px, 1.8vw, 13px)/1.2 system-ui, sans-serif; letter-spacing: 0.1em; color: #ffb84d; opacity: 0.95; }
+@keyframes clICap { 0% { opacity: 0; transform: translateY(6px); } 14% { opacity: 1; transform: none; } 78% { opacity: 1; } 100% { opacity: 0; } }
+.clI-skip { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: 50%; margin-top: -7px; font: 500 11px system-ui, sans-serif; letter-spacing: 0.08em; color: #cfe6ec; opacity: 0; animation: clISkip 1s ease-out 1.6s forwards; }
+@keyframes clISkip { to { opacity: 0.7; } }
+`;
 const LAUNCHER_CSS = `
 .cl-wrap { position: relative; width: 100%; overflow: hidden; border-radius: 10px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #eaf3f5; background: linear-gradient(180deg, #0b2430 0%, #134254 38%, #c9793a 62%, #f0b25c 66%, #0f3a4a 66.2%, #082029 100%); -webkit-user-select: none; user-select: none; }
 .cl-sun { position: absolute; left: 50%; top: 56%; width: 120px; height: 120px; margin-left: -60px; border-radius: 50%; background: radial-gradient(circle, #fff1c4 0%, #ffd27a 45%, rgba(255,190,90,0) 72%); opacity: 0.9; }
@@ -31898,6 +32110,7 @@ function CharterLife() {
     const [confirmNew, setConfirmNew] = useState(false);
     const [soundOn, setSoundOn] = useState(fx.on);
     const [showAbout, setShowAbout] = useState(false);
+    const [introOn, setIntroOn] = useState(introWanted);
     if (stage === "play") {
         return React.createElement(DeepWaterPrototype, { newLook: pendingLook, onExit: () => { setPendingLook(null); setSave(launcherSaveInfo()); setConfirmNew(false); setStage("title"); } });
     }
@@ -31915,6 +32128,14 @@ function CharterLife() {
     }
     catch (e) { /* audio is optional */ } setStage("play"); };
     const newGame = () => { setConfirmNew(false); setStage("create"); };
+    const toggleIntro = () => { const v = !introOn; try {
+        window.localStorage.setItem(INTRO_KEY, v ? "on" : "off");
+    }
+    catch (e) { /* not saved */ } setIntroOn(v); try {
+        fxUnlock();
+        fxPlay("click");
+    }
+    catch (e) { /* audio is optional */ } };
     const toggleSound = () => { const v = !soundOn; try {
         fxUnlock();
     }
@@ -31953,7 +32174,10 @@ function CharterLife() {
                     React.createElement("small", null, save ? (save.name ? "Capt. " + save.name + " · " : "") + "Level " + save.level + " · $" + save.money.toLocaleString("en-US") + " · " + launcherPlayTime(save.secs) : "Create your captain and take the helm")),
                 React.createElement("div", { className: "cl-row" },
                     React.createElement("button", { className: "cl-link", onClick: () => setShowAbout(true) }, "How it works"),
-                    save && React.createElement("button", { className: "cl-link", onClick: () => setConfirmNew(true) }, "New game"))))),
+                    save && React.createElement("button", { className: "cl-link", onClick: () => setConfirmNew(true) }, "New game"),
+                    React.createElement("button", { className: "cl-link", onClick: toggleIntro },
+                        "Fly-over: ",
+                        introOn ? "on" : "off"))))),
             React.createElement("div", { className: "cl-foot" },
                 React.createElement("button", { className: "cl-link", onClick: toggleSound },
                     "Sound and buzz: ",
